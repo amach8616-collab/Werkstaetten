@@ -5,4 +5,4 @@ Weitergabe nur unverändert, mit Nennung des Autors und nicht gegen Entgelt (CC 
 
 Startseite: `index.html` (Zugangscode, dann Auswahl „Was möchtest du tun?“). Codes ändern: `code-erzeugen.html` öffnen und die Zeile in `gate.js` eintragen. Hinweis: leichter Schutz im Browser, kein echtes Login.
 
-Enthalten (Paket v1.5): Schaltungswerkstatt, Grundschaltungen, LOGO-Werkstatt, Installationswerkstatt, VDE-Werkstatt.
+Enthalten (Paket v1.5): Schaltungswerkstatt, Grundschaltungen, LOGO-Werkstatt, Installationswerkstatt, VDE-Werkstatt, Prüfungswerkstatt (CC BY-NC-SA 4.0), EMA trainieren und Trafo trainieren (Autor: Bornfelder).

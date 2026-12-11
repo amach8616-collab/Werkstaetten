@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="gate.js"></script>
+<title>EMA trainieren</title>
+<meta name="author" content="Bornfelder">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich-sachlich, wie ein gut geführtes Schulheft – Lernfeld 9, Gefahrenmeldeanlagen
+   IDEA: kariertes Übungsheft mit Installationsplan zum Ausprobieren
+   PICTURE: der Haus-Grundriss mit Meldern, Zentrale und Einbruchsimulation
+   COLOUR and TYPE: Papierweiß mit blauem Karo, Tintenblau, Alarmrot, Marker-Gelb; Lexend + Caveat für die Handschrift
+   LAYOUT: Heftrand links, Reiter als Registerkarten, Lehrer-Signatur im Kopf */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111827);--ink:light-dark(#1d2b64,#e6ebff);--grey:light-dark(#5b6687,#9aa6c8);--line:light-dark(#d5dcef,#2b3656);--soft:light-dark(#f2f5fc,#18213a);--grid:light-dark(#e3eaf7,#1a2440);--mark:light-dark(#fff07a,#7a6a00);--red:light-dark(#d7263d,#ff5d70);--ok:light-dark(#0a7a3d,#3ccf7f);--bad:light-dark(#c4001f,#ff5a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;top:0;bottom:0;left:max(10px,calc(50% - 640px));width:2px;background:var(--red);opacity:.55;pointer-events:none}
+.hand{font-family:Caveat,'Segoe Print','Bradley Hand',cursive;font-weight:700}
+h1,h2,h3{font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--ink);padding-top:28px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 0;color:var(--grey)}
+.author{margin-top:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;color:var(--grey);font-size:14px}
+.author .hand{font-size:30px;color:var(--ink);line-height:1;transform:rotate(-2deg);display:inline-block}
+.score{display:flex;gap:22px}
+.score div{text-align:right}
+.score b{display:block;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1}
+.score small{color:var(--grey);font-size:13px}
+.score .bon b{background:linear-gradient(transparent 45%,var(--mark) 45%,var(--mark) 90%,transparent 90%);padding:0 4px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px;border-bottom:2px solid var(--ink)}
+nav button{background:none;border:2px solid transparent;border-bottom:0;padding:10px 16px;min-height:44px;font-weight:600;margin-bottom:-2px}
+nav button[aria-selected=true]{border-color:var(--ink);background:var(--bg);box-shadow:0 2px 0 var(--bg);font-weight:800}
+</style>
+<header class="wrap">
+  <div class="top">
+    <div>
+      <h1>Einbruchmeldeanlagen trainieren</h1>
+      <p>Lernfeld 9 · EMA, EMZ, Melder, Überwachungsbereiche, Scharfschaltung und Alarmierung</p>
+      <div class="author"><span>Autor:</span><span class="hand">Bornfelder</span><span>· BBS Ammerland</span></div>
+    </div>
+    <div class="score" aria-live="polite">
+      <div><b id="sPts">0</b><small>Punkte</small></div>
+      <div class="bon"><b id="sBon">0</b><small>Bonuspunkte</small></div>
+      <div><b id="sTot">0</b><small>Gesamt</small></div>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-v="haus">Haus planen &amp; testen</button>
+    <button role="tab" aria-selected="false" data-v="quiz">Ankreuzaufgaben</button>
+    <button role="tab" aria-selected="false" data-v="erklaeren">Erklären</button>
+    <button role="tab" aria-selected="false" data-v="spiel">Spiel: Einbrecher stoppen</button>
+    <button role="tab" aria-selected="false" data-v="spick">Spickzettel</button>
+  </nav>
+</header>
+
+<style>
+.view{display:none;padding:24px 0 56px}.view.on{display:block}
+.btn{min-height:44px;padding:10px 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.btn.on{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.fb{margin-top:16px;padding:14px 18px;border-left:6px solid var(--ink);background:var(--soft);display:none}
+.fb.on{display:block}.fb.ok{border-color:var(--ok)}.fb.no{border-color:var(--bad)}
+.fb strong{display:block;margin-bottom:4px}
+.intro{max-width:72ch;margin:0 0 18px;color:var(--grey)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+/* Haus 3D */
+.hgrid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+.side{grid-column:1/-1;display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:980px){.side{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.pal .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.pal{border:2px solid var(--ink);background:var(--bg);padding:12px}
+.pal h3,.side h3{font-size:16px;margin:4px 0 8px}
+.pal .grp{font-size:12px;color:var(--grey);margin:10px 0 4px}
+.pal .items{display:flex;flex-wrap:wrap;gap:6px}
+.pb{display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 8px 4px 4px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;font-weight:600;text-align:left}
+.pb i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:10px;font-weight:800}
+.pb.sel{border-color:var(--ink);background:var(--mark);color:#1d2b64}
+.planbox{border:2px solid var(--ink);background:var(--bg);position:relative}
+.planbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:2px solid var(--ink)}
+.planbar .lbl{font-size:13px;color:var(--grey)}
+.seg{display:inline-flex;flex-wrap:wrap;border:2px solid var(--ink)}
+.seg button{min-height:38px;padding:4px 12px;border:0;background:var(--bg);font-weight:700;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.tbtn{min-height:38px;padding:4px 10px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:13px}
+.tbtn.on{border-color:var(--ink);background:var(--mark);color:#1d2b64}
+.stage3d{position:relative;background:#cfe6ff;overflow:hidden;touch-action:none;user-select:none}
+.stage3d canvas{display:block;width:100%;height:clamp(380px,62vw,680px);cursor:grab}
+.stage3d.alarm{box-shadow:inset 0 0 0 6px var(--red);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{box-shadow:inset 0 0 0 6px transparent}}
+#labels{position:absolute;inset:0;pointer-events:none}
+#labels span{position:absolute;transform:translate(-50%,-130%);font:800 10px/1 Lexend,system-ui,sans-serif;color:#fff;padding:3px 5px;border-radius:3px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+#labels span.sel{outline:2px solid var(--mark)}
+#labels span.bad{outline:2px dashed var(--bad)}
+#labels span.big{font-size:12px;background:#111;padding:4px 7px}
+.banner{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.banner b{background:var(--red);color:#fff;font-size:13px;padding:5px 9px;font-weight:800}
+.banner b.blue{background:#1f4fd1}.banner b.grey{background:#333}.banner b.green{background:var(--ok)}
+.help3d{position:absolute;right:10px;bottom:8px;font-size:12px;background:rgba(255,255,255,.85);color:#1d2b64;padding:3px 8px;pointer-events:none}
+.nogl{padding:40px;text-align:center;color:var(--ink)}
+.attack{display:none;flex-wrap:wrap;gap:6px;padding:10px;border-top:2px solid var(--ink);background:var(--soft)}
+.attack.on{display:flex}
+.attack button{min-height:38px;padding:4px 10px;border:2px solid var(--ink);background:var(--bg);font-weight:700;font-size:13px}
+.attack button.on{background:var(--red);border-color:var(--red);color:#fff}
+.hint{padding:8px 10px;font-size:14px;color:var(--grey);border-top:1px solid var(--line)}
+.card{border:2px solid var(--ink);background:var(--bg);padding:12px 14px}
+.card p{margin:4px 0;font-size:14px}
+.checks{list-style:none;margin:0;padding:0;font-size:13px}
+.checks li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.checks li b{flex:none;width:20px;height:20px;border:2px solid var(--line);display:grid;place-items:center;font-size:12px}
+.checks li.ok b{background:var(--ok);border-color:var(--ok);color:#fff}
+.checks li small{display:block;color:var(--grey)}
+.log{max-height:360px;overflow:auto;font-size:13px}
+.log div{padding:6px 0;border-bottom:1px solid var(--line)}
+.log .al{color:var(--bad);font-weight:700}.log .gd{color:var(--ok);font-weight:700}
+.pad{display:none;position:absolute;left:10px;bottom:34px;gap:10px;align-items:end}
+.pad.on{display:flex}
+.dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px}
+.dpad button{width:44px;height:44px;border:2px solid #1d2b64;background:rgba(255,255,255,.88);font-size:16px;font-weight:800;color:#1d2b64}
+.dpad [data-k=up]{grid-column:2}.dpad [data-k=left]{grid-column:1;grid-row:2}.dpad [data-k=down]{grid-column:2;grid-row:2}.dpad [data-k=right]{grid-column:3;grid-row:2}
+.acts3{display:flex;flex-wrap:wrap;gap:4px;max-width:330px}
+.acts3 button{min-height:40px;padding:4px 8px;border:2px solid #1d2b64;background:rgba(255,240,122,.92);font-weight:800;font-size:12px;color:#1d2b64}
+.pad button.on{background:#d7263d;color:#fff;border-color:#d7263d}
+.prompt{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:rgba(17,17,17,.82);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;pointer-events:none;display:none;white-space:nowrap}
+.prompt.on{display:block}
+@media(max-width:600px){.acts3{max-width:200px}.help3d{display:none}}
+</style>
+<main class="wrap">
+<section class="view on" id="v-haus" role="tabpanel">
+  <p class="intro">Plane die Einbruchmeldeanlage für das Haus von Herrn Fietz in 3D. Wähle links ein Bauteil – die erlaubten Montageorte leuchten gelb – und klicke auf einen davon. Danach schaltest du die Anlage scharf und testest sie: mit fertigen Einbruchsszenarien oder indem du den Einbrecher selbst steuerst (WASD/Pfeiltasten, Leertaste springen, L Leiter, E, Q, F, C, X).</p>
+  <div class="hgrid">
+    <div class="pal" id="pal"></div>
+    <div class="planbox">
+      <div class="planbar">
+        <div class="seg" role="group" aria-label="Modus"><button id="mBuild" class="on">Bauen</button><button id="mTest">Einbruch testen</button><button id="mSteer">Einbrecher steuern</button></div>
+        <span class="lbl">Anlage:</span>
+        <div class="seg" role="group" aria-label="Scharfschaltung"><button data-arm="0" class="on">unscharf</button><button data-arm="1">intern scharf</button><button data-arm="2">extern scharf</button></div>
+      </div>
+      <div class="planbar" style="padding:8px 10px">
+        <span class="lbl">Ansicht:</span>
+        <button class="tbtn" data-cam="iso">Schräg</button><button class="tbtn" data-cam="top">Draufsicht</button><button class="tbtn" data-cam="low">Augenhöhe</button><button class="tbtn" id="follow">Einbrecher folgen</button>
+        <button class="tbtn" id="night">Nacht</button><button class="tbtn" id="usa">Spaßmodus USA</button><button class="tbtn on" id="lbls">Beschriftung</button><button class="tbtn on" id="snd">Ton</button>
+      </div>
+      <div class="stage3d" id="stage"><canvas id="c3" aria-label="3D-Modell des Hauses mit Einbruchmeldeanlage"></canvas><div id="labels"></div><div class="banner" id="banner"></div><div class="pad" id="pad"><div class="dpad"><button data-k="up" aria-label="vor">▲</button><button data-k="left" aria-label="links">◀</button><button data-k="down" aria-label="zurück">▼</button><button data-k="right" aria-label="rechts">▶</button></div><div class="acts3"><button data-act="E">E aufhebeln</button><button data-act="Q">Q Scheibe</button><button data-act="F">F Tresor</button><button data-act="C">C klettern</button><button data-act="X">X Sabotage</button><button data-act="J">Leertaste springen</button><button data-act="L">L Leiter</button><button data-k="run">Rennen</button></div></div><div class="prompt" id="prompt"></div><div class="help3d">Ziehen: drehen · Rechts ziehen oder Shift: verschieben · Mausrad/zwei Finger: zoomen</div></div>
+      <div class="attack" id="attack"></div>
+      <div class="hint" id="hint">Bauteil wählen und auf den Boden klicken.</div>
+      <div class="acts" style="padding:0 10px 12px;margin-top:4px"><button class="btn ghost" id="del" disabled>Ausgewähltes entfernen</button><button class="btn ghost" id="clear">Alles löschen</button><button class="btn ghost" id="sample">Musterlösung laden</button><button class="btn ghost" id="reset">Szene zurücksetzen</button></div>
+    </div>
+    <div class="side">
+      <div class="card" id="info"><h3>Bauteil-Info</h3><p>Klicke auf ein Bauteil in der Liste oder im Modell, um zu sehen, wofür es da ist.</p></div>
+      <div class="card"><h3>Planprüfung <span id="chkScore" style="float:right"></span></h3><ul class="checks" id="checks"></ul></div>
+      <div class="card"><h3>Protokoll</h3><div class="log" id="log"><div>Noch keine Tests.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--grey);font-size:14px}
+.tag{border:1.5px solid var(--ink);padding:2px 8px;font-weight:700;color:var(--ink);font-size:13px;background:var(--mark)}
+.bar{height:6px;background:var(--line);margin:12px 0 22px}.bar i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.q{font-size:clamp(21px,2.5vw,28px);margin-bottom:22px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:left;background:var(--bg);border:2px solid var(--line);padding:14px 16px;min-height:52px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt .k{flex:none;width:28px;height:28px;border:2px solid currentColor;display:grid;place-items:center;font-weight:800;font-size:14px}
+.opt.sel{border-color:var(--ink);background:var(--soft)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}
+.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.opt:disabled{cursor:default}
+aside h3{font-size:18px;margin-bottom:10px}
+aside ul{list-style:none;margin:0 0 22px;padding:0;font-size:14px;background:var(--bg)}
+aside li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+aside li b{white-space:nowrap}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots button{width:30px;height:30px;border:1.5px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;padding:0}
+.dots button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.dots button.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.dots button.cur{border-color:var(--ink);border-width:2.5px}
+.end{border:2px solid var(--ink);background:var(--bg);padding:28px}
+.end .big{font-weight:800;font-size:clamp(44px,8vw,72px);line-height:1}
+</style>
+<section class="view" id="v-quiz" role="tabpanel">
+  <div class="grid2">
+    <div id="qbox"></div>
+    <aside>
+      <h3>So gibt es Punkte</h3>
+      <ul>
+        <li>Richtig beim ersten Versuch <b>+10</b></li>
+        <li>Bonusfrage richtig <b>+10 Bonus</b></li>
+        <li>3 richtige in Folge <b>+5 Bonus</b></li>
+        <li>5 richtige in Folge <b>+10 Bonus</b></li>
+        <li>Ohne Tipp gelöst <b>+2 Bonus</b></li>
+      </ul>
+      <h3>Fragenübersicht</h3>
+      <div class="dots" id="dots"></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.oq{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:18px}
+.oc{border:2px solid var(--ink);background:var(--bg);padding:18px;display:flex;flex-direction:column;gap:10px}
+.oc h3{font-size:18px}
+.oc textarea{width:100%;min-height:110px;border:2px solid var(--line);background:var(--bg);padding:10px;font-size:16px;resize:vertical}
+.oc .kw{display:flex;flex-wrap:wrap;gap:6px}
+.oc .kw span{border:1.5px solid var(--line);padding:1px 8px;font-size:13px}
+.oc .kw span.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg));font-weight:700}
+.oc.done{border-color:var(--ok)}
+.oc .sol{display:none;background:var(--soft);border-left:6px solid var(--mark);padding:10px 14px;font-size:15px}
+.oc .sol.on{display:block}
+</style>
+<section class="view" id="v-erklaeren" role="tabpanel">
+  <p class="intro">Schreibe deine Antwort wie in der Klassenarbeit in eigenen Worten. Beim Prüfen sucht die Seite nach den wichtigen Fachbegriffen: Für jeden gefundenen Begriff gibt es Punkte, sind alle drin, gibt es 5 Bonuspunkte. Danach siehst du die Musterlösung.</p>
+  <div class="oq" id="oq"></div>
+</section>
+
+<style>
+.game{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:32px}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage{border:2px solid var(--ink);background:var(--bg);padding:clamp(16px,3vw,28px)}
+.hud{display:flex;flex-wrap:wrap;gap:16px 30px;margin-bottom:12px}
+.hud b{display:block;font-weight:800;font-size:30px;line-height:1}.hud small{color:var(--grey);font-size:13px}
+.hud .lives b{color:var(--red);letter-spacing:2px}
+#track{display:block;width:100%;height:auto;margin-bottom:14px}
+.sit{font-size:clamp(20px,2.4vw,26px);font-weight:800;line-height:1.2;margin:0 0 6px;min-height:2.4em;text-wrap:balance}
+.zone{font-size:13px;color:var(--grey);margin-bottom:12px}
+.gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.gopts{grid-template-columns:minmax(0,1fr)}}
+.go{min-height:56px;border:2px solid var(--ink);background:var(--bg);text-align:left;padding:10px 14px;font-weight:700}
+.go:hover:not(:disabled){background:var(--soft)}
+.go.ok{background:var(--ok);border-color:var(--ok);color:#fff}.go.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.go:disabled{cursor:default}
+.gstart{display:grid;gap:12px;justify-items:start}.gstart p{margin:0;max-width:62ch}
+.gmsg{min-height:1.6em;font-weight:600;margin-top:12px}
+</style>
+<section class="view" id="v-spiel" role="tabpanel">
+  <div class="game">
+    <div class="stage">
+      <div class="hud"><div><b id="gPts">0</b><small>Spielpunkte</small></div><div><b id="gCaught">0</b><small>gefasst</small></div><div class="lives"><b id="gLives">♥♥♥</b><small>Leben</small></div><div><b id="gCombo">x1</b><small>Combo</small></div></div>
+      <svg id="track" viewBox="0 0 800 130" aria-hidden="true"></svg>
+      <div id="gArea"></div>
+    </div>
+    <aside>
+      <h3>Spielregeln</h3>
+      <ul>
+        <li>Ein Einbrecher läuft auf den Tresor zu. Wähle schnell den Melder, der ihn erkennt.</li>
+        <li>Gefasst <b>+10 + Zeitbonus</b></li>
+        <li>Combo steigt alle 3 Treffer <b>bis x3</b></li>
+        <li>Falsch: Er rückt vor <b>Combo weg</b></li>
+        <li>Erreicht er den Tresor <b>−1 Leben</b></li>
+        <li>Je 50 Spielpunkte <b>+5 Bonus</b></li>
+      </ul>
+      <h3>Bestwert</h3>
+      <ul><li>Rekord <b id="gBest">0</b></li></ul>
+    </aside>
+  </div>
+</section>
+
+<style>
+.spick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.sp{border:2px solid var(--ink);background:var(--bg);padding:18px}
+.sp h3{font-size:18px;margin-bottom:8px}
+.sp dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.sp dt{font-weight:800}.sp dd{margin:0}
+.sp p{margin:6px 0;font-size:14px}
+footer{border-top:2px solid var(--ink);padding:18px 0 32px;color:var(--grey);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+footer .hand{font-size:24px;color:var(--ink)}
+</style>
+<section class="view" id="v-spick" role="tabpanel">
+  <div class="spick">
+    <div class="sp"><h3>Grade nach VDE und Klassen nach VdS</h3><dl>
+      <dt>Grad 1</dt><dd>geringes Risiko, Täter ohne Kenntnisse</dd>
+      <dt>Grad 2</dt><dd>geringes bis mittleres Risiko – etwa VdS-Klasse A (Privathaushalt)</dd>
+      <dt>Grad 3</dt><dd>mittleres bis hohes Risiko, Täter mit Werkzeug und Kenntnissen – etwa VdS-Klasse B</dd>
+      <dt>Grad 4</dt><dd>hohes Risiko, organisierte Täter – etwa VdS-Klasse C (höchste Klasse)</dd></dl>
+      <p>Normen: DIN EN 50131 / DIN VDE 0833. VdS stand ursprünglich für <b>Verband der Schadenversicherer</b> (heute VdS Schadenverhütung, Slogan „Vertrauen durch Sicherheit“).</p></div>
+    <div class="sp"><h3>Überwachungsbereiche</h3><dl>
+      <dt>Freigelände</dt><dd>Perimeter: Zaun, Grundstück (Lichtschranke, Zaunmelder)</dd>
+      <dt>Außenhaut</dt><dd>Fenster, Türen, Wände (Magnetkontakt, Glasbruchmelder, Alarmtapete)</dd>
+      <dt>Innenraum</dt><dd>Räume, Flure (Bewegungsmelder PIR, Ultraschall, Dual)</dd>
+      <dt>Objekt</dt><dd>Tresor, Vitrine, Bild (Körperschallmelder)</dd></dl>
+      <p><b>Fallenmäßig:</b> Melder dort, wo der Täter vorbei muss (Flur, Treppe). <b>Schwerpunktmäßig:</b> Räume mit hohen Werten werden gezielt überwacht.</p></div>
+    <div class="sp"><h3>Melder</h3><dl>
+      <dt>Magnetkontakt</dt><dd>Reedkontakt im Rahmen, Magnet im Flügel. Öffnen → Kontakt öffnet → Ruhestrom unterbrochen. Klasse A: 1 Reed; B: + Sabotagelinie; C: 2 Reeds gegen Fremdmagnet-Manipulation</dd>
+      <dt>Riegelkontakt</dt><dd>Verschlussüberwachung: Ist der Riegel zu?</dd>
+      <dt>PIR</dt><dd>passiv, misst Änderung der Wärmestrahlung zwischen Zonen der Fresnellinse. Langsame Raumerwärmung → kein Alarm</dd>
+      <dt>Ultraschall</dt><dd>sendet Schall, Bewegung verschiebt die Frequenz (Doppler-Effekt) → Alarm</dd>
+      <dt>Glasbruch</dt><dd>passiv (Schwingungen der Scheibe), aktiv (Signal durch die Scheibe), akustisch (Mikrofon), Alarmglas / Alarmspinne (Leiterschleife)</dd>
+      <dt>Alarmtapete</dt><dd>feine Drähte in der Wand, Durchbruch reißt die Leiter</dd>
+      <dt>Körperschall</dt><dd>erkennt Bohren und Schlagen am Tresor</dd>
+      <dt>Überfallmelder</dt><dd>von Hand ausgelöst, immer scharf (24 h), stiller Alarm</dd></dl></div>
+    <div class="sp"><h3>Scharfschaltung</h3>
+      <p><b>Intern scharf:</b> Personen im Haus. Nur Außenhaut (und Freigelände) aktiv, interner Alarm.</p>
+      <p><b>Extern scharf:</b> niemand im Haus. Alle Melder aktiv, externer Alarm und Fernalarm.</p>
+      <p><b>Zwangsläufigkeit:</b> Scharfschalten nur, wenn alle Melder in Ruhe sind (Fenster zu, Tür verriegelt), und Betreten nur nach Unscharfschalten (Blockschloss). Verhindert Fehlalarme durch den Betreiber.</p>
+      <p><b>Schalteinrichtungen:</b> körperlich (Schlüssel, Blockschloss, Transponder) oder geistig (PIN-Code am Bedienteil).</p></div>
+    <div class="sp"><h3>EMZ und Anschlusstechnik</h3>
+      <p><b>EMZ:</b> Gehäuse mit Sabotagekontakt, Netzteil mit Akku (Notstrom), Meldergruppen-Eingänge, Auswertung, Ausgänge für Signalgeber, Schnittstellen (Bus für Bedienteile, Übertragungsgerät, Programmierung).</p>
+      <p><b>Montage:</b> im gesicherten, überwachten Bereich, nicht im Eingangsbereich, trocken und für Wartung zugänglich.</p>
+      <p><b>Ruhestromprinzip:</b> Meldergruppe mit Abschlusswiderstand. Die Zentrale misst den Widerstand und erkennt Alarm, Drahtbruch und Kurzschluss (Sabotage).</p>
+      <p><b>Primärleitung:</b> Melder → Zentrale. <b>Sekundärleitung:</b> Zentrale → Signalgeber und Übertragungsgerät.</p></div>
+    <div class="sp"><h3>Alarmierung und Übertragung</h3>
+      <p><b>Interner Alarm:</b> Innensirene, warnt Personen im Haus.</p>
+      <p><b>Örtlicher (externer) Alarm:</b> Außensirene (max. 3 Minuten = 180 s) und Blitzleuchte – Täter flieht, Nachbarn werden aufmerksam.</p>
+      <p><b>Fernalarm (stiller Alarm):</b> Meldung an Wachdienst oder Polizei, Täter merkt nichts und kann gefasst werden.</p>
+      <p><b>Wege:</b> IP/Internet (schnell, aber abhängig von Router und Strom), Mobilfunk (unabhängig vom Festnetz, Funkloch oder Störsender möglich), am sichersten beides zusammen (Dual-Path).</p></div>
+  </div>
+</section>
+<footer><span>Autor: <span class="hand">Bornfelder</span></span><span>Lernfeld 9 · Stand: Dezember 2026 · Übungsmaterial für den Unterricht</span></footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={pts:0,bon:0};
+const paint=()=>{$('sPts').textContent=S.pts;$('sBon').textContent=S.bon;$('sTot').textContent=S.pts+S.bon};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1900)};
+const add=(p,b,msg)=>{S.pts+=p;S.bon+=b;paint();if(msg)toast(msg)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const NS='http://www.w3.org/2000/svg';
+
+/* ================= HAUS 3D ================= */
+const COL={z:'#1d2b64',b:'#5a3fa0',a:'#d7263d',i:'#1f6fd1',o:'#0a7a3d',p:'#d9730d',s:'#b8860b',u:'#7a1f3d',x:'#4b5563'};
+const GRP=[["z","Zentrale und Bedienung"],["a","Außenhaut"],["i","Innenraum"],["o","Objekt"],["p","Freigelände"],["u","Überfall"],["s","Alarmierung (Aktoren)"],["x","Verboten! (Spaßmodus USA: erlaubt)"]];
+const T={
+ EMZ:{n:"Einbruchmeldezentrale (EMZ)",g:"z",at:"in",d:"Das Herz der EMA: wertet alle Meldergruppen aus, steuert Signalgeber und Übertragung. Mit Notstrom-Akku und Sabotagekontakt. Gehört in einen gesicherten Raum, nicht in den Eingangsbereich."},
+ BT:{n:"Bedienteil (PIN)",g:"z",at:"in",d:"Zum Scharf- und Unscharfschalten per Code – eine geistige Schalteinrichtung. Zeigt Meldungen und Störungen an."},
+ BS:{n:"Blockschloss",g:"z",at:"door",d:"Schalteinrichtung an der Zugangstür. Sorgt für Zwangsläufigkeit: Scharfschalten nur bei geschlossener, verriegelter Tür – und die Tür lässt sich erst nach dem Unscharfschalten öffnen."},
+ MK:{n:"Magnetkontakt",g:"a",at:"open",d:"Öffnungsüberwachung: Reedkontakt im Rahmen, Magnet im Flügel. Wird geöffnet, öffnet der Kontakt und der Ruhestrom wird unterbrochen. Erkennt KEINEN Glasbruch!"},
+ RK:{n:"Riegelschaltkontakt",g:"a",at:"door",d:"Verschlussüberwachung: meldet, ob der Riegel der Tür wirklich geschlossen ist."},
+ GB:{n:"Glasbruchmelder (passiv)",g:"a",at:"glass",d:"Wird auf die Scheibe geklebt und erkennt die typischen Schwingungen beim Zerbrechen. Durchbruchüberwachung."},
+ AG:{n:"Alarmglas",g:"a",at:"glass",d:"Verbundglas mit eingelegter Leiterschleife (oder Alarmspinne). Bricht die Scheibe, reißt der Leiter."},
+ AK:{n:"Akustischer Glasbruchmelder",g:"a",at:"room",d:"Mikrofon an der Decke, das das Geräusch von splitterndem Glas erkennt. Ein Melder für mehrere Scheiben eines Raumes."},
+ AT:{n:"Alarmtapete",g:"a",at:"room",d:"Feine Drähte in der Tapete. Bricht jemand durch die Wand, reißen die Leiter – Durchbruchüberwachung der Wände."},
+ PIR:{n:"PIR-Bewegungsmelder",g:"i",at:"room",d:"Passiver Infrarotmelder in der Raumecke: erkennt bewegte Wärmequellen über die Zonen einer Fresnellinse. Langsame Raumerwärmung löst nicht aus."},
+ DU:{n:"Dualmelder (PIR + Mikrowelle)",g:"i",at:"room",d:"Löst nur aus, wenn beide Techniken Bewegung erkennen – weniger Fehlalarme."},
+ US:{n:"Ultraschallmelder",g:"i",at:"room",d:"Sendet Ultraschall. Bewegung verschiebt die Frequenz des Echos (Doppler-Effekt) → Alarm. Nur in geschlossenen Räumen."},
+ KS:{n:"Körperschallmelder",g:"o",at:"safe",d:"Objektsicherung am Tresor: erkennt Bohren, Schleifen und Schlagen im Material."},
+ LS:{n:"Lichtschranke",g:"p",at:"out",d:"Freigeländeüberwachung: Infrarotstrahl zwischen Sender und Empfänger entlang des Zauns. Wird er unterbrochen, gibt es Alarm. Jede Grundstücksseite braucht ihre eigene."},
+ UM:{n:"Überfallmelder",g:"u",at:"in",d:"Von Hand ausgelöst (Taster unter dem Schreibtisch, Fußleiste). Immer scharf (24 h) und löst einen stillen Alarm aus."},
+ AS:{n:"Außensirene + Blitzleuchte",g:"s",at:"any",d:"Örtlicher Alarm: akustisch (max. 3 Minuten) und optisch (Blitz bis zum Unscharfschalten). Gehört gut sichtbar und hoch an die Fassade."},
+ IS:{n:"Innensirene",g:"s",at:"in",d:"Interner Alarm, z. B. bei intern scharf geschalteter Anlage, wenn jemand im Haus ist."},
+ UG:{n:"Übertragungsgerät (IP + Mobilfunk)",g:"s",at:"in",d:"Fernalarm / stiller Alarm an Wachdienst oder Polizei – über zwei Wege (IP und Mobilfunk), damit ein abgeschalteter Router nichts nützt."},
+ SSA:{n:"Selbstschussanlage",g:"x",at:"none",d:"In Deutschland verboten! Eine Selbstschussanlage unterscheidet nicht zwischen Einbrecher, Feuerwehr, Postbote oder spielendem Kind – sie kann jeden schwer verletzen oder töten. Wer so etwas einbaut, macht sich strafbar (z. B. wegen Körperverletzung oder Totschlag); auf Notwehr kann man sich nicht berufen. Außerdem verstößt sie gegen das Waffenrecht. Eine EMA schützt durch Erkennen und Alarmieren – erlaubt sind z. B. Sirene, Blitzleuchte, Fernalarm und Nebelgerät."},
+ NG:{n:"Nebelgerät",g:"s",at:"room",d:"Füllt den Raum bei Alarm in Sekunden mit dichtem, ungefährlichem Nebel. Der Täter sieht nichts mehr und flieht."}
+};
+const ROOMS=[{id:"kueche",n:"Küche",x:180,y:110,w:240,h:210},{id:"buero",n:"Büro mit Tresor",x:420,y:110,w:220,h:210},{id:"lager",n:"Lager",x:640,y:110,w:180,h:210},{id:"flur",n:"Flur / Eingang",x:180,y:320,w:200,h:200},{id:"wohn",n:"Wohnzimmer",x:380,y:320,w:440,h:200}];
+const OPN=[{id:"haustuer",n:"Haustür",x:290,y:520,o:"h",l:60,room:"flur",door:1,glass:0},{id:"terrasse",n:"Terrassentür",x:820,y:420,o:"v",l:70,room:"wohn",door:1,glass:1},
+ {id:"fK1",n:"Küchenfenster oben",x:300,y:110,o:"h",l:80,room:"kueche",glass:1},{id:"fK2",n:"Küchenfenster links",x:180,y:215,o:"v",l:70,room:"kueche",glass:1},
+ {id:"fB1",n:"Bürofenster",x:530,y:110,o:"h",l:80,room:"buero",glass:1},{id:"fL1",n:"Lagerfenster oben",x:730,y:110,o:"h",l:70,room:"lager",glass:1},{id:"fL2",n:"Lagerfenster rechts",x:820,y:215,o:"v",l:60,room:"lager",glass:1},
+ {id:"fW1",n:"Wohnzimmerfenster 1",x:520,y:520,o:"h",l:90,room:"wohn",glass:1},{id:"fW2",n:"Wohnzimmerfenster 2",x:690,y:520,o:"h",l:90,room:"wohn",glass:1},{id:"fF1",n:"Flurfenster",x:180,y:420,o:"v",l:60,room:"flur",glass:1}];
+const DOORS=[['flur','kueche',280,320],['flur','wohn',380,430],['kueche','buero',420,240],['buero','lager',640,240],['wohn','buero',600,320]];
+const SAFE={x:600,y:150};
+const H={x:180,y:110,w:640,h:410};
+const WALLPT={kueche:[230,110],buero:[470,110],lager:[670,110],flur:[180,350],wohn:[430,520]};
+const inHouse=(x,y)=>x>H.x&&x<H.x+H.w&&y>H.y&&y<H.y+H.h;
+const roomAt=(x,y)=>ROOMS.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const mx=px=>(px-500)/50, mz=py=>(py-330)/50, px=x=>x*50+500, py=z=>z*50+330;
+let items=[],uid=1,sel=null,tool=null,mode='build',arm=0,attack=null,paid=new Set(),allPaid=false,testPaid=new Set();
+try{localStorage.removeItem('ema-plan')}catch(e){}
+const save=()=>{};
+
+function attach(it){it.ok=true;return it}
+const WHERE={SSA:'Spaßmodus: Selbstschussanlage hinter ein Fenster oder eine Tür (gelb markiert).',MK:'Magnetkontakte nur an Fenster und Türen – gelb markiert.',RK:'Riegelschaltkontakte nur an Türen.',BS:'Das Blockschloss gehört an die Zugangstür (Haustür).',GB:'Glasbruchmelder nur auf eine Glasscheibe.',AG:'Alarmglas nur in ein Fenster oder eine Glastür.',AK:'Akustischer Glasbruchmelder an die Decke eines Raumes.',AT:'Alarmtapete: einen Raum wählen.',PIR:'Bewegungsmelder gehören in eine Raumecke.',DU:'Dualmelder gehören in eine Raumecke.',US:'Ultraschallmelder gehören in eine Raumecke.',KS:'Körperschallmelder nur am Tresor.',LS:'Lichtschranken entlang des Zauns – je Grundstücksseite.',UM:'Überfallmelder unter den Schreibtisch im Büro.',AS:'Außensirene außen an die Fassade.',IS:'Innensirene an die Decke eines Raumes.',UG:'Übertragungsgerät an eine Innenwand.',EMZ:'EMZ an eine Innenwand.',BT:'Bedienteil an eine Innenwand.',NG:'Nebelgerät an eine Innenwand.'};
+function freeWall(W){return !OPN.some(o=>dist(W,o)<o.l/2+24)&&!DOORS.some(d=>dist(W,{x:d[2],y:d[3]})<46)}
+function roomWallSpots(pre){const S=[];ROOMS.forEach(r=>{[[0,'t'],[1,'b'],[2,'l'],[3,'r']].forEach(([k,sd])=>{[.2,.5,.8].forEach(f=>{let W,P;if(sd==='t'){W={x:r.x+r.w*f,y:r.y};P={x:W.x,y:W.y+10}}if(sd==='b'){W={x:r.x+r.w*f,y:r.y+r.h};P={x:W.x,y:W.y-10}}if(sd==='l'){W={x:r.x,y:r.y+r.h*f};P={x:W.x+10,y:W.y}}if(sd==='r'){W={x:r.x+r.w,y:r.y+r.h*f};P={x:W.x-10,y:W.y}}if(freeWall(W))S.push({x:P.x,y:P.y,room:r.id,k:pre+r.id+sd+f})})})});return S}
+function spots(t){const S=[];const O=f=>OPN.filter(f).forEach(o=>S.push({x:o.x,y:o.y,op:o.id,room:o.room,k:o.id}));
+ if(t==='MK')O(()=>1);if(t==='RK')O(o=>o.door);if(t==='BS')O(o=>o.id==='haustuer');if(t==='GB'||t==='AG')O(o=>o.glass);
+ if(['PIR','DU','US'].includes(t))ROOMS.forEach(r=>[[r.x+12,r.y+12],[r.x+r.w-12,r.y+12],[r.x+12,r.y+r.h-12],[r.x+r.w-12,r.y+r.h-12]].forEach(([x,y],i)=>S.push({x,y,room:r.id,k:r.id+i})));
+ if(['AK','IS','AT'].includes(t))ROOMS.forEach(r=>S.push({x:r.x+r.w/2,y:r.y+r.h/2,room:r.id,k:r.id}));
+ if(['EMZ','BT','UG','NG'].includes(t))S.push(...roomWallSpots(''));
+ if(t==='KS')S.push({x:SAFE.x,y:SAFE.y,room:'buero',k:'safe'});
+ if(t==='SSA')O(()=>1);
+ if(t==='UM')S.push({x:500,y:182,room:'buero',k:'desk'});
+ if(t==='LS')[[65,200,'l'],[65,460,'l'],[935,200,'r'],[935,460,'r'],[300,52,'t'],[700,52,'t'],[160,608,'b'],[700,608,'b']].forEach(([x,y,sd],i)=>S.push({x,y,side:sd,k:'ls'+i}));
+ if(t==='AS'){[[110,'h',-10],[520,'h',10]].forEach(([y,o,d])=>[.15,.5,.85].forEach(f=>{const W={x:H.x+H.w*f,y};if(freeWall(W))S.push({x:W.x,y:y+d,k:'as'+y+f})}));[[180,-10],[820,10]].forEach(([x,d])=>[.15,.5,.85].forEach(f=>{const W={x,y:H.y+H.h*f};if(freeWall(W))S.push({x:x+d,y:W.y,k:'as'+x+f})}))}
+ return S}
+const freeSpots=(t,ign)=>spots(t).filter(s=>!items.some(i=>i!==ign&&i.t===t&&i.k===s.k));
+function spotFor(t,P,ign,max=110){let b=null,bd=max;freeSpots(t,ign).forEach(s=>{const d=dist(P,s);if(d<bd){bd=d;b=s}});return b}
+function applySpot(it,s){it.x=s.x;it.y=s.y;it.k=s.k;it.op=s.op||null;it.room=s.room||null;it.side=s.side||null;it.ok=true;return it}
+function snap(it){return it}
+let fun=false;
+/* ---------- WebGL-Grundlagen ---------- */
+const cv=$('c3');const gl=cv.getContext('webgl',{antialias:true})||cv.getContext('experimental-webgl');
+const C3=(h,a=1)=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255,a];
+class MB{constructor(){this.p=[];this.n=[];this.c=[]}
+ v(x,y,z,n,c){this.p.push(x,y,z);this.n.push(n[0],n[1],n[2]);this.c.push(c[0],c[1],c[2],c[3])}
+ q(a,b,c,d,n,col){for(const v of [a,b,c,a,c,d])this.v(v[0],v[1],v[2],n,col)}
+ box(x,y,z,w,h,d,col){const X=w/2,Y=h/2,Z=d/2,p=(i,j,k)=>[x+i*X,y+j*Y,z+k*Z];
+  this.q(p(-1,-1,1),p(1,-1,1),p(1,1,1),p(-1,1,1),[0,0,1],col);this.q(p(1,-1,-1),p(-1,-1,-1),p(-1,1,-1),p(1,1,-1),[0,0,-1],col);
+  this.q(p(1,-1,1),p(1,-1,-1),p(1,1,-1),p(1,1,1),[1,0,0],col);this.q(p(-1,-1,-1),p(-1,-1,1),p(-1,1,1),p(-1,1,-1),[-1,0,0],col);
+  this.q(p(-1,1,1),p(1,1,1),p(1,1,-1),p(-1,1,-1),[0,1,0],col);this.q(p(-1,-1,-1),p(1,-1,-1),p(1,-1,1),p(-1,-1,1),[0,-1,0],col);return this}
+ cyl(x,y,z,r,h,col,s=12){for(let i=0;i<s;i++){const a=i/s*6.2832,b=(i+1)/s*6.2832,m=(a+b)/2,A=[x+r*Math.cos(a),z+r*Math.sin(a)],B=[x+r*Math.cos(b),z+r*Math.sin(b)];
+  this.q([A[0],y,A[1]],[B[0],y,B[1]],[B[0],y+h,B[1]],[A[0],y+h,A[1]],[Math.cos(m),0,Math.sin(m)],col);this.v(x,y+h,z,[0,1,0],col);this.v(A[0],y+h,A[1],[0,1,0],col);this.v(B[0],y+h,B[1],[0,1,0],col)}return this}
+ cone(x,y,z,r,h,col,s=8){for(let i=0;i<s;i++){const a=i/s*6.2832,b=(i+1)/s*6.2832,m=(a+b)/2;this.v(x+r*Math.cos(a),y,z+r*Math.sin(a),[Math.cos(m),.5,Math.sin(m)],col);this.v(x+r*Math.cos(b),y,z+r*Math.sin(b),[Math.cos(m),.5,Math.sin(m)],col);this.v(x,y+h,z,[Math.cos(m),.5,Math.sin(m)],col)}return this}
+ tri(a,b,c,col,n=[0,1,0]){for(const v of [a,b,c])this.v(v[0],v[1],v[2],n,col);return this}
+ sph(x,y,z,rx,ry_,rz,col,la=8,lo=12){const P=(a,b)=>[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];for(let i=0;i<la;i++){const a1=Math.PI*i/la-Math.PI/2,a2=Math.PI*(i+1)/la-Math.PI/2;for(let j=0;j<lo;j++){const b1=6.2832*j/lo,b2=6.2832*(j+1)/lo,n=P((a1+a2)/2,(b1+b2)/2);this.q(...[P(a1,b1),P(a1,b2),P(a2,b2),P(a2,b1)].map(p=>[x+p[0]*rx,y+p[1]*ry_,z+p[2]*rz]),n,col)}}return this}
+}
+let prog,aP,aN,aC,uVP,uM,uEm,uT,uL,uA,uFog;
+const I=()=>{const m=new Float32Array(16);m[0]=m[5]=m[10]=m[15]=1;return m};
+const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
+const tr=(x,y,z)=>{const m=I();m[12]=x;m[13]=y;m[14]=z;return m};
+const ry=a=>{const m=I(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m};
+const rx=a=>{const m=I(),c=Math.cos(a),s=Math.sin(a);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m};
+const sc=(x,y,z)=>{const m=I();m[0]=x;m[5]=y;m[10]=z;return m};
+function persp(f,a,n,fa){const m=new Float32Array(16),t=1/Math.tan(f/2);m[0]=t/a;m[5]=t;m[10]=(fa+n)/(n-fa);m[11]=-1;m[14]=2*fa*n/(n-fa);return m}
+function look(e,t){const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],nrm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const z=nrm(sub(e,t)),x=nrm(cr([0,1,0],z)),y=cr(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dt(x,e),-dt(y,e),-dt(z,e),1])}
+function inv(m){const a=m,o=new Float32Array(16);const b00=a[0]*a[5]-a[1]*a[4],b01=a[0]*a[6]-a[2]*a[4],b02=a[0]*a[7]-a[3]*a[4],b03=a[1]*a[6]-a[2]*a[5],b04=a[1]*a[7]-a[3]*a[5],b05=a[2]*a[7]-a[3]*a[6],b06=a[8]*a[13]-a[9]*a[12],b07=a[8]*a[14]-a[10]*a[12],b08=a[8]*a[15]-a[11]*a[12],b09=a[9]*a[14]-a[10]*a[13],b10=a[9]*a[15]-a[11]*a[13],b11=a[10]*a[15]-a[11]*a[14];
+ let d=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;if(!d)return I();d=1/d;
+ o[0]=(a[5]*b11-a[6]*b10+a[7]*b09)*d;o[1]=(a[2]*b10-a[1]*b11-a[3]*b09)*d;o[2]=(a[13]*b05-a[14]*b04+a[15]*b03)*d;o[3]=(a[10]*b04-a[9]*b05-a[11]*b03)*d;o[4]=(a[6]*b08-a[4]*b11-a[7]*b07)*d;o[5]=(a[0]*b11-a[2]*b08+a[3]*b07)*d;o[6]=(a[14]*b02-a[12]*b05-a[15]*b01)*d;o[7]=(a[8]*b05-a[10]*b02+a[11]*b01)*d;o[8]=(a[4]*b10-a[5]*b08+a[7]*b06)*d;o[9]=(a[1]*b08-a[0]*b10-a[3]*b06)*d;o[10]=(a[12]*b04-a[13]*b02+a[15]*b00)*d;o[11]=(a[9]*b02-a[8]*b04-a[11]*b00)*d;o[12]=(a[5]*b07-a[4]*b09-a[6]*b06)*d;o[13]=(a[0]*b09-a[1]*b07+a[2]*b06)*d;o[14]=(a[13]*b01-a[12]*b03-a[14]*b00)*d;o[15]=(a[8]*b03-a[9]*b01+a[10]*b00)*d;return o}
+const xf=(m,v)=>[0,1,2,3].map(i=>m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]);
+function mk(mb){const o={n:mb.p.length/3};if(!o.n)return o;o.b=[mb.p,mb.n,mb.c].map(a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return b});return o}
+const del=o=>{if(o&&o.b)o.b.forEach(b=>gl.deleteBuffer(b))};
+function draw(o,M,em=0,tint=[1,1,1,1]){if(!o||!o.n)return;gl.uniformMatrix4fv(uM,false,M);gl.uniform1f(uEm,em);gl.uniform4fv(uT,tint);[[aP,3],[aN,3],[aC,4]].forEach(([a,s],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,o.b[i]);gl.vertexAttribPointer(a,s,gl.FLOAT,false,0,0)});gl.drawArrays(gl.TRIANGLES,0,o.n)}
+function initGL(){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x};
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 VP,M;uniform vec3 L;uniform float A,E;uniform vec4 T;varying vec4 vc;varying float vd;void main(){vec4 w=M*vec4(p,1.0);gl_Position=VP*w;vec3 nn=normalize((M*vec4(n,0.0)).xyz);float d=abs(dot(nn,L))*0.85+max(dot(nn,L),0.0)*0.15;vec3 lit=c.rgb*(A+(1.0-A)*d);vc=vec4(mix(lit,c.rgb,E),c.a)*T;vd=gl_Position.w;}'));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 vc;varying float vd;uniform vec3 F;void main(){float f=clamp((vd-30.0)/50.0,0.0,0.6);gl_FragColor=vec4(mix(vc.rgb,F,f),vc.a);}'));
+ gl.linkProgram(prog);gl.useProgram(prog);aP=gl.getAttribLocation(prog,'p');aN=gl.getAttribLocation(prog,'n');aC=gl.getAttribLocation(prog,'c');[aP,aN,aC].forEach(a=>gl.enableVertexAttribArray(a));
+ uVP=gl.getUniformLocation(prog,'VP');uM=gl.getUniformLocation(prog,'M');uEm=gl.getUniformLocation(prog,'E');uT=gl.getUniformLocation(prog,'T');uL=gl.getUniformLocation(prog,'L');uA=gl.getUniformLocation(prog,'A');uFog=gl.getUniformLocation(prog,'F');
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
+
+/* ---------- Szene ---------- */
+const WH=2.6,WT=0.24;
+const cWall=C3('#ece6dc'),cCap=C3('#2a3358'),cFrame=C3('#f7f7f7'),cGlass=C3('#9fd3ff',.32);
+let mStatic,openObjs={},mDev,mDevT,mGhost,mLamp,mLadder,devLamps=[],mCar,mBox;const ladder={vis:false,x:0,z:0,h:0,tilt:.28};
+function wallRun(mb,o,fix,a,b,ops,interior){ // o: 'h' (entlang x bei py=fix) oder 'v'
+ const seg=(u1,u2,y1,y2)=>{if(u2-u1<=0.5)return;const L=(u2-u1)/50,c=(u1+u2)/2,h=y2-y1;if(o==='h')mb.box(mx(c),y1+h/2,mz(fix),L,h,WT,cWall);else mb.box(mx(fix),y1+h/2,mz(c),WT,h,L,cWall);
+  if(y2>=WH-.001){if(o==='h')mb.box(mx(c),WH+.01,mz(fix),L,.02,WT+.01,cCap);else mb.box(mx(fix),WH+.01,mz(c),WT+.01,.02,L,cCap)}};
+ let cur=a;ops.sort((p,q)=>p.c-q.c).forEach(p=>{const s=p.c-p.l/2,e=p.c+p.l/2;seg(cur,s,0,WH);if(p.k==='win'){seg(s,e,0,.9);seg(s,e,2.1,WH)}else seg(s,e,2.1,WH);cur=e});seg(cur,b,0,WH)}
+function buildStatic(){const mb=new MB();
+ mb.box(0,-.06,0,60,.1,46,C3('#8cc47a'));mb.box(0,-.015,0,19.2,.03,12.8,C3('#9fd08a'));
+ mb.box(0,-.02,mz(745),60,.04,3.2,C3('#4a4f57'));for(let x=-28;x<28;x+=3)mb.box(x,.01,mz(745),1.4,.01,.12,C3('#f2f2f2'));
+ mb.box(mx(290),-.0,mz(585),1.4,.04,mz(640)-mz(530),C3('#c9c2b5'));mb.box(mx(300),.0,mz(675),2.4,.04,1.8,C3('#c9c2b5'));
+ // Bodenplatten der Räume
+ const fl={kueche:'#e7e1d3',buero:'#c79a64',lager:'#bdbdb5',flur:'#d8cfc0',wohn:'#b98a58'};ROOMS.forEach(r=>mb.box(mx(r.x+r.w/2),.02,mz(r.y+r.h/2),r.w/50,.04,r.h/50,C3(fl[r.id])));
+ // Wände
+ const ops=w=>OPN.filter(w).map(o=>({c:o.o==='h'?o.x:o.y,l:o.l,k:o.door?'door':'win'}));
+ wallRun(mb,'h',110,180-6,820+6,ops(o=>o.o==='h'&&o.y===110));wallRun(mb,'h',520,180-6,820+6,ops(o=>o.o==='h'&&o.y===520));
+ wallRun(mb,'v',180,110,520,ops(o=>o.o==='v'&&o.x===180));wallRun(mb,'v',820,110,520,ops(o=>o.o==='v'&&o.x===820));
+ wallRun(mb,'v',420,110,320,[{c:240,l:44,k:'door'}]);wallRun(mb,'v',640,110,320,[{c:240,l:44,k:'door'}]);wallRun(mb,'h',320,180,820,[{c:280,l:44,k:'door'},{c:600,l:44,k:'door'}]);wallRun(mb,'v',380,320,520,[{c:430,l:44,k:'door'}]);
+ // Möbel
+ const B=(x,y,z,w,h,d,c)=>mb.box(mx(x),y,mz(z),w,h,d,C3(c));
+ B(300,.45,128,3.6,.9,.6,'#f4f4f4');B(300,.92,128,3.6,.05,.62,'#6b6b6b');B(196,.45,250,.6,.9,2.2,'#f4f4f4');B(196,.92,250,.62,.05,2.2,'#6b6b6b');B(330,.37,240,1.2,.05,.8,'#a87b4f');[[300,215],[360,215],[300,265],[360,265]].forEach(([x,z])=>B(x,.22,z,.4,.45,.4,'#7a5a3a'));B(330,.18,240,.08,.36,.08,'#7a5a3a');
+ B(500,.37,180,1.6,.06,.8,'#5b4636');B(470,.18,180,.06,.36,.7,'#3c2f25');B(530,.18,180,.06,.36,.7,'#3c2f25');B(500,.25,215,.5,.5,.5,'#222');B(445,1,300,1.2,2,.35,'#d9d4c8');B(500,.78,170,.5,.32,.03,'#111');
+ mb.box(mx(SAFE.x),.45,mz(SAFE.y),.8,.9,.7,C3('#4b5563'));mb.box(mx(SAFE.x),.5,mz(SAFE.y)+.36,.6,.7,.02,C3('#374151'));mb.cyl(mx(SAFE.x)+.1,.55,mz(SAFE.y)+.37,.07,.03,C3('#d4af37'));
+ [150,190,230,270].forEach(z=>{B(700,1,z,1.6,2,.08,'#8a8a8a');[.4,1,1.6].forEach(y=>B(700,y,z,1.7,.04,.5,'#9c9c9c'))});[[690,.6,170],[720,1.2,210],[700,.6,250]].forEach(([x,y,z])=>B(x,y,z,.5,.35,.35,'#c2a274'));
+ B(196,1,360,.5,2,1.1,'#8b6b4a');B(290,.01,500,1.2,.02,.7,'#7a2e2e');
+ B(560,.4,505,2.6,.5,.8,'#4a5568');B(560,.75,522,2.6,.5,.18,'#4a5568');B(560,.22,450,1.2,.06,.6,'#8b6b4a');B(560,.4,340,1.8,.45,.4,'#2d2d2d');B(560,1,345,1.6,.9,.06,'#111');B(790,.25,360,.4,.5,.4,'#7a5a3a');mb.cone(mx(790),.5,mz(360),.35,1.1,C3('#3d8b4a'));
+ // Zaun, Tor, Bäume, Hausanschluss
+ const fence=(x1,z1,x2,z2)=>{const L=Math.hypot(x2-x1,z2-z1),n=Math.ceil(L/2);for(let i=0;i<=n;i++){const t=i/n;mb.box(x1+(x2-x1)*t,.6,z1+(z2-z1)*t,.1,1.2,.1,C3('#5a4632'))}const cx=(x1+x2)/2,cz=(z1+z2)/2,hz=Math.abs(z2-z1)<.01;[.4,1].forEach(y=>mb.box(cx,y,cz,hz?L:.05,.06,hz?.05:L,C3('#6d5640')))};
+ fence(-9.2,-6,9.2,-6);fence(-9.2,-6,-9.2,6);fence(9.2,-6,9.2,6);fence(-9.2,6,mx(270),6);fence(mx(330),6,9.2,6);
+ [[-12,-8],[12,-8],[-12,4],[12,9],[-15,0],[15,-2]].forEach(([x,z])=>{mb.cyl(x,0,z,.18,1.2,C3('#6b4a2b'),8);mb.cone(x,1,z,1.3,2.4,C3('#2f7d3f'));mb.cone(x,2.2,z,1,1.8,C3('#3a9a4f'))});
+ mb.box(mx(180)-.2,1,mz(470),.12,.5,.4,C3('#9ca3af'));
+ return mk(mb)}
+// Fenster und Türen als bewegliche Teile
+function buildOpenings(){OPN.forEach(o=>{const w=o.l/50,isH=o.o==='h',door=!!o.door,y0=door?0:.9,hh=door?2.1:1.2,fr=new MB(),gs=new MB();
+ const B=(mb,u,y,du,dh,dd,c)=>isH?mb.box(u,y,0,du,dh,dd,c):mb.box(0,y,u,dd,dh,du,c);
+ if(o.id==='haustuer'){B(fr,w/2,y0+hh/2,w-.02,hh,.06,C3('#6b3f22'));B(fr,w-.12,1.05,.04,.04,.14,C3('#d4af37'));[.5,1.1,1.7].forEach(y=>B(fr,w/2,y,w-.15,.03,.07,C3('#5a341c')))}
+ else{B(fr,.03,y0+hh/2,.06,hh,.07,cFrame);B(fr,w-.03,y0+hh/2,.06,hh,.07,cFrame);B(fr,w/2,y0+.03,w,.06,.07,cFrame);B(fr,w/2,y0+hh-.03,w,.06,.07,cFrame);B(fr,w-.1,y0+hh*.5,.03,.12,.09,C3('#bbbbbb'));B(gs,w/2,y0+hh/2,w-.12,hh-.12,.012,cGlass)}
+ const inward=isH?(o.y===110?1:-1):(o.x===180?1:-1);
+ openObjs[o.id]={o,fr:mk(fr),gs:mk(gs),open:0,openT:0,broken:false,hx:isH?mx(o.x)-w/2:mx(o.x),hz:isH?mz(o.y):mz(o.y)-w/2,sign:isH?-inward:inward}})}
+function openM(ob){return mul(tr(ob.hx,0,ob.hz),ry(ob.sign*ob.open*1.35))}
+// Figuren: Einbrecher, Bewohner, Polizei
+function buildFig(k,cl){const M=()=>new MB(),c=h=>C3(h),skin=cl.skin||'#e0b48f';
+ const torso=M();torso.sph(0,1.22,0,.19,.3,.125,c(cl.top),8,14);torso.sph(0,1.43,0,.22,.07,.12,c(cl.top),6,12);torso.sph(0,.98,0,.175,.11,.12,c(cl.leg),6,12);torso.cyl(0,1.47,0,.05,.12,c(skin),8);
+ if(cl.mask)torso.cyl(0,1.47,0,.06,.12,c('#121212'),8);
+ if(cl.bag){torso.box(0,1.24,-.18,.3,.4,.14,c(cl.bag));torso.box(0,1.36,-.255,.22,.08,.02,c('#2a2f38'));[-.12,.12].forEach(x=>torso.box(x,1.3,.0,.035,.34,.25,c('#2a2f38')))}
+ if(cl.vest){torso.sph(0,1.24,0,.198,.24,.132,c(cl.vest),6,12);torso.box(0,1.2,.13,.3,.03,.01,c('#c0c0c0'))}
+ if(cl.hood)torso.sph(0,1.5,-.1,.15,.08,.08,c(cl.top),6,10);
+ const head=M();head.sph(0,0,0,.1,.122,.11,c(skin),10,14);
+ if(cl.mask){head.sph(0,.004,0,.106,.128,.116,c('#121212'),10,14);head.box(0,.03,.1,.13,.04,.03,c(skin));head.box(-.035,.03,.115,.025,.016,.005,c('#f5f5f5'));head.box(.035,.03,.115,.025,.016,.005,c('#f5f5f5'));head.box(-.035,.03,.118,.01,.012,.005,c('#222'));head.box(.035,.03,.118,.01,.012,.005,c('#222'))}
+ else{head.sph(0,.05,-.012,.105,.085,.108,c(cl.hair||'#3b2a1a'),8,12);head.box(-.035,.02,.105,.02,.012,.005,c('#222'));head.box(.035,.02,.105,.02,.012,.005,c('#222'));head.box(0,-.05,.105,.04,.01,.005,c('#a0522d'))}
+ if(cl.cap){head.sph(0,.07,0,.112,.06,.118,c(cl.cap),6,12);head.box(0,.06,.1,.17,.015,.09,c(cl.cap))}
+ const thigh=M();thigh.cyl(0,-.45,0,.078,.45,c(cl.leg),10);thigh.sph(0,0,0,.085,.06,.085,c(cl.leg),5,10);
+ const shin=M();shin.cyl(0,-.43,0,.06,.43,c(cl.leg),10);shin.sph(0,0,0,.065,.05,.065,c(cl.leg),5,10);shin.box(0,-.46,.045,.11,.075,.27,c(cl.shoe||'#151515'));
+ const uarm=M();uarm.cyl(0,-.29,0,.055,.29,c(cl.top),8);uarm.sph(0,0,0,.068,.07,.068,c(cl.top),6,10);
+ const farm=M();farm.cyl(0,-.26,0,.046,.26,c(cl.top),8);farm.sph(0,0,0,.05,.04,.05,c(cl.top),5,8);farm.sph(0,-.31,.01,.048,.06,.04,c(cl.glove||skin),6,8);
+ const tool=M();if(cl.tool){tool.box(0,-.33,.27,.028,.028,.6,c('#8f969c'));tool.box(0,-.37,.56,.028,.09,.028,c('#8f969c'));tool.box(0,-.33,.02,.035,.035,.06,c('#b22222'))}
+ const lamp=M();if(cl.lamp){lamp.box(0,-.33,.06,.04,.04,.15,c('#222'));lamp.box(0,-.33,.14,.05,.05,.02,c('#fff6c0'))}
+ return {torso:mk(torso),head:mk(head),thigh:mk(thigh),shin:mk(shin),uarm:mk(uarm),farm:mk(farm),tool:mk(tool),lamp:mk(lamp)}}
+function drawFig(f){if(!f.vis)return;const t=f.t,a=f.anim;let bob=Math.sin(t*2)*.004,hL=0,hR=0,kL=.06,kR=.06,sL=.05,sR=.05,eL=-.18,eR=-.18,lean=0,cr=0;
+ if(a==='walk'||a==='run'){const fr=a==='run'?11:7.5,A=a==='run'?.8:.5,s=Math.sin(t*fr),K=a==='run'?1.4:.95;hL=s*A;hR=-s*A;kL=.08+Math.max(0,Math.sin(t*fr+1.7))*K;kR=.08+Math.max(0,Math.sin(t*fr+1.7+Math.PI))*K;sL=-hL*.8;sR=-hR*.8;eL=eR=a==='run'?-1.3:-.35;bob=Math.abs(Math.cos(t*fr))*(a==='run'?.06:.03);lean=a==='run'?.2:.05}
+ if(a==='sneak'){const fr=5,s=Math.sin(t*fr);hL=s*.4-.35;hR=-s*.4-.35;kL=.7+Math.max(0,Math.sin(t*fr+1.7))*.6;kR=.7+Math.max(0,Math.sin(t*fr+1.7+Math.PI))*.6;sL=-.5;sR=-.6;eL=eR=-.9;cr=.16;lean=.35}
+ if(a==='pry'){sL=sR=-1.25+Math.sin(t*9)*.2;eL=eR=-.55;cr=.1;kL=kR=.45;hL=hR=-.3;lean=.25}
+ if(a==='smash'){sR=-2.6+Math.abs(Math.sin(t*6))*2.2;eR=-.2;sL=-.4;lean=.12}
+ if(a==='drill'){sL=sR=-1.35+Math.sin(t*45)*.03;eL=eR=-.65;cr=.26;kL=kR=1;hL=hR=-.75;lean=.32}
+ if(a==='climb'){sL=sR=-2.8+Math.sin(t*9)*.3;hL=Math.sin(t*9)*.8-.5;hR=-Math.sin(t*9)*.8-.5;kL=kR=1}
+ if(a==='up'){sL=sR=-3.0;eL=eR=-.2}
+ if(a==='jump'){hL=-.9;hR=-.5;kL=1.4;kR=1.1;sL=sR=-2.2;eL=eR=-.4}
+ if(a==='ladder'){const q=Math.sin(t*7);sL=-2.6+q*.35;sR=-2.6-q*.35;hL=-.7+q*.4;hR=-.7-q*.4;kL=kR=1}
+ if(a==='threat'){sR=-1.45;eR=-.15;sL=-.2}
+ if(a==='press'){sL=-.7;eL=-1}
+ let R0=mul(tr(f.x,(f.y||0)+bob-cr,f.z),ry(f.h));if(a==='down'){R0=mul(R0,mul(tr(0,.13,-.2),rx(-1.5)));sL=-2.4;sR=-.9;hL=-.3;kL=.6}f.R=R0;const R=mul(R0,mul(tr(0,.95,0),mul(rx(lean),tr(0,-.95,0))));const Mm=f.m;
+ const leg=(x,h,k)=>{const TL=mul(R0,mul(tr(x,.95,0),rx(h-lean*0)));draw(Mm.thigh,TL);draw(Mm.shin,mul(TL,mul(tr(0,-.45,0),rx(k))))};leg(-.1,hL,kL);leg(.1,hR,kR);
+ draw(Mm.torso,R);draw(Mm.head,mul(R,tr(0,1.68,0)));
+ const armD=(x,s_,e,right)=>{const UA=mul(R,mul(tr(x,1.44,0),rx(s_)));draw(Mm.uarm,UA);const FA=mul(UA,mul(tr(0,-.29,0),rx(e)));draw(Mm.farm,FA);if(right)draw(Mm.tool,FA);else if(night)draw(Mm.lamp,FA,1)};armD(-.25,sL,eL,false);armD(.25,sR,eR,true)}
+function buildCar(){const mb=new MB();mb.box(0,.55,0,4.3,.7,1.8,C3('#f4f4f4'));mb.box(-.2,1.15,0,2.3,.6,1.7,C3('#f4f4f4'));mb.box(-.2,1.15,0,2.2,.5,1.72,C3('#6aa0c8'));mb.box(0,.6,.91,4.3,.18,.02,C3('#1f4fd1'));mb.box(0,.6,-.91,4.3,.18,.02,C3('#1f4fd1'));
+ [[-1.4,.9],[1.4,.9],[-1.4,-.9],[1.4,-.9]].forEach(([x,z])=>mb.box(x,.3,z,.7,.6,.25,C3('#111')));const lb=new MB();lb.box(-.6,1.5,0,.5,.14,.5,C3('#1f6fff'));lb.box(.2,1.5,0,.5,.14,.5,C3('#1f6fff'));return {body:mk(mb),lb:mk(lb),x:-30,z:mz(748),vis:false,target:-30}}
+
+/* ---------- Geräte im 3D-Modell ---------- */
+const HGT={SSA:.95,MK:2.14,RK:1.0,BS:1.15,GB:1.55,AG:1.0,AK:2.52,PIR:2.38,DU:2.38,US:2.38,KS:.75,LS:.0,UM:.62,AS:2.35,IS:2.52,UG:1.6,EMZ:1.45,BT:1.45,NG:2.1};
+function pos3(it){let x=mx(it.x),z=mz(it.y),y=HGT[it.t]||1,rot=0;
+ if(it.op){const o=OPN.find(o=>o.id===it.op),w=o.l/50,inw=(o.o==='h'?(o.y===110?1:-1):(o.x===180?1:-1));const off=({MK:0,GB:w/2-.2,AG:-w/2+.18,RK:-(w/2-.1),BS:-(w/2+.2),SSA:0})[it.t]||0;
+  const dIn=it.t==='GB'||it.t==='AG'?.05:it.t==='BS'?.15:it.t==='SSA'?1.2:.16;if(o.o==='h'){x=mx(o.x)+off;z=mz(o.y)+inw*dIn;rot=inw>0?0:Math.PI}else{z=mz(o.y)+off;x=mx(o.x)+inw*dIn;rot=inw>0?Math.PI/2:-Math.PI/2}}
+ if(it.t==='KS'){x=mx(SAFE.x)-.42;z=mz(SAFE.y);rot=-Math.PI/2}
+ return {x,y,z,rot}}
+function buildDevices(){del(mDev);del(mDevT);del(mGhost);devLamps.forEach(l=>del(l.m));devLamps=[];const mb=new MB(),tb=new MB(),gb=new MB();
+ if(mode==='build'&&tool)freeSpots(tool).forEach(sp=>{const p=pos3({t:tool,...sp});gb.box(p.x,p.y+(tool==='LS'?.6:0),p.z,.42,.42,.42,C3('#ffd400',1));gb.box(p.x,.03,p.z,1,.02,1,C3('#ffd400',.8));gb.box(p.x,(p.y+(tool==='LS'?.6:0))/2,p.z,.04,p.y+(tool==='LS'?.6:0),.04,C3('#ffd400',.7))});mGhost=mk(gb);
+ items.forEach(it=>{const p=pos3(it),c=C3(COL[T[it.t].g]);const B=(dx,dy,dz,w,h,d,col)=>{const ca=Math.cos(p.rot),sa=Math.sin(p.rot);const X=p.x+dx*ca+dz*sa,Z=p.z-dx*sa+dz*ca;const sw=Math.abs(sa)>.7;mb.box(X,p.y+dy,Z,sw?d:w,h,sw?w:d,col)};
+  const W=C3('#f5f5f5');
+  switch(it.t){
+   case 'EMZ':B(0,0,0,.42,.52,.14,C3('#d9dbe0'));B(0,.12,.075,.3,.08,.01,c);B(.14,-.18,.075,.04,.04,.01,C3('#22c55e'));break;
+   case 'BT':B(0,0,0,.2,.15,.04,W);B(0,.02,.022,.15,.06,.005,C3('#3b82f6'));break;
+   case 'UG':B(0,0,0,.26,.2,.08,C3('#d1d5db'));B(.1,.2,0,.02,.22,.02,C3('#333'));B(-.06,0,.045,.08,.03,.01,c);break;
+   case 'BS':B(0,0,0,.08,.22,.06,C3('#d4af37'));B(0,.05,.035,.03,.03,.01,C3('#333'));break;
+   case 'MK':B(-.06,0,0,.12,.035,.035,W);B(.07,-.04,0,.1,.03,.03,C3('#e5e5e5'));B(-.06,0,.02,.02,.02,.01,c);break;
+   case 'RK':B(0,0,0,.05,.12,.05,W);B(0,0,.03,.02,.02,.01,c);break;
+   case 'GB':B(0,0,0,.08,.08,.02,W);B(0,0,.012,.03,.03,.005,c);break;
+   case 'AG':{const o=OPN.find(o=>o.id===it.op);if(o){const w=o.l/50-.2;const isH=o.o==='h';for(let i=0;i<4;i++){const u=-w/2+w*i/3;if(isH)tb.box(mx(o.x)+u,1.5,mz(o.y),.01,1.0,.02,C3('#ff6b6b',.7));else tb.box(mx(o.x),1.5,mz(o.y)+u,.02,1.0,.01,C3('#ff6b6b',.7))}}B(0,-.45,0,.06,.06,.02,c);break}
+   case 'AK':case 'IS':mb.cyl(p.x,p.y-.06,p.z,.09,.06,W);mb.cyl(p.x,p.y-.08,p.z,.05,.02,c);break;
+   case 'PIR':case 'DU':case 'US':{mb.box(p.x,p.y,p.z,.13,.16,.13,W);mb.box(p.x,p.y-.02,p.z,.14,.07,.14,it.t==='PIR'?C3('#333'):it.t==='DU'?C3('#1f4fd1'):C3('#777'));
+     const r=ROOMS.find(r=>r.id===it.room);if(r){const cx=mx(r.x+r.w/2),cz=mz(r.y+r.h/2),ang=Math.atan2(cz-p.z,cx-p.x),R=Math.min(9,Math.hypot(r.w,r.h)/50*1.05),N=10,cl=(x,z)=>[Math.max(mx(r.x)+.1,Math.min(mx(r.x+r.w)-.1,x)),Math.max(mz(r.y)+.1,Math.min(mz(r.y+r.h)-.1,z))];
+       const col=C3(COL.i,arm===2||mode==='build'?.16:.05);for(let i=0;i<N;i++){const a1=ang-.78+1.56*i/N,a2=ang-.78+1.56*(i+1)/N,P1=cl(p.x+R*Math.cos(a1),p.z+R*Math.sin(a1)),P2=cl(p.x+R*Math.cos(a2),p.z+R*Math.sin(a2));tb.tri([p.x,p.y,p.z],[P1[0],.06,P1[1]],[P2[0],.06,P2[1]],col)}}break}
+   case 'KS':B(0,0,0,.1,.1,.04,C3('#111'));B(0,0,.025,.03,.03,.01,c);break;
+   case 'UM':B(0,0,0,.1,.06,.1,C3('#eee'));B(0,.04,0,.06,.03,.06,C3('#d7263d'));break;
+   case 'NG':B(0,0,0,.4,.25,.25,C3('#222'));B(0,0,.13,.08,.08,.02,C3('#888'));break;
+   case 'SSA':{B(0,-.45,0,.06,.9,.06,C3('#5a4632'));B(0,-.9,0,.4,.03,.4,C3('#5a4632'));B(0,.06,.25,.1,.12,.35,C3('#6b3f22'));B(0,.09,-.3,.05,.05,.8,C3('#3f3f46'));const o=OPN.find(o=>o.id===it.op);if(o){const w=o.l/50;if(o.o==='h')tb.box(mx(o.x),.3,p.z+(p.z>mz(o.y)?-1.05:1.05),w,.015,.015,C3('#e5e7eb',.9));else tb.box(p.x+(p.x>mx(o.x)?-1.05:1.05),.3,mz(o.y),.015,.015,w,C3('#e5e7eb',.9))}break}
+   case 'AT':{const r=ROOMS.find(r=>r.id===it.room);if(r){const x1=mx(r.x)+.14,x2=mx(r.x+r.w)-.14,z1=mz(r.y)+.14,z2=mz(r.y+r.h)-.14,cc=C3('#d9730d',.18);tb.box((x1+x2)/2,1.25,z1,x2-x1,2.3,.01,cc);tb.box((x1+x2)/2,1.25,z2,x2-x1,2.3,.01,cc);tb.box(x1,1.25,(z1+z2)/2,.01,2.3,z2-z1,cc);tb.box(x2,1.25,(z1+z2)/2,.01,2.3,z2-z1,cc)}mb.box(p.x,.1,p.z,.15,.15,.15,c);break}
+   case 'LS':{const sides=[[Math.abs(it.x-40),'l'],[Math.abs(it.x-960),'r'],[Math.abs(it.y-30),'t'],[Math.abs(it.y-630),'b']].sort((a,b)=>a[0]-b[0]);it.side=sides[0][1];
+     const vert=it.side==='l'||it.side==='r';const a=vert?[p.x,-5.7]:[-8.9,p.z],b=vert?[p.x,5.7]:[8.9,p.z];[a,b].forEach(q=>{mb.box(q[0],.5,q[1],.14,1,.14,C3('#444'));mb.box(q[0],.75,q[1],.16,.1,.16,c)});
+     if(vert)tb.box(p.x,.75,0,.03,.03,11.4,C3('#ff2a2a',.55));else tb.box(0,.75,p.z,17.8,.03,.03,C3('#ff2a2a',.55));break}
+   case 'AS':{B(0,0,0,.34,.42,.14,C3('#f0f0f0'));B(0,-.05,.075,.26,.2,.01,C3('#d7263d'));const L=new MB(),ca=Math.cos(p.rot),sa=Math.sin(p.rot);L.box(p.x+.12*sa,p.y+.27,p.z+.12*ca,.18,.14,.18,C3('#2f6bff'));devLamps.push({m:mk(L),it})}break}
+ });
+ mDev=mk(mb);mDevT=mk(tb);labels()}
+
+/* ---------- Kamera, Rendering ---------- */
+const cam={th:.55,ph:.82,d:25,tx:0,ty:0,tz:.6,follow:false};
+const CAMS={iso:{th:.55,ph:.82,d:25,tx:0,tz:.6},top:{th:0,ph:1.5,d:24,tx:0,tz:.3},low:{th:.15,ph:.28,d:15,tx:0,tz:1}};
+let VP=I(),cw=1,ch=1,night=false,power=true,flash=false,fog={},parts=[],t0=performance.now(),last=t0;
+const burg={vis:false,x:0,z:0,h:0,t:0,anim:'idle',m:null,path:[],speed:2.2,res:null};
+const people={res:{vis:false,x:mx(560),z:mz(470),h:Math.PI,t:0,anim:'idle'},emp:{vis:false,x:mx(500),z:mz(205),h:Math.PI,t:0,anim:'idle'},cop:{vis:false,x:0,z:0,h:0,t:0,anim:'idle'}};
+function resize(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);cw=r.width;ch=r.height;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);gl.viewport(0,0,cv.width,cv.height)}
+function camUpdate(){if(cam.follow&&burg.vis){cam.tx+=(burg.x-cam.tx)*.08;cam.tz+=(burg.z-cam.tz)*.08;cam.d+=(10-cam.d)*.05}else if(cam.follow){cam.tx+=(0-cam.tx)*.04;cam.tz+=(.6-cam.tz)*.04;cam.d+=(20-cam.d)*.03}
+ const e=[cam.tx+cam.d*Math.cos(cam.ph)*Math.sin(cam.th),cam.ty+cam.d*Math.sin(cam.ph),cam.tz+cam.d*Math.cos(cam.ph)*Math.cos(cam.th)];VP=mul(persp(.85,cw/ch,.1,200),look(e,[cam.tx,cam.ty,cam.tz]))}
+function proj(x,y,z){const c=xf(VP,[x,y,z,1]);if(c[3]<=.01)return null;return [(c[0]/c[3]*.5+.5)*cw,(1-(c[1]/c[3]*.5+.5))*ch]}
+function ground(ex,ey){const iv=inv(VP),nx=ex/cw*2-1,ny=1-ey/ch*2;const a=xf(iv,[nx,ny,-1,1]),b=xf(iv,[nx,ny,1,1]);const A=a.slice(0,3).map(v=>v/a[3]),Bq=b.slice(0,3).map(v=>v/b[3]);const d=[Bq[0]-A[0],Bq[1]-A[1],Bq[2]-A[2]];if(Math.abs(d[1])<1e-6)return null;const t=-A[1]/d[1];if(t<0)return null;return {x:A[0]+d[0]*t,z:A[2]+d[2]*t}}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const tt=(now-t0)/1000;
+ if(!gl)return;resize();if(cw<2||ch<2){requestAnimationFrame(frame);return}camUpdate();
+ const sky=night?[.04,.06,.13]:[.81,.9,1];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniformMatrix4fv(uVP,false,VP);gl.uniform3fv(uL,[.45,.8,.35]);gl.uniform1f(uA,night?(power?.3:.16):.55);gl.uniform3fv(uFog,sky);
+ const dim=night?[.55,.6,.85,1]:[1,1,1,1];
+ draw(mStatic,I(),0,dim);
+ Object.values(openObjs).forEach(ob=>{ob.open+=(ob.openT-ob.open)*Math.min(1,dt*4);draw(ob.fr,openM(ob),0,dim)});
+ draw(mDev,I(),night?.25:0);
+ devLamps.forEach(l=>{const on=flash&&Math.floor(tt*4)%2===0;draw(l.m,I(),on?1:.0,on?[1.4,1.4,1.6,1]:[.7,.7,.9,1])});
+ // Figuren
+ if(burg.vis){if(mode==='steer')steer(dt);else stepBurg(dt);burg.t+=dt}Object.values(people).forEach(p=>{p.t+=dt});
+ [burg,...Object.values(people)].forEach(f=>drawFig(f));
+ if(ladder.vis)draw(mLadder,mul(tr(ladder.x,0,ladder.z),mul(ry(ladder.h),rx(ladder.tilt))),0,dim);
+ // Polizeiwagen
+ if(mCar.vis){mCar.x+=(mCar.target-mCar.x)*Math.min(1,dt*1.2);const M=tr(mCar.x,0,mCar.z);draw(mCar.body,M,0,dim);const on=Math.floor(tt*6)%2===0;draw(mCar.lb,mul(M,tr(on?0:.8,0,0)),1)}
+ // Partikel
+ parts=parts.filter(p=>{p.life-=dt;p.vy-=9.8*dt*(p.g||1);p.x+=p.vx*dt;p.y=Math.max(.02,p.y+p.vy*dt);p.z+=p.vz*dt;if(p.y<=.02){p.vx*=.8;p.vz*=.8;p.vy=0}draw(mBox,mul(tr(p.x,p.y,p.z),sc(p.s,p.s,p.s)),0,p.c);return p.life>0});
+ // transparent
+ gl.enable(gl.BLEND);gl.depthMask(false);
+ Object.values(openObjs).forEach(ob=>{if(!ob.broken)draw(ob.gs,openM(ob))});
+ draw(mDevT,I(),.6);if(mGhost&&mGhost.n)draw(mGhost,I(),1,[1,1,1,.35+.3*Math.sin(tt*6)]);if(night&&burg.vis&&burg.R)draw(mLamp,burg.R,1,[1,1,1,.22]);
+ Object.entries(fog).forEach(([rid,f])=>{f.a=Math.min(.75,f.a+dt*.35);const r=ROOMS.find(r=>r.id===rid);draw(mBox,mul(tr(mx(r.x+r.w/2),1.25,mz(r.y+r.h/2)),sc(r.w/50-.3,2.4*Math.min(1,f.a*2),r.h/50-.3)),1,[1,1,1,f.a])});
+ gl.depthMask(true);gl.disable(gl.BLEND);
+ labelPos();requestAnimationFrame(frame)}
+
+/* ---------- Beschriftung ---------- */
+let showLbl=true;
+function labels(){$('labels').innerHTML=items.map(i=>`<span data-id="${i.id}" class="${i===sel?'sel':''} ${i.ok?'':'bad'}" style="background:${COL[T[i.t].g]}">${esc(i.t)}</span>`).join('')+'<span id="lbBurg" class="big" style="display:none">Einbrecher</span><span id="lbCar" class="big" style="display:none;background:#1f4fd1">POLIZEI</span><span id="lbRes" class="big" style="display:none;background:#0a7a3d">Bewohner</span><span id="lbEmp" class="big" style="display:none;background:#0a7a3d">Mitarbeiterin</span>'}
+function labelPos(){const L=$('labels');L.style.display=showLbl?'':'none';
+ items.forEach(i=>{const el=L.querySelector(`[data-id="${i.id}"]`);if(!el)return;const p=pos3(i),s=proj(p.x,p.y+(i.t==='LS'?1.1:.15),p.z);if(!s){el.style.display='none';return}el.style.display='';el.style.left=s[0]+'px';el.style.top=s[1]+'px'});
+ const tag=(id,f,y)=>{const el=$(id);if(!el)return;if(!f.vis){el.style.display='none';return}const s=proj(f.x,y,f.z);if(!s){el.style.display='none';return}el.style.display='';el.style.left=s[0]+'px';el.style.top=s[1]+'px'};
+ tag('lbBurg',burg,2.1);tag('lbCar',{vis:mCar.vis,x:mCar.x,z:mCar.z},2.2);tag('lbRes',people.res,2.1);tag('lbEmp',people.emp,2.1)}
+
+/* ---------- Bedienung ---------- */
+function pal(){$('pal').innerHTML='<h3>Bauteile</h3>'+GRP.map(([g,n])=>`<div class="grp">${esc(n)}</div><div class="items">${Object.entries(T).filter(([,t])=>t.g===g).map(([k,t])=>`<button class="pb ${tool===k?'sel':''}" data-t="${k}" title="${esc(t.n)}"><i style="background:${COL[g]}">${esc(k)}</i>${esc(t.n.replace(/ \(.*\)/,''))}</button>`).join('')}</div>`).join('');
+ document.querySelectorAll('.pb').forEach(b=>b.onclick=()=>{if(T[b.dataset.t].g==='x'&&!fun){tool=null;pal();$('info').innerHTML=`<h3 style="color:var(--red)">${esc(T[b.dataset.t].n)} – verboten!</h3><p>${esc(T[b.dataset.t].d)}</p>`;toast('Selbstschussanlagen sind verboten – siehe Bauteil-Info.');if(!testPaid.has('ssa')){testPaid.add('ssa');add(0,3,'+3 Bonus: Rechtslage gelesen')}refresh();return}tool=tool===b.dataset.t?null:b.dataset.t;setMode('build');sel=null;pal();info(tool);$('hint').textContent=tool?`${T[tool].n}: ${WHERE[tool]} Klicke auf einen gelben Montageort.`:'Bauteil wählen – die erlaubten Montageorte leuchten gelb.';refresh()})}
+function info(k){if(!k)return;const t=T[k];$('info').innerHTML=`<h3>${esc(t.n)}</h3><p>${esc(t.d)}</p>`}
+function hintBad(it){const a=T[it.t].at;return a==='open'?'Magnetkontakt gehört an ein Fenster oder eine Tür.':a==='door'?'Dieses Bauteil gehört an eine Tür.':a==='glass'?'Dieser Melder gehört an eine Glasfläche (Fenster, Terrassentür).':a==='safe'?'Der Körperschallmelder gehört an den Tresor.':a==='out'?'Die Lichtschranke gehört auf das Grundstück, nicht ins Haus.':'Dieses Bauteil gehört ins Haus.'}
+function refresh(){buildDevices();evaluate();$('del').disabled=!sel}
+function pickDev(ex,ey){let best=null,bd=22;items.forEach(i=>{const p=pos3(i),s=proj(p.x,p.y+(i.t==='LS'?.8:0),p.z);if(!s)return;const d=Math.hypot(s[0]-ex,s[1]-ey);if(d<bd){bd=d;best=i}});return best}
+const ptrs=new Map();let drag=null,pinch=0,audio=null,sound=true;
+const rel=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}else if(audio.state==='suspended')audio.resume();
+ cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,rel(e));if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null;return}
+ const [x,y]=rel(e);const dev=mode==='build'&&!tool?pickDev(x,y):null;drag={x0:x,y0:y,x,y,moved:false,dev,pan:e.button===2||e.shiftKey,orig:dev?{x:dev.x,y:dev.y,k:dev.k,op:dev.op,room:dev.room,side:dev.side}:null};
+ if(dev){sel=dev;tool=null;pal();info(dev.t);labels()}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,rel(e));
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){cam.d=Math.max(5,Math.min(45,cam.d*pinch/d))}pinch=d;return}
+ if(!drag)return;const [x,y]=rel(e),dx=x-drag.x,dy=y-drag.y;if(Math.hypot(x-drag.x0,y-drag.y0)>5)drag.moved=true;drag.x=x;drag.y=y;if(!drag.moved)return;
+ if(drag.dev){const g=ground(x,y);if(g){drag.dev.x=Math.max(10,Math.min(990,px(g.x)));drag.dev.y=Math.max(10,Math.min(690,py(g.z)));drag.dev.op=null;buildDevices()}return}
+ if(drag.pan){const s=cam.d*.0016;cam.tx-=(dx*Math.cos(cam.th)+dy*Math.sin(cam.th)*Math.sin(cam.ph))*s;cam.tz-=(-dx*Math.sin(cam.th)+dy*Math.cos(cam.th)*Math.sin(cam.ph))*s;cam.follow=false;$('follow').classList.remove('on')}
+ else{cam.th-=dx*.006;cam.ph=Math.max(.12,Math.min(1.52,cam.ph+dy*.005))}});
+cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;if(!drag)return;const d=drag;drag=null;
+ if(d.dev){if(d.moved){const sp=spotFor(d.dev.t,{x:d.dev.x,y:d.dev.y},d.dev,140);if(sp)applySpot(d.dev,sp);else{Object.assign(d.dev,d.orig);toast(WHERE[d.dev.t])}refresh()}else refresh();return}
+ if(d.moved)return;const g=ground(d.x,d.y);if(!g)return;const P={x:px(g.x),y:py(g.z)};
+ if(mode==='test'){if(attack)target(P);return}
+ if(tool){const sp=spotFor(tool,P);if(!sp){toast(freeSpots(tool).length?WHERE[tool]:'Alle Montageorte für dieses Bauteil sind schon belegt.');return}const it=applySpot({id:uid++,t:tool},sp);items.push(it);sel=it;refresh();return}
+ sel=null;refresh()});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.d=Math.max(5,Math.min(45,cam.d*(e.deltaY>0?1.1:.9)))},{passive:false});
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{Object.assign(cam,CAMS[b.dataset.cam]);cam.follow=false;$('follow').classList.remove('on')});
+$('follow').onclick=()=>{cam.follow=!cam.follow;$('follow').classList.toggle('on',cam.follow);if(cam.follow){cam.ph=.62}};
+$('night').onclick=()=>{night=!night;$('night').classList.toggle('on',night);$('stage').style.background=night?'#0b1226':'#cfe6ff'};
+$('usa').onclick=()=>{fun=!fun;$('usa').classList.toggle('on',fun);if(!fun){items=items.filter(i=>i.t!=='SSA');if(tool==='SSA')tool=null}pal();refresh();
+ if(fun){toast('Spaßmodus USA an – die Selbstschussanlage lässt sich jetzt einbauen.');$('info').innerHTML='<h3>Spaßmodus USA</h3><p>Reine Fiktion zum Ausprobieren: Die Selbstschussanlage kann hinter Fenster und Türen gesetzt werden. Was danach passiert, entscheidet ein Gericht …</p>'}else toast('Spaßmodus aus – Selbstschussanlagen entfernt.')};
+$('lbls').onclick=()=>{showLbl=!showLbl;$('lbls').classList.toggle('on',showLbl)};
+$('snd').onclick=()=>{sound=!sound;$('snd').classList.toggle('on',sound)};
+$('del').onclick=()=>{if(!sel)return;items=items.filter(i=>i!==sel);sel=null;save();refresh()};
+document.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&sel&&!['TEXTAREA','INPUT'].includes(document.activeElement.tagName)&&$('v-haus').classList.contains('on')){e.preventDefault();$('del').onclick()}});
+$('clear').onclick=()=>{items=[];sel=null;save();refresh();logClear()};
+$('sample').onclick=()=>{items=[];uid=1;const P=(t,x,y)=>{const sp=spotFor(t,{x,y},null,400);if(sp)items.push(applySpot({id:uid++,t},sp))};
+ OPN.forEach(o=>P('MK',o.x,o.y));OPN.filter(o=>o.glass).forEach(o=>P('GB',o.x,o.y));P('RK',290,520);P('RK',820,420);P('BS',290,520);
+ P('EMZ',780,120);P('UG',810,170);P('BT',190,480);P('PIR',190,330);P('PIR',430,120);P('DU',810,330);P('KS',600,150);P('UM',500,182);P('IS',280,420);P('AS',820,400);P('LS',65,330);P('LS',935,330);P('LS',500,52);P('LS',700,608);P('NG',630,280);
+ sel=null;CH.forEach((_,k)=>paid.add(k));allPaid=true;refresh();toast('Musterlösung geladen – ohne Punkte. Jetzt testen!')};
+
+/* ---------- Planprüfung ---------- */
+const has=(t,f)=>items.some(i=>i.t===t&&i.ok&&(!f||f(i)));
+const CH=[
+ ["EMZ in einem gesicherten Raum","nicht im Flur/Eingangsbereich",()=>has('EMZ',i=>i.room&&i.room!=='flur')],
+ ["Blockschloss an der Haustür","Zwangsläufigkeit",()=>has('BS',i=>i.op==='haustuer')],
+ ["Bedienteil im Haus","geistige Schalteinrichtung",()=>has('BT')],
+ ["Öffnungsüberwachung aller Fenster und Türen","Magnetkontakte",()=>OPN.every(o=>has('MK',i=>i.op===o.id)),()=>`${OPN.filter(o=>has('MK',i=>i.op===o.id)).length}/${OPN.length}`],
+ ["Verschlussüberwachung Haustür und Terrassentür","Riegelschaltkontakte",()=>['haustuer','terrasse'].every(d=>has('RK',i=>i.op===d))],
+ ["Glasbruchüberwachung aller Glasflächen","Glasbruchmelder, Alarmglas oder akustischer Melder",()=>OPN.filter(o=>o.glass).every(glassOk),()=>`${OPN.filter(o=>o.glass&&glassOk(o)).length}/${OPN.filter(o=>o.glass).length}`],
+ ["Fallenüberwachung im Flur","Bewegungsmelder dort, wo der Täter vorbei muss",()=>['PIR','DU','US'].some(t=>has(t,i=>i.room==='flur'))],
+ ["Schwerpunktüberwachung im Büro","Raum mit Tresor",()=>['PIR','DU','US'].some(t=>has(t,i=>i.room==='buero'))],
+ ["Objektsicherung am Tresor","Körperschallmelder",()=>has('KS')],
+ ["Überfallmelder vorhanden","stiller Alarm, 24 h scharf",()=>has('UM')],
+ ["Örtlicher Alarm","Außensirene mit Blitzleuchte",()=>has('AS')],
+ ["Fernalarm","Übertragungsgerät an Wachdienst",()=>has('UG')],
+ ["Freigelände überwacht (Profi)","Lichtschranke auf dem Grundstück",()=>has('LS')]
+];
+function glassOk(o){return has('GB',i=>i.op===o.id)||has('AG',i=>i.op===o.id)||has('AK',i=>i.room===o.room)}
+function evaluate(){let n=0;$('checks').innerHTML=CH.map((c,k)=>{const ok=c[2]();if(ok){n++;if(!paid.has(k)){paid.add(k);add(5,0,'+5 '+c[0])}}return `<li class="${ok?'ok':''}"><b>${ok?'✓':''}</b><span>${esc(c[0])}${c[3]?' ('+c[3]()+')':''}<small>${esc(c[1])}</small></span></li>`}).join('');
+ $('chkScore').textContent=n+'/'+CH.length;if(n===CH.length&&!allPaid){allPaid=true;add(0,25,'Perfekter Plan! +25 Bonus')}}
+
+/* ---------- Scharfschaltung, Protokoll ---------- */
+const ARM=['unscharf','intern scharf','extern scharf'];
+function setArm(a,silent){arm=a;document.querySelectorAll('[data-arm]').forEach(x=>x.classList.toggle('on',+x.dataset.arm===a));people.res.vis=a===1;if(a===1){people.res.x=mx(560);people.res.z=mz(470);people.res.h=Math.PI;people.res.anim='idle'}if(a===0){flash=false;$('stage').classList.remove('alarm');banner([])}buildDevices()}
+document.querySelectorAll('[data-arm]').forEach(b=>b.onclick=()=>{const a=+b.dataset.arm;
+ if(a>0&&!has('EMZ')){log('Ohne EMZ kann nichts scharf geschaltet werden.','al');return}
+ if(a===1&&!has('BT')&&!has('BS')){log('Intern scharf geht nicht: Es fehlt eine Schalteinrichtung (Bedienteil oder Blockschloss).','al');return}
+ if(a>0){const open=OPN.filter(o=>openObjs[o.id].openT>0&&has('MK',i=>i.op===o.id));if(open.length){log('Zwangsläufigkeit: Scharfschalten verhindert – offen: '+open.map(o=>o.n).join(', ')+'. Erst „Szene zurücksetzen“.','al');return}}
+ if(a===2){if(!has('BS',i=>i.op==='haustuer')){log('Extern scharf verhindert: Ohne Blockschloss an der Haustür keine Zwangsläufigkeit.','al');return}
+   if(!has('MK',i=>i.op==='haustuer')||!has('RK',i=>i.op==='haustuer')){log('Zwangsläufigkeit: Die Zentrale kann nicht prüfen, ob die Haustür zu und verriegelt ist (Magnet- und Riegelkontakt fehlen).','al');return}}
+ stopRun();setArm(a);log(`Anlage ${ARM[a]}.`+(a===1?' Nur Außenhaut, Objekt und Freigelände sind aktiv – der Bewohner darf sich im Haus bewegen.':a===2?' Alle Melder sind aktiv.':' Nur Überfallmelder und Sabotage bleiben aktiv (24 h). Blitzleuchte aus.'),'')});
+function log(m,c){const l=$('log');if(l.dataset.empty!=='0'){l.innerHTML='';l.dataset.empty='0'}const d=document.createElement('div');d.className=c||'';d.textContent=m;l.prepend(d)}
+function logClear(){$('log').innerHTML='<div>Noch keine Tests.</div>';$('log').dataset.empty='1'}
+function banner(list){$('banner').innerHTML=list.map(([t,c])=>`<b class="${c||''}">${esc(t)}</b>`).join('')}
+const active=g=>g==='u'?true:arm===2?true:arm===1?(g==='a'||g==='p'||g==='o'):false;
+
+/* ---------- Ton ---------- */
+function siren(sec,type){if(!sound||!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.type=type==='still'?'sine':'sawtooth';o.connect(g);g.connect(audio.destination);const t=audio.currentTime;g.gain.setValueAtTime(type==='intern'?.04:.07,t);
+ if(type==='intern'){for(let i=0;i<sec*3;i++){o.frequency.setValueAtTime(1200,t+i/3);g.gain.setValueAtTime(.05,t+i/3);g.gain.setValueAtTime(0,t+i/3+.15)}}
+ else if(type==='still'){o.frequency.setValueAtTime(880,t);g.gain.setValueAtTime(.03,t);g.gain.setValueAtTime(0,t+.15);g.gain.setValueAtTime(.03,t+.3);g.gain.setValueAtTime(0,t+.45)}
+ else{for(let i=0;i<sec*2;i++){o.frequency.setValueAtTime(650,t+i*.5);o.frequency.linearRampToValueAtTime(1050,t+i*.5+.45)}}
+ o.start(t);o.stop(t+sec)}catch(e){}}
+
+/* ---------- Einbrecher steuern ---------- */
+let run=0;const CANCEL='cancel';
+function ensureAudio(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}else if(audio.state==='suspended')audio.resume()}
+function stopRun(){run++;burg.path=[];if(burg.res){burg.res(false);burg.res=null}}
+const live=my=>{if(my!==run)throw CANCEL};
+const wait=(ms,my)=>new Promise(r=>setTimeout(r,ms)).then(()=>live(my));
+function go(pts,my,speed=2.2,anim='walk'){live(my);return new Promise(r=>{burg.path=pts.map(p=>({x:mx(p.x),z:mz(p.y)}));burg.speed=speed;burg.anim=anim;burg.res=r}).then(()=>live(my))}
+function stepBurg(dt){if(!burg.path.length)return;const p=burg.path[0],dx=p.x-burg.x,dz=p.z-burg.z,d=Math.hypot(dx,dz);if(d<.05){burg.path.shift();if(!burg.path.length){burg.anim=burg.anim==='run'?'idle':'idle';const r=burg.res;burg.res=null;if(r)r(true)}return}
+ const s=Math.min(d,burg.speed*dt);burg.x+=dx/d*s;burg.z+=dz/d*s;const th=Math.atan2(dx,dz);let dh=th-burg.h;while(dh>Math.PI)dh-=6.2832;while(dh<-Math.PI)dh+=6.2832;burg.h+=dh*Math.min(1,dt*10)}
+const face=(px_,py_)=>{burg.h=Math.atan2(mx(px_)-burg.x,mz(py_)-burg.z)};
+const RING=[{x:120,y:55},{x:880,y:55},{x:880,y:590},{x:120,y:590}];
+const sideOf=p=>p.y<H.y?0:p.x>H.x+H.w?1:p.y>H.y+H.h?2:3;
+function around(a,b){const sa=sideOf(a),sb=sideOf(b);if(sa===sb)return [b];const cw=[],ccw=[];let s=sa;while(s!==sb){cw.push(RING[(s+1)%4]);s=(s+1)%4}s=sa;while(s!==sb){ccw.push(RING[s]);s=(s+3)%4}
+ const len=l=>{let L=0,q=a;[...l,b].forEach(p=>{L+=dist(q,p);q=p});return L};return [...(len(cw)<=len(ccw)?cw:ccw),b]}
+const outPt=o=>o.o==='h'?{x:o.x,y:o.y+(o.y===110?-50:50)}:{x:o.x+(o.x===180?-50:50),y:o.y};
+const inPt=o=>o.o==='h'?{x:o.x,y:o.y+(o.y===110?45:-45)}:{x:o.x+(o.x===180?45:-45),y:o.y};
+const center=id=>{const r=ROOMS.find(r=>r.id===id);return {x:r.x+r.w/2,y:r.y+r.h/2}};
+function roomRoute(a,b){if(a===b)return [];const prev={[a]:null},q=[a];while(q.length){const c=q.shift();if(c===b)break;DOORS.forEach(d=>{const n=d[0]===c?d[1]:d[1]===c?d[0]:null;if(n&&!(n in prev)){prev[n]={from:c,door:d};q.push(n)}})}
+ const steps=[];let c=b;while(prev[c]){steps.unshift({room:c,door:{x:prev[c].door[2],y:prev[c].door[3]}});c=prev[c].from}return steps}
+function burgAt(p){burg.vis=true;burg.x=mx(p.x);burg.z=mz(p.y);burg.t=0;burg.anim='idle';burg.y=0}
+const here=()=>({x:px(burg.x),y:py(burg.z)});
+function shards(x,y,z,n,col,s=.05){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(Math.random()-.5)*3,vy:Math.random()*2,vz:(Math.random()-.5)*3,s:s*(.5+Math.random()),life:2+Math.random(),c:col})}
+function resetScene(){stopRun();burg.vis=false;Object.values(openObjs).forEach(o=>{o.openT=0;o.broken=false});fog={};parts=[];flash=false;mCar.vis=false;mCar.x=-30;mCar.target=-30;people.emp.vis=false;people.cop.vis=false;power=true;ladder.vis=false;burg.air=false;burg.y=0;burg.caught=false;burg.busy=false;trig.clear();$('stage').classList.remove('alarm');banner([]);setArm(arm);if(mode==='steer'||mode==='test'){burgAt({x:300,y:735});burg.h=Math.PI}}
+$('reset').onclick=()=>{resetScene();log('Szene zurückgesetzt: Fenster zu, Einbrecher weg.','')};
+
+/* Alarmauswertung: gibt 'flee' | 'caught' | 'continue' zurück */
+async function alarm(kind,dets,where,room,my,manual){const names=[...new Set(dets.map(i=>T[i.t].n))].join(', ');log(`ALARM (${where}): ${names} hat ausgelöst.`,'al');
+ const B=[[kind==='still'?'STILLER ALARM':kind==='sabo'?'SABOTAGEALARM':'ALARM – '+where,'']];let flee=false,police=false;
+ if(kind==='still'){if(has('UG')){B.push(['Fernalarm → Wachdienst/Polizei','blue']);log('→ Übertragungsgerät meldet still über IP + Mobilfunk – der Täter merkt nichts.','gd');police=true;siren(1,'still')}else log('→ Kein Übertragungsgerät – der stille Alarm erreicht niemanden!','al')}
+ else if(arm===1||kind==='sabo'&&arm===0){if(has('IS')){B.push(['Innensirene (interner Alarm)','grey']);log('→ Innensirene warnt die Bewohner (interner Alarm). Der Täter erschrickt.','gd');flee=kind!=='sabo';siren(4,'intern');if(people.res.vis){people.res.anim='up'}}else log('→ Keine Innensirene – niemand im Haus wird gewarnt!','al')}
+ else{if(has('AS')){B.push(['Außensirene (akustisch, max. 3 min)','']);B.push(['Blitzleuchte (optisch)','blue']);log('→ Außensirene (in echt max. 3 Minuten) und Blitzleuchte – örtlicher Alarm, der Täter flieht.','gd');flash=true;flee=true;siren(6,'loud')}else log('→ Keine Außensirene – draußen bemerkt niemand den Alarm!','al');
+  if(has('UG')){B.push(['Fernalarm → Wachdienst','blue']);log('→ Fernalarm über IP + Mobilfunk an den Wachdienst gesendet.','gd');police=true}else log('→ Kein Übertragungsgerät – kein Fernalarm.','al');
+  const ng=items.filter(i=>i.t==='NG'&&i.ok&&(i.room===room));if(ng.length&&arm===2){fog[room]={a:0};B.push(['Nebelgerät','grey']);log('→ Nebelgerät füllt den Raum mit Nebel – der Täter sieht nichts mehr.','gd');flee=true}}
+ banner(B);$('stage').classList.add('alarm');setTimeout(()=>$('stage').classList.remove('alarm'),4000);
+ if(!testPaid.has(attack)){testPaid.add(attack);add(0,3,'+3 Bonus: Einbruch erkannt')}
+ if(police){mCar.vis=true;mCar.x=-30;mCar.target=mx(300)-1.5}
+ if(manual){if(police&&!policeT){policeT=setTimeout(()=>{policeT=null;if(mode!=='steer')return;const h=here();people.cop.vis=true;people.cop.x=mx(300);people.cop.z=mz(640);people.cop.h=Math.PI;
+   if(burg.vis&&h.x>40&&h.x<960&&h.y>30&&h.y<630){burg.caught=true;burg.anim='up';log('Die Polizei ist da: Der Einbrecher ist noch auf dem Grundstück – gefasst!','gd');banner([...B,['Täter gefasst','green']]);if(!testPaid.has('caught')){testPaid.add('caught');add(0,5,'+5 Bonus: Täter gefasst')}}
+   else log('Die Polizei ist da – der Einbrecher ist entkommen. Spuren werden gesichert.','')},9000)}
+  if(flee)log('Tipp: Jetzt schnell weg – oder warte, bis die Polizei kommt.','');return 'manual'}
+ if(flee){await wait(500,my);burg.anim='run';const g={x:300,y:600},h=here();const route=inHouse(h.x,h.y)?[...exitRoute(),...around(outsideOf(),g)]:around(h,g);await go([...route,{x:300,y:735},{x:-200,y:735}],my,4.8,'run');burg.vis=false;log(police?'Täter geflüchtet – Polizei trifft ein und sichert die Spuren.':'Täter geflüchtet.','gd');return 'flee'}
+ if(police){log('Der Täter bemerkt nichts – die Polizei ist unterwegs …','');await wait(4500,my);people.cop.vis=true;people.cop.x=mx(300);people.cop.z=mz(640);await wait(1500,my);burg.anim='up';burg.path=[];log('Polizei trifft ein: Täter gefasst!','gd');banner([...B,['Täter gefasst','green']]);return 'caught'}
+ return 'continue'}
+let lastEntry=null;
+function exitRoute(){const h=here(),r=roomAt(h.x,h.y);const o=lastEntry||OPN[0];const steps=roomRoute(r?r.id:o.room,o.room).map(s=>s.door);return [...steps,inPt(o),{x:o.x,y:o.y},outPt(o)]}
+const outsideOf=()=>lastEntry?outPt(lastEntry):{x:300,y:580};
+function innerDet(roomId){return items.filter(i=>['PIR','DU','US'].includes(i.t)&&i.ok&&i.room===roomId)}
+async function walkInside(fromRoom,my,toTresor=true){const steps=roomRoute(fromRoom,'buero');const rooms=[fromRoom,...steps.map(s=>s.room)];
+ const chk=async rid=>{const d=innerDet(rid);if(d.length){if(active('i')){const r=await alarm('loud',d,'Innenraum: '+ROOMS.find(r=>r.id===rid).n,rid,my);return r}log(`${ROOMS.find(r=>r.id===rid).n}: Bewegungsmelder vorhanden, aber bei „${ARM[arm]}“ abgeschaltet.`,'')}return 'continue'};
+ let r=await chk(fromRoom);if(r!=='continue')return r;
+ for(const s of steps){await go([s.door,center(s.room)],my);r=await chk(s.room);if(r!=='continue')return r}
+ if(!toTresor)return 'continue';
+ await go([{x:SAFE.x-48,y:SAFE.y+10}],my);face(SAFE.x,SAFE.y);burg.anim='drill';log('Der Einbrecher bohrt den Tresor an …','');shards(mx(SAFE.x)-.4,.6,mz(SAFE.y),1,[1,.8,.2,1],.04);
+ for(let i=0;i<6;i++){await wait(400,my);shards(mx(SAFE.x)-.42,.55,mz(SAFE.y),2,[1,.85,.3,1],.03)}
+ const ks=items.filter(i=>i.t==='KS'&&i.ok);if(ks.length&&active('o'))return await alarm('loud',ks,'Objekt (Tresor)','buero',my);
+ log(ks.length?'Körperschallmelder vorhanden, aber die Anlage ist unscharf.':'Kein Körperschallmelder am Tresor.','al');await wait(1500,my);log('Tresor ausgeräumt – der Einbruch bleibt unentdeckt!','al');banner([['Einbruch unentdeckt','grey']]);burg.anim='walk';
+ const out=[...exitRoute(),...around(outsideOf(),{x:300,y:600}),{x:300,y:735},{x:-200,y:735}];await go(out,my);burg.vis=false;return 'done'}
+
+/* Angriffe */
+const ATT=[["pry","Fenster/Tür aufhebeln","Klicke auf ein Fenster oder eine Tür."],["glass","Scheibe einschlagen","Klicke auf ein Fenster oder die Terrassentür."],["wall","Durch die Wand","Klicke in einen Raum."],["safe","Tresor aufbohren","Der Täter hat sich tagsüber im Lager einschließen lassen – klicke auf den Tresor."],["fence","Über den Zaun","Klicke auf eine Stelle am Zaun."],["raid","Überfall (tagsüber)","Startet sofort."],["sabo","Sabotage","Klicke auf ein Bauteil (z. B. Melder abreißen)."],["power","Strom abschalten","Startet sofort."]];
+$('attack').innerHTML='<span class="lbl" style="align-self:center;font-weight:700">Einbrecher:</span>'+ATT.map(a=>`<button data-a="${a[0]}">${a[1]}</button>`).join('');
+document.querySelectorAll('#attack button').forEach(b=>b.onclick=()=>{ensureAudio();attack=b.dataset.a;document.querySelectorAll('#attack button').forEach(x=>x.classList.toggle('on',x===b));$('hint').textContent=ATT.find(x=>x[0]===attack)[2];if(attack==='raid')scenario('raid');if(attack==='power')scenario('power')});
+function setMode(m){const prev=mode;mode=m;$('mBuild').classList.toggle('on',m==='build');$('mTest').classList.toggle('on',m==='test');$('mSteer').classList.toggle('on',m==='steer');$('attack').classList.toggle('on',m==='test');$('pad').classList.toggle('on',m==='steer');
+ for(const k in keys)keys[k]=false;
+ if(m!=='build'){tool=null;sel=null;pal()}
+ if(m==='test'){stopRun();burg.caught=false;burg.busy=false;burgAt({x:300,y:735});$('hint').textContent='Anlage scharf schalten, einen Einbruch wählen und das Ziel im Modell anklicken. Die Kamera folgt dem Einbrecher.'}
+ else if(m==='steer'){if(document.activeElement)document.activeElement.blur();stopRun();attack='steer';ladder.vis=false;burg.caught=false;burg.busy=false;burgAt({x:300,y:735});burg.h=Math.PI;cam.follow=true;cam.d=12;cam.ph=1.0;$('follow').classList.add('on');$('hint').textContent='Steuern: W/A/S/D oder Pfeiltasten (Shift = rennen). E = Fenster/Tür aufhebeln · Q = Scheibe einschlagen · F = Tresor aufbohren · C = über den Zaun klettern · X = Melder sabotieren · Leertaste = springen · L = Leiter anstellen (an Zaun, Hauswand oder Außensirene). Wände und Zaun halten dich auf.'}
+ else{attack=null;document.querySelectorAll('#attack button').forEach(x=>x.classList.remove('on'));$('hint').textContent='Bauteil wählen – die erlaubten Montageorte leuchten gelb.';if(prev!=='build'){stopRun();burg.vis=false}}
+ $('prompt').classList.remove('on');refresh()}
+$('mBuild').onclick=()=>setMode('build');$('mTest').onclick=()=>setMode('test');$('mSteer').onclick=()=>{ensureAudio();setMode('steer')};
+function target(P){const near=(list,max)=>{let b=null,bd=max;list.forEach(o=>{const d=dist(P,o);if(d<bd){bd=d;b=o}});return b};
+ if(attack==='pry'){const o=near(OPN,70);if(o)scenario('pry',o);else toast('Klicke näher an ein Fenster oder eine Tür.')}
+ else if(attack==='glass'){const o=near(OPN.filter(o=>o.glass),70);if(o)scenario('glass',o);else toast('Klicke näher an eine Glasfläche.')}
+ else if(attack==='wall'){const r=roomAt(P.x,P.y);if(r&&inHouse(P.x,P.y))scenario('wall',r);else toast('Klicke in einen Raum.')}
+ else if(attack==='safe'){if(dist(P,SAFE)<120)scenario('safe');else toast('Klicke auf den Tresor im Büro.')}
+ else if(attack==='fence'){if(!inHouse(P.x,P.y))scenario('fence',P);else toast('Klicke auf den Zaun bzw. das Grundstück.')}
+ else if(attack==='sabo'){const [sx,sy]=[0,0];const best=items.slice().sort((a,b)=>dist(a,P)-dist(b,P))[0];if(best&&dist(best,P)<90)scenario('sabo',best);else toast('Klicke auf ein Bauteil.')}}
+async function scenario(type,tg){resetSoft();const my=++run;cam.follow=true;$('follow').classList.add('on');
+ try{
+ if(!has('EMZ')&&type!=='power')log('Achtung: Es gibt keine EMZ – kein Melder wird ausgewertet.','al');
+ const emz=has('EMZ');
+ if(type==='pry'||type==='glass'){const o=tg;lastEntry=o;burgAt({x:300,y:735});await go([{x:300,y:600},...around({x:300,y:600},outPt(o))],my);face(o.x,o.y);
+   if(type==='pry'){burg.anim='pry';log(`Der Einbrecher hebelt: ${o.n}.`,'');await wait(1600,my);openObjs[o.id].openT=1;if(ssaAt(o.id)){await wait(300,my);fireSSA(o.id);return}
+     const d=items.filter(i=>(i.t==='MK'||i.t==='RK')&&i.ok&&i.op===o.id);if(o.id==='haustuer'&&arm===2&&has('BS',i=>i.op==='haustuer'))log('Das Blockschloss sperrt die Tür zusätzlich – sie gibt erst nach Gewalt nach.','');
+     if(emz&&d.length&&active('a')){if(await alarm('loud',d,'Außenhaut',o.room,my)!=='continue')return}else log(d.length?(emz?'Magnetkontakt vorhanden, aber die Außenhaut ist nicht scharf.':'Magnetkontakt ohne EMZ – niemand wertet ihn aus.'):`${o.n} hat keinen Magnetkontakt – das Öffnen bleibt unbemerkt.`,'al')}
+   else{burg.anim='smash';log(`Der Einbrecher schlägt die Scheibe ein: ${o.n}. Der Flügel bleibt zu!`,'');await wait(900,my);const ob=openObjs[o.id];ob.broken=true;const w=o.l/50;for(let k=0;k<5;k++)shards(o.o==='h'?mx(o.x)+(Math.random()-.5)*w:mx(o.x),1.5,o.o==='h'?mz(o.y):mz(o.y)+(Math.random()-.5)*w,8,[.75,.9,1,.8]);await wait(700,my);if(ssaAt(o.id)){log('Er greift durch das Loch in der Scheibe zum Fenstergriff …','');await wait(500,my);fireSSA(o.id);return}
+     const d=items.filter(i=>((i.t==='GB'||i.t==='AG')&&i.op===o.id||i.t==='AK'&&i.room===o.room)&&i.ok);
+     if(emz&&d.length&&active('a')){if(await alarm('loud',d,'Außenhaut',o.room,my)!=='continue')return}else{if(has('MK',i=>i.op===o.id))log('Der Magnetkontakt merkt nichts – der Flügel wurde ja nicht geöffnet!','al');log(d.length?'Glasbruchmelder vorhanden, aber nicht scharf bzw. keine EMZ.':'Keine Glasbruchüberwachung an dieser Scheibe.','al')}
+     burg.anim='climb';burg.y=0}
+   await go([{x:o.x,y:o.y},inPt(o)],my,1.4,o.door?'walk':'climb');burg.y=0;if(ssaAt(o.id)){fireSSA(o.id);return}if(!emz){await walkInside(o.room,my,true);return}
+   await walkInside(o.room,my);return}
+ if(type==='wall'){const r=tg,w=WALLPT[r.id];const o={x:w[0],y:w[1],o:w[1]===110||w[1]===520?'h':'v'};lastEntry={...o,n:'Wanddurchbruch',room:r.id,l:40};const op=outPt(o);burgAt({x:300,y:735});await go([{x:300,y:600},...around({x:300,y:600},op)],my);face(o.x,o.y);burg.anim='pry';log(`Der Einbrecher bricht durch die Wand: ${r.n}.`,'');
+   for(let i=0;i<5;i++){await wait(450,my);shards(mx(o.x),1+Math.random(),mz(o.y),6,[.75,.72,.68,1],.08)}
+   const d=items.filter(i=>i.t==='AT'&&i.ok&&i.room===r.id);if(emz&&d.length&&active('a')){if(await alarm('loud',d,'Außenhaut (Wand)',r.id,my)!=='continue')return}else log(d.length?'Alarmtapete vorhanden, aber nicht scharf.':'Keine Alarmtapete in diesem Raum – der Durchbruch bleibt unbemerkt.','al');
+   await go([{x:o.x,y:o.y},inPt(o)],my,1.2,'climb');await walkInside(r.id,my);return}
+ if(type==='safe'){lastEntry=OPN.find(o=>o.id==='fL1');burgAt({x:730,y:270});log('Der Täter hat sich tagsüber im Lager einschließen lassen und kommt nachts heraus.','');await walkInside('lager',my);return}
+ if(type==='fence'){const P=tg;const s=[[Math.abs(P.x-40),'l'],[Math.abs(P.x-960),'r'],[Math.abs(P.y-30),'t'],[Math.abs(P.y-630),'b']].sort((a,b)=>a[0]-b[0])[0][1];
+   const fp=s==='l'?{x:40,y:P.y}:s==='r'?{x:960,y:P.y}:s==='t'?{x:P.x,y:30}:{x:P.x,y:630};const off=s==='l'?{x:-50,y:0}:s==='r'?{x:50,y:0}:s==='t'?{x:0,y:-50}:{x:0,y:50};
+   burgAt({x:fp.x+off.x*2,y:fp.y+off.y*2});await go([{x:fp.x+off.x,y:fp.y+off.y}],my);face(fp.x,fp.y);burg.anim='climb';log('Der Einbrecher klettert über den Zaun.','');for(let i=0;i<12;i++){burg.y=Math.sin(i/11*Math.PI)*1.2;await wait(90,my)}burg.y=0;
+   await go([{x:fp.x-off.x*1.4,y:fp.y-off.y*1.4}],my);const d=items.filter(i=>i.t==='LS'&&i.ok&&i.side===s);
+   if(emz&&d.length&&active('p')){await alarm('loud',d,'Freigelände',null,my);return}
+   log(d.length?'Lichtschranke vorhanden, aber nicht scharf.':items.some(i=>i.t==='LS')?'Die Lichtschranke überwacht eine andere Grundstücksseite – hier bleibt er unbemerkt.':'Keine Freigeländeüberwachung – er steht unbemerkt vor dem Haus.','al');return}
+ if(type==='raid'){if(arm!==0){setArm(0);log('Überfall tagsüber: Die Anlage ist unscharf, im Büro arbeitet eine Mitarbeiterin.','')}else log('Überfall tagsüber: Im Büro arbeitet eine Mitarbeiterin.','');
+   people.emp.vis=true;people.emp.x=mx(500);people.emp.z=mz(215);people.emp.h=Math.PI;people.emp.anim='idle';const o=OPN[0];lastEntry=o;openObjs.haustuer.openT=1;burgAt({x:300,y:735});
+   await go([{x:300,y:600},outPt(o),{x:o.x,y:o.y},inPt(o)],my);if(ssaAt(o.id)){people.emp.anim='up';fireSSA(o.id);return}await go([{x:280,y:320},center('kueche'),{x:420,y:240},{x:490,y:250}],my);face(500,215);burg.anim='threat';log('Der Täter bedroht die Mitarbeiterin.','al');await wait(1500,my);
+   const d=items.filter(i=>i.t==='UM'&&i.ok);if(d.length){people.emp.anim='press';log('Die Mitarbeiterin drückt unauffällig den Überfallmelder unter dem Schreibtisch.','');await wait(600,my);if(emz){await alarm('still',d,'Überfall','buero',my);return}log('Ohne EMZ wird der Überfallmelder nicht ausgewertet.','al')}
+   else log('Kein Überfallmelder – die Mitarbeiterin kann nicht still Hilfe rufen.','al');await wait(1000,my);people.emp.anim='up';await go([{x:SAFE.x-48,y:SAFE.y+10}],my);face(SAFE.x,SAFE.y);burg.anim='pry';await wait(1500,my);log('Der Täter flieht mit der Beute.','al');burg.anim='run';await go([...exitRoute(),{x:300,y:600},{x:300,y:735},{x:-200,y:735}],my,4.5,'run');burg.vis=false;return}
+ if(type==='sabo'){const it=tg,p=pos3(it);const inside=inHouse(it.x,it.y);burgAt(inside?{x:it.x+(it.x<500?30:-30),y:it.y+(it.y<300?30:-30)}:{x:it.x+30,y:it.y+30});face(it.x,it.y);burg.anim='pry';log(`Der Täter manipuliert: ${T[it.t].n}${inside?' (hat sich Zugang verschafft)':''}.`,'');await wait(1500,my);
+   if(!emz){log('Keine EMZ – Sabotage wird nicht erkannt.','al');return}
+   if(it.t==='MK')log('Klasse-C-Magnetkontakte erkennen auch einen Fremdmagneten. Hier wird der Melder abgerissen: Leitung unterbrochen.','');
+   log('Die Zentrale misst den Abschlusswiderstand der Meldergruppe: Unterbrechung → Sabotage. Sabotage ist immer aktiv (24 h).','');
+   await alarm(arm===0?'sabo':'loud',[it],'Sabotage',it.room,my);return}
+ if(type==='power'){burgAt({x:300,y:735});await go([{x:300,y:600},...around({x:300,y:600},{x:140,y:470})],my);face(180,470);burg.anim='pry';log('Der Täter schaltet am Hausanschluss den Strom ab.','');await wait(1500,my);power=false;
+   if(!night){night=true;$('night').classList.add('on');$('stage').style.background='#0b1226'}
+   if(has('EMZ')){log('Netzausfall: Der Akku der EMZ übernimmt sofort (Notstrom). Die Anlage bleibt voll funktionsfähig.','gd');log(has('UG')?'Die Störung „Netzausfall“ wird über Mobilfunk an den Wachdienst gemeldet – der Router ist ja ohne Strom.':'Ohne Übertragungsgerät erfährt niemand von der Störung.',has('UG')?'gd':'al');banner([['Netzausfall – Akku aktiv','grey']]);if(!testPaid.has('power')){testPaid.add('power');add(0,3,'+3 Bonus: Notstrom verstanden')}}
+   else log('Ohne EMZ gibt es keine Anlage, die weiterlaufen könnte.','al');return}
+ }catch(e){if(e!==CANCEL)console.error(e)}}
+function resetSoft(){stopRun();Object.values(openObjs).forEach(o=>{if(o.openT||o.broken){}});fog={};flash=false;mCar.vis=false;mCar.x=-30;people.cop.vis=false;people.emp.vis=false;if(people.res.vis)people.res.anim='idle';banner([])}
+
+
+/* ---------- Einbrecher selbst steuern ---------- */
+const keys={up:false,down:false,left:false,right:false,run:false};let policeT=null;const trig=new Set();
+const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'run',ShiftRight:'run'};
+const ACTKEY={KeyE:'E',KeyQ:'Q',KeyF:'F',KeyC:'C',KeyX:'X',Space:'J',KeyL:'L'};
+const steerOn=()=>mode==='steer'&&$('v-haus').classList.contains('on')&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName);
+document.addEventListener('keydown',e=>{if(!steerOn())return;const k=KEYMAP[e.code];if(k){keys[k]=true;e.preventDefault()}const a=ACTKEY[e.code];if(a&&!e.repeat){e.preventDefault();doAct(a)}});
+document.addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)keys[k]=false;if(e.code==='Space'&&steerOn())e.preventDefault()});
+document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k;if(k==='run'){b.onclick=()=>{keys.run=!keys.run;b.classList.toggle('on',keys.run)};return}
+ const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on')},off=()=>{keys[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))});
+document.querySelectorAll('#pad [data-act]').forEach(b=>b.onclick=()=>{ensureAudio();doAct(b.dataset.act)});
+const SEGS=[];(()=>{const add=(x1,y1,x2,y2,op,f)=>SEGS.push({a:{x:x1,y:y1},b:{x:x2,y:y2},op,f});
+ const runW=(o,fix,a,b,ops)=>{let cur=a;ops.sort((p,q)=>p.c-q.c).forEach(p=>{const s0=p.c-p.l/2,e0=p.c+p.l/2;if(s0>cur)o==='h'?add(cur,fix,s0,fix):add(fix,cur,fix,s0);if(p.op)o==='h'?add(s0,fix,e0,fix,p.op):add(fix,s0,fix,e0,p.op);cur=e0});if(b>cur)o==='h'?add(cur,fix,b,fix):add(fix,cur,fix,b)};
+ const ops=f=>OPN.filter(f).map(o=>({c:o.o==='h'?o.x:o.y,l:o.l,op:o.id}));
+ runW('h',110,174,826,ops(o=>o.o==='h'&&o.y===110));runW('h',520,174,826,ops(o=>o.o==='h'&&o.y===520));runW('v',180,104,526,ops(o=>o.o==='v'&&o.x===180));runW('v',820,104,526,ops(o=>o.o==='v'&&o.x===820));
+ runW('v',420,110,320,[{c:240,l:44}]);runW('v',640,110,320,[{c:240,l:44}]);runW('h',320,180,820,[{c:280,l:44},{c:600,l:44}]);runW('v',380,320,520,[{c:430,l:44}]);
+ add(40,30,960,30,null,1);add(40,30,40,630,null,1);add(960,30,960,630,null,1);add(40,630,270,630,null,1);add(330,630,960,630,null,1)})();
+const passable=op=>{const o=openObjs[op];return o.openT>0||o.broken};
+function segD(p,s){const vx=s.b.x-s.a.x,vy=s.b.y-s.a.y,L=vx*vx+vy*vy;let t=L?((p.x-s.a.x)*vx+(p.y-s.a.y)*vy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-s.a.x-vx*t,p.y-s.a.y-vy*t)}
+const blocks=(P,O)=>SEGS.some(s=>(s.op?!passable(s.op):true)&&segD(P,s)<10&&segD(P,s)<segD(O,s));
+function steer(dt){if(burg.air){burg.vy-=9.8*dt;burg.y=Math.max(0,(burg.y||0)+burg.vy*dt);if(burg.y<=0&&burg.vy<0){burg.air=false;burg.y=0;burg.vy=0}}if(burg.busy||burg.caught){return}let mvx=(keys.right?1:0)-(keys.left?1:0),mvz=(keys.down?1:0)-(keys.up?1:0);
+ if(!mvx&&!mvz){if(burg.anim==='walk'||burg.anim==='run'||burg.anim==='sneak'||(burg.anim==='jump'&&!burg.air))burg.anim=burg.air?'jump':'idle';promptUpd();return}
+ const fx=-Math.sin(cam.th),fz=-Math.cos(cam.th),rxv=Math.cos(cam.th),rzv=-Math.sin(cam.th);let dx=-mvz*fx+mvx*rxv,dz=-mvz*fz+mvx*rzv;const L=Math.hypot(dx,dz);dx/=L;dz/=L;
+ const sp=keys.run?4.2:2.0,O=here();const tryMove=(ddx,ddz)=>{const N={x:px(burg.x+ddx),y:py(burg.z+ddz)};if(N.x<-400||N.x>1400||N.y<-300||N.y>900)return false;if(blocks(N,O))return false;burg.x+=ddx;burg.z+=ddz;return true};
+ if(!tryMove(dx*sp*dt,dz*sp*dt)){if(!tryMove(dx*sp*dt,0))tryMove(0,dz*sp*dt)}
+ const th=Math.atan2(dx,dz);let dh=th-burg.h;while(dh>Math.PI)dh-=6.2832;while(dh<-Math.PI)dh+=6.2832;burg.h+=dh*Math.min(1,dt*12);
+ burg.anim=burg.air?'jump':keys.run?'run':inHouse(here().x,here().y)?'sneak':'walk';liveCheck(O,here());promptUpd()}
+function covers(it,P){const r=ROOMS.find(r=>r.id===it.room);if(!r||roomAt(P.x,P.y)!==r)return false;const cx=r.x+r.w/2,cy=r.y+r.h/2;const a0=Math.atan2(cy-it.y,cx-it.x),a1=Math.atan2(P.y-it.y,P.x-it.x);let d=a1-a0;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return Math.abs(d)<.8&&dist(P,it)<Math.hypot(r.w,r.h)*1.05}
+function liveCheck(O,N){const emz=has('EMZ');
+ items.filter(i=>i.t==='LS').forEach(it=>{const vert=it.side==='l'||it.side==='r';const crossed=vert?(O.x-it.x)*(N.x-it.x)<0&&N.y>30&&N.y<630:(O.y-it.y)*(N.y-it.y)<0&&N.x>40&&N.x<960;
+  if(crossed&&!trig.has(it.id)&&(burg.y||0)>.45){if(!trig.has('j'+it.id)){trig.add('j'+it.id);log('Über den Strahl der Lichtschranke gesprungen – nicht erkannt! In der Praxis nimmt man deshalb Lichtschranken mit mehreren Strahlen übereinander.','al')}return}
+  if(crossed&&!trig.has(it.id)){if(emz&&active('p')){trig.add(it.id);alarm('loud',[it],'Freigelände',null,run,true)}else if(!trig.has('n'+it.id)){trig.add('n'+it.id);log('Lichtschranke durchquert – aber '+(emz?'die Anlage ist unscharf.':'es gibt keine EMZ.'),'')}}});
+ if(fun&&inHouse(N.x,N.y)&&!inHouse(O.x,O.y)){const o=OPN.slice().sort((a,b)=>dist(a,N)-dist(b,N))[0];if(o&&dist(o,N)<70&&ssaAt(o.id)){fireSSA(o.id);return}}
+ if(inHouse(N.x,N.y)){const d=items.filter(i=>['PIR','DU','US'].includes(i.t)&&covers(i,N)&&!trig.has(i.id));if(d.length){d.forEach(i=>trig.add(i.id));if(emz&&active('i'))alarm('loud',d,'Innenraum: '+roomAt(N.x,N.y).n,roomAt(N.x,N.y).id,run,true);else log(`${T[d[0].t].n} sieht dich – ist aber bei „${ARM[arm]}“ abgeschaltet.`,'')}}
+ if(N.y>700&&O.y<=700&&trig.size&&!trig.has('esc')){trig.add('esc');log('Der Einbrecher hat das Grundstück verlassen.','')}}
+function nearOpen(f,max=62){const h=here();let b=null,bd=max;OPN.filter(f).forEach(o=>{const d=dist(h,o);if(d<bd){bd=d;b=o}});return b}
+function nearFence(){const h=here();return SEGS.filter(s=>s.f).map(s=>({s,d:segD(h,s)})).filter(o=>o.d<34).sort((a,b)=>a.d-b.d)[0]}
+function nearDev(){const h=here(),ins=inHouse(h.x,h.y);let b=null,bd=48;items.forEach(i=>{if((!!i.room&&i.t!=='AS')!==ins)return;const d=dist(h,i);if(d<bd){bd=d;b=i}});return b}
+function nearHouseWall(){const h=here();if(inHouse(h.x,h.y))return null;return SEGS.filter(s=>!s.f&&!s.op&&(s.a.x===180||s.a.x===820||s.a.y===110||s.a.y===520)&&(s.a.x===s.b.x?(s.a.x===180||s.a.x===820):(s.a.y===110||s.a.y===520))).map(s=>({s,d:segD(h,s)})).filter(o=>o.d<40).sort((a,b)=>a.d-b.d)[0]}
+function nearAS(){const h=here();return items.find(i=>i.t==='AS'&&dist(h,i)<60)}
+function promptUpd(){const el=$('prompt');if(mode!=='steer'||!burg.vis||burg.busy||burg.caught){el.classList.remove('on');return}const L=[];const o=nearOpen(o=>!openObjs[o.id].openT);if(o)L.push('E: '+o.n+' aufhebeln');const g=nearOpen(o=>o.glass&&!openObjs[o.id].broken);if(g)L.push('Q: Scheibe einschlagen');if(dist(here(),SAFE)<80)L.push('F: Tresor aufbohren');if(nearFence())L.push('C: über den Zaun klettern · L: Leiter anstellen');else if(nearHouseWall())L.push('L: Leiter an die Hauswand – über die Wand einsteigen');if(nearAS())L.push(ladder.vis&&dist({x:px(ladder.x),y:py(ladder.z)},nearAS())<80?'X: Außensirene sabotieren (Leiter steht)':'L: Leiter an die Außensirene');const d=nearDev();if(d)L.push('X: '+T[d.t].n.replace(/ \(.*\)/,'')+' sabotieren');
+ if(L.length){el.textContent=L.join(' · ');el.classList.add('on')}else el.classList.remove('on')}
+function climbOver(from,to,height,msg){log(msg,'');burg.busy=true;burg.anim='ladder';face(to.x,to.y);const O=from;let i=0;const N=26;const iv=setInterval(()=>{i++;const f=i/N;burg.y=Math.sin(f*Math.PI)*height;const g=Math.max(0,Math.min(1,(f-.25)/.5));burg.x=mx(from.x+(to.x-from.x)*g);burg.z=mz(from.y+(to.y-from.y)*g);if(i>=N){clearInterval(iv);burg.y=0;burg.busy=false;burg.anim='idle';liveCheck(O,here());promptUpd()}},70)}
+function ssaAt(opId){return fun&&items.some(i=>i.t==='SSA'&&i.op===opId)}
+function bang(){if(!sound||!audio)return;try{const n=audio.sampleRate*.4,b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=audio.createBufferSource(),g=audio.createGain();g.gain.value=.5;s.buffer=b;s.connect(g);g.connect(audio.destination);s.start()}catch(e){}}
+function fireSSA(opId){const it=items.find(i=>i.t==='SSA'&&i.op===opId);if(!it||burg.caught)return;if(mode==='build')return;const p=pos3(it);stopRun();burg.path=[];burg.busy=true;burg.caught=true;bang();
+ for(let k=0;k<3;k++)shards(p.x,1,p.z,10,[1,.85,.2,1],.06);shards(p.x,1,p.z,14,[.6,.6,.6,.6],.12);burg.anim='down';$('stage').classList.add('alarm');setTimeout(()=>$('stage').classList.remove('alarm'),1500);
+ banner([['PENG! Selbstschussanlage ausgelöst',''],['Spaßmodus USA – reine Fiktion','grey']]);log('PENG! Die Selbstschussanlage hat ausgelöst – der Einbrecher liegt am Boden.','al');
+ setTimeout(()=>{banner([['Gericht: Katko v. Briney (Iowa, 1971)','blue'],['Hausbesitzer verurteilt: 30.000 $ an den Einbrecher','']]);log('Vor Gericht: Wie im echten Fall Katko gegen Briney muss der Hausbesitzer dem Einbrecher 30.000 Dollar Schadensersatz zahlen. Tödliche Fallen zum Schutz von Eigentum sind auch in den USA nicht erlaubt – Menschenleben geht vor Eigentum. In Deutschland wäre es zusätzlich eine Straftat.','al');
+  if(!testPaid.has('court')){testPaid.add('court');add(0,3,'+3 Bonus: Gerichtsurteil gelesen')}},2600)}
+function busy(anim,ms,fn,face_){burg.busy=true;burg.anim=anim;if(face_)face(face_.x,face_.y);setTimeout(()=>{if(mode!=='steer'){burg.busy=false;return}burg.busy=false;burg.anim='idle';fn&&fn()},ms)}
+function doAct(a){if(mode!=='steer'||!burg.vis||burg.busy||burg.caught)return;const emz=has('EMZ');
+ if(a==='E'){const o=nearOpen(o=>!openObjs[o.id].openT);if(!o){toast('Kein Fenster und keine Tür in der Nähe.');return}log(`Du hebelst: ${o.n}.`,'');busy('pry',1500,()=>{openObjs[o.id].openT=1;if(ssaAt(o.id)){fireSSA(o.id);return}const d=items.filter(i=>(i.t==='MK'||i.t==='RK')&&i.op===o.id);
+   if(emz&&d.length&&active('a'))alarm('loud',d,'Außenhaut',o.room,run,true);else log(d.length?(emz?'Magnetkontakt vorhanden – aber die Außenhaut ist nicht scharf.':'Magnetkontakt ohne EMZ – niemand wertet ihn aus.'):`${o.n} hat keinen Magnetkontakt – niemand merkt etwas.`,d.length?'':'al')},o)}
+ if(a==='Q'){const o=nearOpen(o=>o.glass&&!openObjs[o.id].broken);if(!o){toast('Keine Glasscheibe in der Nähe.');return}busy('smash',900,()=>{const ob=openObjs[o.id];ob.broken=true;const w=o.l/50;for(let k=0;k<5;k++)shards(o.o==='h'?mx(o.x)+(Math.random()-.5)*w:mx(o.x),1.5,o.o==='h'?mz(o.y):mz(o.y)+(Math.random()-.5)*w,8,[.75,.9,1,.8]);log(`Klirr! Scheibe eingeschlagen: ${o.n}. Du kannst jetzt durchsteigen.`,'');if(ssaAt(o.id)){setTimeout(()=>fireSSA(o.id),500);return}
+   const d=items.filter(i=>(i.t==='GB'||i.t==='AG')&&i.op===o.id||i.t==='AK'&&i.room===o.room);if(emz&&d.length&&active('a'))alarm('loud',d,'Außenhaut',o.room,run,true);else{if(has('MK',i=>i.op===o.id))log('Der Magnetkontakt merkt nichts – der Flügel ist ja zu!','al');log(d.length?'Glasbruchmelder vorhanden – aber nicht scharf bzw. ohne EMZ.':'Keine Glasbruchüberwachung an dieser Scheibe.','al')}},o)}
+ if(a==='F'){if(dist(here(),SAFE)>=80){toast('Du bist nicht am Tresor.');return}log('Du bohrst den Tresor an …','');const sp=setInterval(()=>shards(mx(SAFE.x)-.42,.55,mz(SAFE.y),2,[1,.85,.3,1],.03),300);busy('drill',2600,()=>{clearInterval(sp);const d=items.filter(i=>i.t==='KS');if(emz&&d.length&&active('o'))alarm('loud',d,'Objekt (Tresor)','buero',run,true);else{log(d.length?'Körperschallmelder vorhanden – aber nicht scharf.':'Kein Körperschallmelder: Der Tresor ist offen, die Beute gehört dir.','al');banner([['Tresor ausgeräumt','grey']])}},SAFE)}
+ if(a==='C'){const n=nearFence();if(!n){toast('Kein Zaun in der Nähe.');return}const s0=n.s,h=here();const horiz=s0.a.y===s0.b.y;const tgt=horiz?{x:h.x,y:s0.a.y+(h.y<s0.a.y?40:-40)}:{x:s0.a.x+(h.x<s0.a.x?40:-40),y:h.y};log('Du kletterst über den Zaun.','');burg.busy=true;burg.anim='climb';face(tgt.x,tgt.y);const O=h;let i=0;const iv=setInterval(()=>{i++;burg.y=Math.sin(i/14*Math.PI)*1.1;const f=i/14;burg.x=mx(h.x+(tgt.x-h.x)*f);burg.z=mz(h.y+(tgt.y-h.y)*f);if(i>=14){clearInterval(iv);burg.y=0;burg.busy=false;burg.anim='idle';liveCheck(O,here())}},70)}
+ if(a==='J'){if(burg.air||burg.busy)return;burg.air=true;burg.vy=3.6;burg.y=.01;burg.anim='jump';return}
+ if(a==='L'){const h=here();const asI=nearAS(),fn=nearFence(),hw=nearHouseWall();
+  const put=(x,y,hd)=>{ladder.vis=true;ladder.x=mx(x);ladder.z=mz(y);ladder.h=hd};
+  if(asI&&!(fn&&fn.d<asI&&false)){const d=asI.x<=180?Math.PI/2:asI.x>=820?-Math.PI/2:asI.y<=110?0:Math.PI;const ox=asI.x<=180?-28:asI.x>=820?28:0,oy=asI.y<=110?-28:asI.y>=520?28:0;put(asI.x+ox,asI.y+oy,d+Math.PI);burg.x=mx(asI.x+ox*1.6);burg.z=mz(asI.y+oy*1.6);face(asI.x,asI.y);log('Leiter an der Außensirene angestellt – jetzt X zum Sabotieren. Deshalb hängt man Sirenen hoch und mit Sabotageschutz.','');return}
+  if(fn){const s0=fn.s,horiz=s0.a.y===s0.b.y,tgt=horiz?{x:h.x,y:s0.a.y+(h.y<s0.a.y?45:-45)}:{x:s0.a.x+(h.x<s0.a.x?45:-45),y:h.y};const foot=horiz?{x:h.x,y:s0.a.y+(h.y<s0.a.y?-22:22)}:{x:s0.a.x+(h.x<s0.a.x?-22:22),y:h.y};put(foot.x,foot.y,Math.atan2(mx(tgt.x)-mx(foot.x),mz(tgt.y)-mz(foot.y)));climbOver(h,tgt,1.5,'Mit der Leiter über den Zaun.');return}
+  if(hw){const s0=hw.s,vert=s0.a.x===s0.b.x;const wx=vert?s0.a.x:h.x,wy=vert?h.y:s0.a.y;const inside=vert?{x:wx+(wx===180?50:-50),y:wy}:{x:wx,y:wy+(wy===110?50:-50)};const foot=vert?{x:wx+(wx===180?-24:24),y:wy}:{x:wx,y:wy+(wy===110?-24:24)};
+   put(foot.x,foot.y,Math.atan2(mx(inside.x)-mx(foot.x),mz(inside.y)-mz(foot.y)));climbOver(h,inside,2.9,'Leiter an die Hauswand – du steigst oben über die Wand ein. Kein Fenster, kein Magnetkontakt: Hier hilft nur die Innenraumüberwachung!');return}
+  toast('Hier kann keine Leiter angestellt werden – geh an den Zaun, die Hauswand oder zur Außensirene.');return}
+ if(a==='X'){const it=nearDev();if(!it){toast('Kein Bauteil in Reichweite.');return}
+  if(it.t==='AS'&&!(ladder.vis&&dist({x:px(ladder.x),y:py(ladder.z)},it)<80)){toast('Die Außensirene hängt zu hoch – stell erst die Leiter an (L).');return}busy('pry',1400,()=>{if(!emz){log('Keine EMZ – die Sabotage merkt niemand.','al');return}log(`Sabotage an ${T[it.t].n}: Die Zentrale misst den Abschlusswiderstand – Leitung unterbrochen. Sabotage ist rund um die Uhr aktiv.`,'');alarm(arm===0?'sabo':'loud',[it],'Sabotage',it.room,run,true)},it)}}
+
+/* ---------- Start ---------- */
+if(!gl){$('stage').innerHTML='<div class="nogl">Dein Browser unterstützt kein WebGL – die 3D-Ansicht kann nicht angezeigt werden.</div>';pal()}
+else{initGL();mStatic=buildStatic();buildOpenings();mBox=mk(new MB().box(0,0,0,1,1,1,[1,1,1,1]));
+ burg.m=buildFig('b',{top:'#2b2f36',leg:'#232a3a',mask:1,bag:'#3d4450',glove:'#111',tool:1,lamp:1,hood:1});{const L=new MB();const N=16;for(let i=0;i<N;i++){const a1=i/N*6.2832,a2=(i+1)/N*6.2832;L.tri([-.25,1.05,.4],[-.25+Math.cos(a1)*1.1,.05+Math.sin(a1)*.35+.35,5],[-.25+Math.cos(a2)*1.1,.05+Math.sin(a2)*.35+.35,5],C3('#fff3b0',1))}mLamp=mk(L)}
+ people.res.m=buildFig('r',{top:'#3b82f6',leg:'#334155',hair:'#5b3a1e'});people.emp.m=buildFig('e',{top:'#be185d',leg:'#1e293b',hair:'#2b1b0e',shoe:'#5b2333'});
+ people.cop.m=buildFig('c',{top:'#1e3a8a',leg:'#1e293b',cap:'#1e3a8a',vest:'#facc15',hair:'#3b2a1a'});people.cop.h=Math.PI;
+ mCar=buildCar();{const L=new MB(),c=C3('#b0b7bf');[-.22,.22].forEach(x=>L.box(x,1.6,0,.06,3.2,.06,c));for(let y=.3;y<3.2;y+=.3)L.box(0,y,0,.44,.04,.05,c);mLadder=mk(L)}items.forEach(attach);pal();refresh();requestAnimationFrame(frame)}
+
+/* ================= QUIZ ================= */
+const Q=[
+["Wofür stand die Abkürzung VdS ursprünglich?",["Vertrieb der Sicherheitstechnik","Verband der Schadenversicherer","Verein deutscher Sachverständiger","Versicherung des Staates"],1,"VdS stand für Verband der Schadenversicherer. Heute heißt die Firma VdS Schadenverhütung, ihr Slogan ist „Vertrauen durch Sicherheit“.","Es hat mit Versicherungen zu tun."],
+["Welche VdS-Klasse stellt die höchsten Anforderungen?",["Klasse A","Klasse B","Klasse C","Klasse D"],2,"VdS-Klasse C ist die höchste Klasse, z. B. für Banken oder Juweliere.","Das Alphabet geht hier bis C."],
+["Wie viele Grade unterscheidet die Norm DIN EN 50131 / VDE bei EMA?",["2","3","4","6"],2,"Es gibt die Grade 1 bis 4 – je höher, desto höher das Risiko und die Anforderungen.","Von geringem bis hohem Risiko."],
+["Welche Abkürzung steht für die Zentrale einer Einbruchmeldeanlage?",["BMZ","EMZ","EMA","USV"],1,"EMZ = Einbruchmeldezentrale. EMA ist die ganze Anlage, BMZ die Brandmeldezentrale.","Z wie Zentrale."],
+["Welcher Überwachungsbereich schützt Fenster, Türen und Wände?",["Freigelände","Außenhaut","Innenraum","Objekt"],1,"Die Außenhautüberwachung erkennt den Täter schon beim Eindringen.","Die „Haut“ des Gebäudes."],
+["Welcher Melder gehört zur Objektsicherung eines Tresors?",["Magnetkontakt","Lichtschranke","Körperschallmelder","Rauchmelder"],2,"Der Körperschallmelder erkennt Bohren und Schlagen am Tresor.","Er „hört“ durch das Material."],
+["Was erkennt ein Magnetkontakt NICHT?",["Das Öffnen eines Fensters","Das Öffnen einer Tür","Das Einschlagen einer Scheibe bei geschlossenem Fenster","Das Aufhebeln eines Flügels"],2,"Der Magnetkontakt überwacht nur das Öffnen. Glasbruch braucht einen Glasbruchmelder oder Alarmglas.","Der Flügel bleibt dabei zu.",1],
+["Warum haben Magnetkontakte der Klasse C zwei Reedkontakte?",["Für doppelte Lautstärke","Damit Manipulation mit einem Fremdmagneten erkannt wird","Weil sie billiger sind","Für zwei Fenster gleichzeitig"],1,"Ein zweiter Reedkontakt erkennt, wenn jemand den Kontakt mit einem fremden Magneten überlisten will.","Wie trickst man einen Magnetkontakt aus?",1],
+["Wie funktioniert ein PIR-Bewegungsmelder?",["Er sendet Ultraschall aus","Er erkennt Wärmestrahlung, die sich zwischen Zonen bewegt","Er misst Erschütterungen","Er arbeitet mit einer Kamera"],1,"PIR = passiv Infrarot: Er sendet nichts aus und erkennt bewegte Wärmequellen über die Zonen der Fresnellinse.","Passiv bedeutet: er sendet nichts."],
+["Löst ein PIR-Melder aus, wenn sich der Raum langsam erwärmt?",["Ja, immer","Nein, er reagiert nur auf schnelle Änderungen zwischen den Zonen","Nur im Winter","Nur bei über 30 °C"],1,"Eine langsame, gleichmäßige Erwärmung ändert nichts zwischen den Zonen – kein Alarm.","Er braucht Bewegung."],
+["Welches Prinzip nutzt der Ultraschall-Bewegungsmelder?",["Ohmsches Gesetz","Doppler-Effekt","Induktion","Fotoeffekt"],1,"Bewegt sich jemand, ändert sich die Frequenz des reflektierten Schalls – der Doppler-Effekt.","Wie beim vorbeifahrenden Krankenwagen."],
+["Wann löst eine Lichtschranke aus?",["Bei Wärme","Wenn der Strahl zwischen Sender und Empfänger unterbrochen wird","Bei lauten Geräuschen","Bei Regen"],1,"Der Infrarotstrahl wird unterbrochen – Alarm.","Licht kommt nicht mehr an."],
+["Wo sollte die EMZ montiert werden?",["Direkt neben der Haustür","An der Außenfassade","In einem gesicherten, überwachten Raum im Haus","Im Gartenhaus"],2,"Die EMZ gehört in den gesicherten Bereich, nicht in den Eingangsbereich, damit ein Täter sie nicht schnell zerstören kann.","Der Täter soll sie nicht sofort finden."],
+["Wie lange darf eine Außensirene höchstens heulen?",["60 Sekunden","180 Sekunden","10 Minuten","Bis zum Unscharfschalten"],1,"Nach 3 Minuten (180 s) muss die Außensirene abschalten, die Blitzleuchte bleibt an.","Drei Minuten."],
+["Was bedeutet „intern scharf“?",["Alle Melder sind aktiv","Nur die Außenhautmelder sind aktiv, Personen sind im Haus","Die Anlage ist aus","Nur die Sirene ist aktiv"],1,"Intern scharf: Bewohner sind zu Hause, deshalb ist die Innenraumüberwachung aus.","Wer ist im Haus?"],
+["Welcher Alarm soll den Täter vertreiben und die Öffentlichkeit informieren?",["Stiller Alarm","Örtlicher Alarm (Sirene und Blitz)","Interner Alarm","Gar keiner"],1,"Der örtliche, akustische und optische Alarm schreckt den Täter ab und macht Nachbarn aufmerksam.","Laut und hell."],
+["Was ist ein stiller Alarm?",["Eine leise Innensirene","Eine Meldung an Wachdienst oder Polizei, die der Täter nicht bemerkt","Ein Alarm ohne Strom","Eine SMS an den Nachbarn"],1,"Beim stillen Alarm (Fernalarm) wird Hilfe gerufen, ohne den Täter zu warnen – typisch beim Überfall.","Der Täter soll gefasst werden."],
+["Was versteht man unter Zwangsläufigkeit?",["Die Anlage schaltet sich nachts selbst scharf","Scharfschalten ist nur möglich, wenn alle Melder in Ruhe sind, und Betreten nur nach dem Unscharfschalten","Die Sirene läuft immer","Melder müssen in Reihe liegen"],1,"Zwangsläufigkeit verhindert Fehlalarme durch den Betreiber, z. B. mit einem Blockschloss.","Es geht um Fehlbedienung.",1],
+["Was ist eine geistige Scharfschalteinrichtung?",["Ein Schlüsselschalter","Ein Bedienteil mit PIN-Code","Ein Transponder","Ein Blockschloss"],1,"„Geistig“ heißt: Man muss etwas wissen – den Code. Schlüssel und Transponder sind körperliche Schalteinrichtungen.","Wissen statt Besitz."],
+["Warum hat eine Meldergruppe einen Abschlusswiderstand?",["Damit die Melder heller leuchten","Damit die Zentrale Drahtbruch und Kurzschluss (Sabotage) erkennen kann","Um Strom zu sparen","Damit die Sirene lauter ist"],1,"Die Zentrale misst den Widerstand. Ändert er sich stark (unendlich oder null), erkennt sie Alarm oder Sabotage.","Die Zentrale misst ständig."],
+["Wie heißen die Leitungen zwischen Meldern und Zentrale?",["Sekundärleitungen","Primärleitungen","Busleitungen","Netzleitungen"],1,"Primärleitungen verbinden Melder und Zentrale, Sekundärleitungen führen von der Zentrale zu Signalgebern und Übertragung.","Zuerst kommen die Melder."],
+["Was ist eine fallenmäßige Überwachung?",["Alle Räume werden lückenlos überwacht","Melder an Stellen, die der Täter wahrscheinlich passieren muss, z. B. Flur","Nur der Tresor wird überwacht","Nur der Zaun wird überwacht"],1,"Fallenmäßig: wenige Melder an typischen Wegen. Schwerpunktmäßig: wertvolle Räume werden gezielt überwacht.","Der Täter tappt in die Falle."],
+["Welcher Melder erkennt das Geräusch splitternden Glases im ganzen Raum?",["Passiver Glasbruchmelder","Akustischer Glasbruchmelder","Riegelschaltkontakt","Körperschallmelder"],1,"Der akustische Glasbruchmelder hat ein Mikrofon und überwacht mehrere Scheiben in einem Raum.","Er hört zu."],
+["Wie funktioniert eine Alarmtapete?",["Sie leuchtet bei Alarm","Feine Drähte reißen beim Durchbruch der Wand und unterbrechen den Ruhestrom","Sie misst die Temperatur","Sie ist schalldicht"],1,"Die Drähte bilden eine Meldergruppe. Bricht jemand durch, reißt der Leiter.","Draht in der Wand."],
+["Ein Kunde wünscht sich zusätzlich eine Selbstschussanlage. Was ist richtig?",["Erlaubt, wenn ein Warnschild hängt","Erlaubt nur auf dem eigenen Grundstück","Verboten – sie kann Unbeteiligte verletzen oder töten, der Betreiber macht sich strafbar","Erlaubt ab VdS-Klasse C"],2,"Selbstschussanlagen sind verboten. Sie unterscheiden nicht zwischen Täter und Unbeteiligten (Feuerwehr, Kinder). Eine EMA erkennt und alarmiert – sie verletzt niemanden.","Denke an Feuerwehr und Kinder.",1],
+["Welcher Übertragungsweg ist am ausfallsichersten?",["Nur analoges Telefon","Nur Mobilfunk","IP und Mobilfunk zusammen (zwei Wege)","Brieftaube"],2,"Zwei unabhängige Wege: Fällt einer aus (Router, Funkloch, Störsender), funktioniert der andere.","Doppelt hält besser.",1]
+];
+const st={i:0,streak:0,res:Array(Q.length).fill(null),tip:false,choice:null};const L='ABCD';
+function renderQ(){if(st.i>=Q.length)return renderEnd();const q=Q[st.i],r=st.res[st.i],done=st.res.filter(x=>x).length;st.tip=false;st.choice=null;
+ $('qbox').innerHTML=`<div class="meta"><span>Aufgabe ${st.i+1} von ${Q.length}</span>${q[5]?'<span class="tag">Bonusfrage</span>':''}<span>${done} beantwortet</span></div><div class="bar"><i style="width:${done/Q.length*100}%"></i></div><h2 class="q">${esc(q[0])}</h2><div class="opts">${q[1].map((o,k)=>`<button class="opt" data-k="${k}" ${r?'disabled':''}><span class="k">${L[k]}</span><span>${esc(o)}</span></button>`).join('')}</div><div class="fb" id="fb"></div>
+ <div class="acts"><button class="btn" id="check" disabled>Antwort prüfen</button><button class="btn ghost" id="tip" ${r?'disabled':''}>Tipp anzeigen</button><button class="btn ghost" id="prev" ${st.i?'':'disabled'}>Zurück</button><button class="btn ghost" id="next">${st.i==Q.length-1?'Auswertung':'Weiter'}</button></div>`;
+ if(r)showFb(r.ok,r.pick);
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');st.choice=+b.dataset.k;$('check').disabled=false});
+ $('check').onclick=check;$('tip').onclick=()=>{st.tip=true;const f=$('fb');f.className='fb on';f.innerHTML='<strong>Tipp</strong>'+esc(q[4])};$('prev').onclick=()=>{st.i--;renderQ()};$('next').onclick=()=>{st.i++;renderQ()};dots()}
+function showFb(ok,pick){const q=Q[st.i];document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(k===q[2])b.classList.add('ok');else if(k===pick)b.classList.add('no')});const f=$('fb');f.className='fb on '+(ok?'ok':'no');f.innerHTML=`<strong>${ok?'Richtig!':'Leider falsch.'} Richtig ist ${L[q[2]]}.</strong>${esc(q[3])}`}
+function check(){const q=Q[st.i],ok=st.choice===q[2];st.res[st.i]={ok,pick:st.choice};let p=0,b=0,m=[];if(ok){p=10;m.push('+10');st.streak++;if(q[5]){b+=10;m.push('+10 Bonusfrage')}if(!st.tip){b+=2;m.push('+2 ohne Tipp')}if(st.streak%5===0){b+=10;m.push('+10 Serie 5')}else if(st.streak%3===0){b+=5;m.push('+5 Serie 3')}}else st.streak=0;showFb(ok,st.choice);$('check').disabled=true;$('tip').disabled=true;add(p,b,ok?m.join(' · '):'');dots()}
+function dots(){$('dots').innerHTML=Q.map((_,k)=>{const r=st.res[k];return `<button data-k="${k}" class="${r?(r.ok?'ok':'no'):''} ${k===st.i?'cur':''}" aria-label="Aufgabe ${k+1}">${k+1}</button>`}).join('');document.querySelectorAll('#dots button').forEach(b=>b.onclick=()=>{st.i=+b.dataset.k;renderQ()})}
+function renderEnd(){const ok=st.res.filter(r=>r&&r.ok).length,open=st.res.filter(r=>!r).length,pct=Math.round(ok/Q.length*100);const g=pct>=92?'sehr gut (1)':pct>=81?'gut (2)':pct>=67?'befriedigend (3)':pct>=50?'ausreichend (4)':pct>=30?'mangelhaft (5)':'ungenügend (6)';
+ $('qbox').innerHTML=`<div class="end"><div class="meta">Auswertung</div><div class="big">${pct} %</div><p>${ok} von ${Q.length} richtig${open?` · ${open} noch offen`:''} – nach IHK-Schlüssel <b>${g}</b>.</p><div class="acts"><button class="btn" id="again">Neu starten</button><button class="btn ghost" id="wrong">Falsche wiederholen</button></div></div>`;
+ $('again').onclick=()=>{st.res=Array(Q.length).fill(null);st.i=0;st.streak=0;renderQ()};$('wrong').onclick=()=>{st.res=st.res.map(r=>r&&!r.ok?null:r);const n=st.res.findIndex(r=>!r);st.i=n<0?0:n;renderQ()};dots()}
+renderQ();
+
+/* ================= ERKLÄREN ================= */
+const OQ=[
+["Nennen Sie die vier Überwachungsbereiche einer EMA.",[["Freigelände","Perimeter","Grundstück"],["Außenhaut"],["Innenraum","Raumüberwachung"],["Objekt"]],"Freigeländeüberwachung (Perimeter, z. B. Lichtschranke am Zaun), Außenhautüberwachung (Fenster, Türen, Wände), Innenraumüberwachung (Bewegungsmelder in Räumen) und Objektsicherung (z. B. Tresor mit Körperschallmelder)."],
+["Nennen und erläutern Sie die drei Alarmierungsarten.",[["intern","Innensirene"],["örtlich","extern","Außensirene"],["still","Fernalarm","Wachdienst","Polizei"],["Blitz","optisch","akustisch"]],"Interner Alarm: Innensirene warnt Personen im Gebäude. Örtlicher (externer) Alarm: Außensirene (max. 3 min) und Blitzleuchte vertreiben den Täter und informieren die Öffentlichkeit. Fernalarm/stiller Alarm: Meldung an Wachdienst oder Polizei, ohne dass der Täter es merkt."],
+["Erklären Sie die Funktionsweise eines PIR-Sensors.",[["passiv"],["Infrarot","Wärmestrahlung","Wärme"],["Fresnel","Linse","Zonen"],["Bewegung","bewegt"]],"Der PIR-Melder ist passiv, er sendet nichts aus. Ein pyroelektrischer Sensor empfängt Wärmestrahlung (Infrarot). Die Fresnellinse teilt den Raum in Zonen. Bewegt sich eine Wärmequelle (Mensch) von Zone zu Zone, ändert sich das Signal schnell – Alarm."],
+["Löst ein PIR-Sensor bei einer Raumtemperaturerhöhung aus? Begründen Sie.",[["nein","kein Alarm"],["langsam","gleichmäßig"],["Zonen","Unterschied","Änderung"]],"Nein. Eine langsame, gleichmäßige Erwärmung ändert alle Zonen gleich, es entsteht kein schneller Unterschied zwischen den Zonen. Der PIR reagiert nur auf schnelle Änderungen durch bewegte Wärmequellen. Achtung: plötzliche Wärme (Heizlüfter, Sonne) kann Fehlalarme verursachen."],
+["Erläutern Sie Aufbau und Funktion eines Magnetkontaktes am Fenster.",[["Reed"],["Magnet"],["Rahmen","Flügel"],["Ruhestrom","öffnet","unterbrochen"]],"Der Reedkontakt sitzt im Fensterrahmen, der Magnet im Flügel. Bei geschlossenem Fenster hält der Magnet den Reedkontakt geschlossen, es fließt Ruhestrom. Wird das Fenster geöffnet, entfernt sich der Magnet, der Kontakt öffnet, der Ruhestrom wird unterbrochen und die Zentrale meldet Alarm."],
+["Warum bestehen Magnetkontakte der Klasse C aus 2 Reedkontakten?",[["Fremdmagnet","Magnet von außen","Manipulation"],["zweite","zwei"],["Sabotage","überlisten","erkennen"]],"Ein Täter könnte den Kontakt mit einem Fremdmagneten von außen geschlossen halten. Der zweite Reedkontakt reagiert auf dieses fremde Magnetfeld und meldet die Manipulation (Sabotage)."],
+["Was versteht man unter einer geistigen Scharfschalteinrichtung?",[["Code","PIN"],["wissen","Wissen"],["Bedienteil","Tastatur"]],"Bei einer geistigen Schalteinrichtung muss der Bediener etwas wissen: einen PIN-Code, den er am Bedienteil eingibt. Im Gegensatz dazu braucht man bei körperlichen Schalteinrichtungen einen Gegenstand (Schlüssel, Transponder)."],
+["Was versteht man unter Zwangsläufigkeit einer EMA, wozu ist sie notwendig?",[["Ruhe","geschlossen","verriegelt"],["scharf"],["Fehlalarm"],["Blockschloss","Sperrelement","betreten"]],"Zwangsläufigkeit: Die Anlage lässt sich nur scharf schalten, wenn alle Melder in Ruhe sind (Fenster zu, Türen verriegelt). Und der gesicherte Bereich kann erst nach dem Unscharfschalten betreten werden (z. B. Blockschloss). So werden Fehlalarme durch den Betreiber verhindert."],
+["Nennen und beschreiben Sie zwei Möglichkeiten, Glasbruch zu überwachen.",[["passiv","Schwingung"],["aktiv"],["akustisch","Mikrofon"],["Alarmglas","Alarmspinne","Leiter"]],"Passiver Glasbruchmelder: auf die Scheibe geklebt, erkennt die Schwingungen beim Zerbrechen. Aktiver Glasbruchmelder: sendet ein Signal durch die Scheibe, bei Bruch ändert es sich. Akustischer Glasbruchmelder: Mikrofon erkennt das Geräusch im Raum. Alarmglas/Alarmspinne: eingelegte Leiterschleife reißt."],
+["Erläutern Sie den Unterschied zwischen fallenmäßiger und schwerpunktmäßiger Überwachung.",[["Falle","fallenmäßig"],["Flur","Weg","passieren"],["Schwerpunkt"],["Wert","wertvoll","Tresor"]],"Fallenmäßig: Melder an Stellen, die der Täter wahrscheinlich passieren muss (Flur, Treppe) – wenige Melder sichern viele Räume. Schwerpunktmäßig: Räume mit besonders hohen Werten (Büro mit Tresor, Lager) werden gezielt überwacht."],
+["Erläutern Sie Alarmtapete und Überfallmelder.",[["Draht","Leiter"],["Wand","Durchbruch"],["Hand","manuell","Taster"],["still","24"]],"Alarmtapete: feine Drähte in der Tapete bilden eine Meldergruppe. Bricht jemand durch die Wand, reißen die Leiter und der Ruhestrom wird unterbrochen. Überfallmelder: wird von Hand ausgelöst (Taster, Fußleiste), ist immer scharf (24 h) und löst einen stillen Alarm aus."],
+["Erläutern Sie den Unterschied zwischen intern und extern scharf geschaltet.",[["intern"],["Außenhaut"],["extern"],["alle Melder","Innenraum","Bewegungsmelder"]],"Intern scharf: Personen sind im Gebäude. Nur Außenhaut (und Freigelände) sind aktiv, es gibt internen Alarm. Extern scharf: Niemand ist im Gebäude. Alle Melder inklusive Innenraum sind aktiv, es gibt örtlichen Alarm und Fernalarm."],
+["Warum wird ein Abschlusswiderstand in die Meldergruppe eingebaut?",[["Ruhestrom"],["Widerstand","messen"],["Drahtbruch","Unterbrechung"],["Kurzschluss","Sabotage"]],"Die Melder liegen in einem Ruhestromkreis mit Abschlusswiderstand am Ende. Die Zentrale misst ständig den Widerstand. So erkennt sie Alarm (Kontakt offen), Drahtbruch und Kurzschluss – also auch Sabotage an der Leitung."],
+["Erläutern Sie den Doppler-Effekt beim Ultraschall-Bewegungsmelder. Wann gibt es Alarm?",[["Ultraschall","Schall"],["reflektiert","Echo"],["Frequenz"],["Bewegung","bewegt"]],"Der Melder sendet Ultraschall (z. B. 40 kHz) in den Raum, der Schall wird reflektiert. Steht alles still, kommt dieselbe Frequenz zurück. Bewegt sich ein Mensch, ändert sich die Frequenz des Echos (Doppler-Effekt) – dann gibt es Alarm."],
+["Welche Übertragungswege gibt es? Nennen Sie Vor- und Nachteile.",[["IP","Internet"],["Mobilfunk","GSM","LTE"],["Festnetz","Telefon"],["Ausfall","Störsender","Router","Strom","Funkloch"]],"IP/Internet: schnell und günstig, aber abhängig von Router und Strom. Mobilfunk: unabhängig vom Festnetz, aber Funkloch oder Störsender möglich. Analoges Telefon/ISDN: veraltet bzw. abgeschaltet. Am sichersten: zwei Wege (IP + Mobilfunk)."],
+["Erläutern Sie Aufbau und Schnittstellen einer EMZ.",[["Akku","Notstrom"],["Meldergruppe","Eingänge"],["Ausgänge","Signalgeber","Relais"],["Bus","Bedienteil","Übertragung","Schnittstelle"]],"Die EMZ besteht aus Gehäuse mit Sabotagekontakt, Netzteil mit Akku (Notstrom), Eingängen für Meldergruppen, der Auswerteelektronik und Ausgängen für Signalgeber. Schnittstellen: Bus für Bedienteile und Erweiterungen, Übertragungsgerät (IP/Mobilfunk), Schalteinrichtung, Programmierschnittstelle (USB/LAN)."]
+];
+$('oq').innerHTML=OQ.map((q,i)=>`<div class="oc" id="oc${i}"><h3>${i+1}. ${esc(q[0])}</h3><textarea id="ot${i}" placeholder="Deine Antwort …"></textarea><div class="kw" id="ok${i}">${q[1].map(k=>`<span>?</span>`).join('')}</div><div class="acts" style="margin-top:0"><button class="btn" data-o="${i}">Prüfen</button><button class="btn ghost" data-os="${i}">Musterlösung</button></div><div class="sol" id="os${i}"><b>Musterlösung:</b> ${esc(q[2])}</div></div>`).join('');
+const oPaid=OQ.map(()=>({kw:new Set(),bon:false}));
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const i=+b.dataset.o,q=OQ[i],txt=$('ot'+i).value.toLowerCase();if(txt.trim().length<10){toast('Schreib erst eine Antwort.');return}
+ let hits=0,p=0;$('ok'+i).innerHTML=q[1].map((alts,k)=>{const hit=alts.some(a=>txt.includes(a.toLowerCase()));if(hit){hits++;if(!oPaid[i].kw.has(k)){oPaid[i].kw.add(k);p+=3}}return `<span class="${hit?'hit':''}">${esc(alts[0])}</span>`}).join('');
+ let bn=0;if(hits===q[1].length&&!oPaid[i].bon){oPaid[i].bon=true;bn=5;$('oc'+i).classList.add('done')}
+ $('os'+i).classList.add('on');if(p||bn)add(p,bn,`${hits}/${q[1].length} Fachbegriffe · +${p}${bn?' · +5 Bonus':''}`);else toast(`${hits}/${q[1].length} Fachbegriffe gefunden`)});
+document.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>{const i=+b.dataset.os;$('os'+i).classList.toggle('on');$('ok'+i).innerHTML=OQ[i][1].map(a=>`<span>${esc(a[0])}</span>`).join('')});
+
+/* ================= SPIEL ================= */
+const SIT=[["Er hebelt das Wohnzimmerfenster auf.","Außenhaut","Magnetkontakt",["Körperschallmelder","Lichtschranke","Überfallmelder"]],
+["Er schlägt die Scheibe ein, der Fensterflügel bleibt zu.","Außenhaut","Glasbruchmelder",["Magnetkontakt","Riegelschaltkontakt","Lichtschranke"]],
+["Er bohrt den Tresor an.","Objekt","Körperschallmelder",["Magnetkontakt","Lichtschranke","Riegelschaltkontakt"]],
+["Er klettert nachts über den Gartenzaun.","Freigelände","Lichtschranke",["Glasbruchmelder","Körperschallmelder","Alarmtapete"]],
+["Er schleicht durch den Flur.","Innenraum","PIR-Bewegungsmelder",["Magnetkontakt","Alarmglas","Riegelschaltkontakt"]],
+["Er bricht durch die Wand des Lagers.","Außenhaut","Alarmtapete",["Magnetkontakt","Lichtschranke","Überfallmelder"]],
+["Ein Mitarbeiter wird bedroht und drückt heimlich einen Taster.","Überfall","Überfallmelder",["PIR-Bewegungsmelder","Magnetkontakt","Lichtschranke"]],
+["Die Haustür ist zu, aber der Riegel wurde zurückgeschoben.","Außenhaut","Riegelschaltkontakt",["Glasbruchmelder","PIR-Bewegungsmelder","Körperschallmelder"]],
+["Er hält einen starken Magneten an den Fensterkontakt.","Außenhaut","Magnetkontakt Klasse C",["Magnetkontakt Klasse A","Lichtschranke","Alarmtapete"]],
+["Er zerstört ein Schaufenster mit eingelegtem Draht.","Außenhaut","Alarmglas",["Riegelschaltkontakt","Körperschallmelder","Überfallmelder"]],
+["Glas splittert irgendwo in einem Raum mit vielen Fenstern.","Außenhaut","Akustischer Glasbruchmelder",["Magnetkontakt","Lichtschranke","Riegelschaltkontakt"]],
+["Bewegung im geschlossenen Raum verschiebt die Frequenz des Echos.","Innenraum","Ultraschallmelder",["Magnetkontakt","Alarmtapete","Lichtschranke"]],
+["Im Wintergarten mit Heizung soll Bewegung sicher und ohne Fehlalarm erkannt werden.","Innenraum","Dualmelder",["Magnetkontakt","Alarmglas","Körperschallmelder"]],
+["Er durchtrennt das Kabel einer Meldergruppe.","Sabotage","Abschlusswiderstand (Ruhestrom)",["Außensirene","Blitzleuchte","Bedienteil"]],
+["Er reißt einen Melder von der Wand.","Sabotage","Sabotagekontakt",["Blitzleuchte","Riegelschaltkontakt","Lichtschranke"]],
+["Er schaltet den Router ab, um den Alarm zu blockieren.","Übertragung","Zweiter Weg über Mobilfunk",["Innensirene","Magnetkontakt","Blockschloss"]]];
+const g={on:false,pos:0,dur:12,pts:0,caught:0,lives:3,hits:0,combo:1,cur:null,raf:null,last:0,bonusGiven:0,best:0,lock:false};
+try{g.best=+localStorage.getItem('ema-game')||0}catch(e){}
+const ZX=[[20,190,'Freigelände'],[190,330,'Außenhaut'],[330,600,'Innenraum'],[600,780,'Objekt']];
+function track(){const x=20+g.pos*700;$('track').innerHTML=`${ZX.map((z,k)=>`<rect x="${z[0]}" y="30" width="${z[1]-z[0]}" height="70" fill="${['#3a9a5b','#d7263d','#1f6fd1','#0a7a3d'][k]}" opacity=".12"/><text x="${(z[0]+z[1])/2}" y="20" font-size="13" text-anchor="middle" fill="var(--grey)" font-weight="600">${z[2]}</text>`).join('')}
+<line x1="190" y1="30" x2="190" y2="100" stroke="var(--ink)" stroke-width="6"/><rect x="740" y="45" width="36" height="40" fill="#6b7280" stroke="var(--ink)" stroke-width="2"/><circle cx="758" cy="65" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+<g transform="translate(${x} 66)"><circle cy="-22" r="10" fill="var(--ink)"/><rect x="-9" y="-25" width="18" height="5" fill="var(--bg)"/><rect x="-11" y="-11" width="22" height="26" rx="6" fill="var(--ink)"/><path d="M-6 15 L-9 32 M6 15 L9 32" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><path d="M10 -6 q16 4 18 18" fill="none" stroke="var(--ink)" stroke-width="4"/><circle cx="28" cy="14" r="6" fill="#b8860b"/></g>
+<line x1="20" y1="112" x2="${x}" y2="112" stroke="var(--red)" stroke-width="4"/>`}
+function hud(){$('gPts').textContent=g.pts;$('gCaught').textContent=g.caught;$('gLives').textContent='♥'.repeat(g.lives)+'♡'.repeat(3-g.lives);$('gCombo').textContent='x'+g.combo;$('gBest').textContent=g.best}
+function gIntro(msg){cancelAnimationFrame(g.raf);g.on=false;g.pos=0;track();hud();$('gArea').innerHTML=`<div class="gstart">${msg||''}<p>Ein Einbrecher läuft vom Gartenzaun bis zum Tresor. Lies, was er tut, und wähle schnell den Melder oder die Technik, die ihn erkennt. Je früher du ihn stoppst, desto mehr Punkte. Du hast 3 Leben.</p><button class="btn" id="gGo">Spiel starten</button></div>`;$('gGo').onclick=gStart}
+function gStart(){Object.assign(g,{on:true,pts:0,caught:0,lives:3,hits:0,combo:1,dur:12,bonusGiven:0});next()}
+function next(){g.pos=0;g.lock=false;let s;do{s=SIT[Math.floor(Math.random()*SIT.length)]}while(SIT.length>1&&s===g.cur);g.cur=s;const opts=shuffle([s[2],...s[3]]);
+ $('gArea').innerHTML=`<h2 class="sit">${esc(s[0])}</h2><div class="zone">Bereich: ${esc(s[1])}</div><div class="gopts">${opts.map(o=>`<button class="go">${esc(o)}</button>`).join('')}</div><div class="gmsg" id="gMsg" aria-live="polite"></div>`;
+ document.querySelectorAll('.go').forEach(b=>b.onclick=()=>pick(b));g.last=performance.now();cancelAnimationFrame(g.raf);g.raf=requestAnimationFrame(step);hud()}
+function step(t){if(!g.on)return;const dt=(t-g.last)/1000;g.last=t;if(!g.lock){g.pos+=dt/g.dur;if(g.pos>=1){g.pos=1;track();return lose()}}track();g.raf=requestAnimationFrame(step)}
+function pick(b){if(!g.on||g.lock)return;if(b.textContent===g.cur[2]){g.lock=true;b.classList.add('ok');document.querySelectorAll('.go').forEach(x=>x.disabled=true);g.hits++;g.caught++;
+  const pts=(10+Math.round((1-g.pos)*10))*g.combo;g.pts+=pts;if(g.hits%3===0&&g.combo<3)g.combo++;g.dur=Math.max(5.5,g.dur-0.5);$('gMsg').textContent=`Gefasst! +${pts} Spielpunkte`;
+  const earned=Math.floor(g.pts/50);if(earned>g.bonusGiven){add(0,5*(earned-g.bonusGiven),'+'+5*(earned-g.bonusGiven)+' Bonuspunkte');g.bonusGiven=earned}
+  hud();setTimeout(next,900)}
+ else{b.classList.add('no');b.disabled=true;g.combo=1;g.hits=0;g.pos=Math.min(.97,g.pos+.22);$('gMsg').textContent='Falscher Melder – der Einbrecher kommt näher!';hud()}}
+function lose(){g.lock=true;g.lives--;g.combo=1;g.hits=0;document.querySelectorAll('.go').forEach(x=>{x.disabled=true;if(x.textContent===g.cur[2])x.classList.add('ok')});$('gMsg').textContent='Er hat den Tresor erreicht! Richtig wäre: '+g.cur[2];hud();
+ if(g.lives<=0){g.on=false;if(g.pts>g.best){g.best=g.pts;try{localStorage.setItem('ema-game',g.best)}catch(e){}}setTimeout(()=>gIntro(`<h2 style="font-size:30px">Spiel vorbei: ${g.pts} Spielpunkte, ${g.caught} gefasst</h2>`),1800)}else setTimeout(next,1800)}
+gIntro();
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v!=='spiel'&&g.on)gIntro('<p><b>Spiel abgebrochen.</b></p>')});
+paint();
+}
+</script>
+</body>
+</html>
