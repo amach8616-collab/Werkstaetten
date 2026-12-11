@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Alexander Machleid"><meta name="version" content="1.5">
+<title>Werkstätten · Elektroniker für Energie- und Gebäudetechnik</title>
+<!-- Änderungsprotokoll (Version 1.5): neue Startseite mit Auswahl „Was möchtest du tun?“; zunächst fünf Werkstätten (Schaltungs-, Grundschaltungen-, LOGO-, Installations-, VDE-Werkstatt), Schaltungswerkstatt 2.36; (Version 1.4): ohne Netz lösen Taster nichts aus; (Version 1.3): Anpassung an die Bildschirmgröße; (Version 1.2): Lizenz- und Haftungshinweis; (Version 1.1): SPS-Werkstatt entfernt; (Version 1.0): Startseite -->
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--ink:#1c2430;--muted:#5d6778;--line:#d9dde4;--head:#222c3a;--acc:#e8541a}
+@media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1f2630;--ink:#e8ecf1;--muted:#9aa6b6;--line:#323c4a;--head:#10151b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--head);color:#fff;padding:22px 16px;border-bottom:3px solid var(--acc)}
+header>div,main,footer{max-width:1000px;margin:0 auto}
+h1{margin:0;font-size:26px} header p{margin:4px 0 0;color:#b9c3d1;font-size:14px}
+main{padding:20px 16px}
+h2{font-size:20px;margin:6px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.goal,a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;color:inherit;text-decoration:none;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.goal:hover,.goal:focus-visible,a.card:hover,a.card:focus-visible{border-color:var(--acc);transform:translateY(-2px);outline:none}
+.goal em{font-style:normal;font-size:30px;display:block;margin-bottom:4px}
+.goal b,a.card b{display:block;font-size:18px}
+.goal span,a.card span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+a.card i{float:right;font-style:normal;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:0 8px}
+.back{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;padding:0 0 12px;display:none}
+.mode .back{display:block}
+footer{padding:20px 16px 10px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div><h1>Werkstätten</h1><p>Übungen für Elektroniker für Energie- und Gebäudetechnik · Autor: Alexander Machleid</p></div></header>
+<main id="main">
+<button class="back" id="back">◀ Zurück zur Auswahl</button>
+<h2 id="ttl">Was möchtest du tun?</h2>
+<div class="grid" id="goals"><button class="goal" data-goal="schalt"><em>⚡</em><b>Schaltungen aufbauen</b><span>Schütz-, Grund- und LOGO-Schaltungen</span></button><button class="goal" data-goal="inst"><em>🏠</em><b>Installation planen</b><span>Elektroinstallation im Gebäude</span></button><button class="goal" data-goal="pruef"><em>🔍</em><b>Messen und Prüfen</b><span>Prüfen nach VDE 0100-600</span></button></div>
+<div class="grid" id="list" hidden>
+<a class="card" data-g="schalt" href="Schaltungswerkstatt.html"><i>v2.36</i><b>Schaltungswerkstatt</b><span>Schützschaltungen aufbauen, verdrahten und prüfen</span></a>
+<a class="card" data-g="schalt" href="Grundschaltungen-Werkstatt.html"><i>v1.7</i><b>Grundschaltungen</b><span>Messen an Reihen- und Parallelschaltung</span></a>
+<a class="card" data-g="schalt" href="LOGO-Werkstatt.html"><i>v1.15</i><b>LOGO-Werkstatt</b><span>Funktionsplan für die Siemens LOGO!</span></a>
+<a class="card" data-g="inst" href="Installationswerkstatt.html"><i>v1.32</i><b>Installationswerkstatt</b><span>Installationsschaltungen in der Wohnung planen und verdrahten</span></a>
+<a class="card" data-g="pruef" href="VDE-Werkstatt.html"><i>v1.16</i><b>VDE-Werkstatt</b><span>Prüfen nach DIN VDE 0100-600</span></a>
+</div>
+</main>
+<footer>Alle Werkstätten laufen direkt im Browser, ohne Anmeldung und ohne Installation. Die Versionsnummer an jeder Kachel zeigt den aktuellen Stand. Bei einer alten Anzeige hilft Strg+F5.</footer>
+<p style="max-width:720px;margin:24px auto;padding:0 16px;font:13px/1.5 system-ui,sans-serif;opacity:.8">Autor: Alexander Machleid · Frei nutzbar für Unterricht und Ausbildung. Weitergabe nur unverändert, mit Nennung des Autors und nicht gegen Entgelt (CC BY-NC-ND 4.0). Lernhilfen ohne Haftung; Marken gehören ihren Inhabern.</p>
+<script>
+(function(){
+  var main=document.getElementById('main'),goals=document.getElementById('goals'),list=document.getElementById('list'),ttl=document.getElementById('ttl');
+  var names={schalt:'Schaltungen aufbauen',inst:'Installation planen',pruef:'Messen und Prüfen'};
+  function show(g){
+    var all=g==='alle';
+    goals.hidden=!all&&!!g; list.hidden=!g; main.classList.toggle('mode',!!g);
+    ttl.textContent=g?names[g]:'Was möchtest du tun?';
+    [].forEach.call(list.children,function(c){c.hidden=g&&c.getAttribute('data-g')!==g;});
+    try{history.replaceState(null,'',g?'#'+g:location.pathname);}catch(e){}
+  }
+  goals.addEventListener('click',function(e){var b=e.target.closest('[data-goal]');if(b)show(b.getAttribute('data-goal'));});
+  document.getElementById('back').addEventListener('click',function(){show('');});
+  var h=location.hash.replace('#','');show(names[h]?h:'');
+})();
+</script></body></html>

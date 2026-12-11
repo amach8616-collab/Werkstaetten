@@ -1,0 +1,1116 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-ND 4.0 · Alexander Machleid">
+<meta name="version" content="1.7">
+<!-- Version 1.7: dynamische Anpassung an die Bildschirmgröße (Einpassen mit Mindestzoom, bei großen Bildschirmen mehr Zoom, Neu-Einpassen beim Drehen/Größenändern) -->
+<!-- Version 1.6: Lizenz- und Haftungshinweis (Link „Lizenz & Hinweise“ in der Kopfzeile) ergänzt -->
+<!-- Änderungsprotokoll
+  1.5 Aufgabentexte in sehr einfacher Sprache und deutlich kürzer
+  1.4 Aufbau-Schritt: Schaltungen werden selbst verdrahtet (Leitungen ziehen, Aufbau prüfen); im Testmodus 1 Punkt je Messaufgabe für den Aufbau
+  1.3 Testmodus: 8 Messaufgaben (zufällige Werte) und Theorieteil, Auswertung mit Punkten und Note, Textdatei/Druck
+  1.2 Neue Aufgabengruppe Spannungsquellen (Batterien ohne Netzgerät): Reihe, umgepolte Quelle, parallel, kombiniert
+  1.1 Neue Aufgaben: Reihenschaltung Strom vor/nach dem Widerstand, Parallelschaltung Spannung an jedem Strang
+  1.0 Erstausgabe: einfacher Stromkreis, Reihen- und Parallelschaltung mit Netzgerät und Multimeter (Drehschalter, Buchsen, Messleitungen)
+-->
+<title>Grundschaltungen-Werkstatt</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #e9edf1; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #1b2430; --muted: #5b6978; --line: #cdd5de; --line-strong: #aeb9c6;
+  --accent: #d9480f; --accent-soft: #ffe8dc; --on-accent: #ffffff; --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf;
+  --bad: #c92a2a; --bad-soft: #ffe1e1; --canvas: #f8fafc; --dot: #c7d0db; --slab: #27323f; --slab-ink: #e8edf3;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+header.top { background: var(--slab); color: var(--slab-ink); padding: 10px 18px 12px; border-bottom: 3px solid var(--accent); }
+header.top h1 { margin: 0; font: 700 26px/1.1 var(--font-display); letter-spacing: .01em; display: inline-block; }
+header.top .author { margin-left: 10px; font-size: 12px; opacity: .8; }
+header.top p { margin: 2px 0 0; font-size: 13px; opacity: .85; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; padding: 14px; align-items: start; }
+main { min-width: 0; }
+.psu { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-bottom: 10px; }
+.psu b { font: 600 14px var(--font-display); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.psu .uval { font: 600 20px var(--font-mono); min-width: 90px; text-align: center; background: #14202b; color: #7CFC9A; border-radius: 6px; padding: 2px 10px; }
+.psu input[type=range] { flex: 1 1 200px; min-width: 160px; height: 34px; accent-color: var(--accent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); cursor: pointer; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); }
+.btn.sq { min-width: 36px; padding: 4px 0; font-size: 18px; line-height: 1; }
+.stage { overflow: auto; background: var(--canvas); border: 1px solid var(--line); border-radius: 10px; background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 20px 20px; }
+.stage svg { display: block; width: 100%; min-width: 900px; height: auto; user-select: none; -webkit-user-select: none; }
+.drag { cursor: grab; touch-action: none; }
+.act { cursor: pointer; }
+.statusbar { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 13px; }
+.statusbar .row { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); }
+.statusbar .row b { color: var(--ink); font-weight: 600; }
+.statusbar .msg { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--warn-soft); border: 1px solid #e9c780; color: #5b3a00; }
+.statusbar .msg.bad { background: var(--bad-soft); border-color: #eba0a0; color: #7a1111; }
+.statusbar .msg.ok { background: var(--ok-soft); border-color: #9fd6b0; color: #0d4d24; }
+.statusbar .tools { margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 18px; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+header.top { position: relative; }
+.modes { position: absolute; right: 18px; top: 14px; display: flex; gap: 8px; }
+.modes .btn { background: #3a4654; color: #e8edf3; border-color: #56657a; }
+.modes .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.app.solo { grid-template-columns: minmax(0, 860px); justify-content: center; } .app.solo main { display: none; } .app.solo aside { position: static; max-height: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .chip { min-width: 34px; min-height: 34px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-2); cursor: pointer; font-weight: 600; }
+.chip[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); } .chip.done { background: var(--ok-soft); border-color: var(--ok); }
+.tq { margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; } .tq p { margin: 0 0 6px; font-weight: 600; } .tq label { display: block; padding: 3px 0; cursor: pointer; }
+.tq.ok { border-color: var(--ok); background: var(--ok-soft); } .tq.bad { border-color: var(--bad); background: var(--bad-soft); } .tq .why { font-size: 12.5px; margin-top: 4px; }
+.tq input[type=text], .big input[type=text] { width: 120px; min-height: 36px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 8px; font-family: var(--font-mono); background: #fff; }
+.score { font: 700 34px var(--font-display); } .nm { width: 100%; min-height: 38px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 10px; }
+@media print { header.top, main, .modes, .btn { display: none !important; } .app { display: block; padding: 0; } aside { border: 0; max-height: none; overflow: visible; position: static; } }
+aside h2 { margin: 0 0 6px; font: 700 20px var(--font-display); }
+aside h3 { margin: 14px 0 6px; font: 600 12px var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.task { display: block; width: 100%; text-align: left; margin: 0 0 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }
+.task:hover { border-color: var(--accent); }
+.task[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.task b { display: block; font: 600 15px var(--font-display); }
+.task span { color: var(--muted); font-size: 12.5px; }
+.task .done { color: var(--ok); font-weight: 700; }
+.card { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+.card h2 { color: var(--accent); }
+.card p { margin: 6px 0; }
+ol.steps { margin: 6px 0 6px 20px; padding: 0; } ol.steps li { margin: 3px 0; }
+details { margin: 8px 0; } details summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 4px 0 4px 18px; padding: 0; }
+.fld { display: grid; grid-template-columns: 1fr; gap: 3px; margin: 8px 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.fld.ok { border-color: var(--ok); background: var(--ok-soft); } .fld.bad { border-color: var(--bad); background: var(--bad-soft); }
+.fld label { font-weight: 600; font-size: 13px; }
+.fld .in { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.fld input[type=text] { width: 110px; min-height: 34px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 8px; font-family: var(--font-mono); background: #fff; }
+.fld .u { font-family: var(--font-mono); color: var(--muted); }
+.fld .btn { min-height: 34px; padding: 2px 10px; font-size: 13px; }
+.fld .note { font-size: 12.5px; color: var(--muted); }
+.fld .note.bad { color: var(--bad); }
+.fld .note.exp { color: var(--ink); font-family: var(--font-mono); }
+.quiz { margin: 10px 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.quiz.ok { border-color: var(--ok); background: var(--ok-soft); } .quiz.bad { border-color: var(--bad); background: var(--bad-soft); }
+.quiz p { font-weight: 600; margin: 0 0 4px; }
+.quiz label { display: block; padding: 3px 0; cursor: pointer; }
+.quiz .why { font-size: 12.5px; margin-top: 4px; color: var(--ink); }
+.banner { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-weight: 500; }
+.banner.ok { background: var(--ok-soft); border: 1px solid var(--ok); } .banner.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+table.help { border-collapse: collapse; width: 100%; font-size: 12.5px; } table.help td, table.help th { border: 1px solid var(--line); padding: 3px 6px; text-align: left; vertical-align: top; }
+@media (max-width: 760px) { .modes { position: static; margin-top: 8px; } header.top h1 { font-size: 22px; } }
+@media (max-width: 1000px) { .app { grid-template-columns: 1fr; } aside { position: static; max-height: none; } }
+</style>
+</head><body>
+<header class="top"><h1>Grundschaltungen-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.7 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small><p>Einfacher Stromkreis, Reihen- und Parallelschaltung mit Netzgerät und Multimeter messen</p><div class="modes"><button class="btn" id="modeP" aria-pressed="true">Übungsmodus</button><button class="btn" id="modeT" aria-pressed="false">Testmodus</button></div></header>
+<div class="app">
+  <main>
+    <div class="psu" id="psu">
+      <b>Netzgerät</b>
+      <button class="btn sq" id="uminus" aria-label="Spannung verringern">−</button>
+      <input type="range" id="uslider" min="0" max="24" step="0.1" value="12" aria-label="Ausgangsspannung">
+      <button class="btn sq" id="uplus" aria-label="Spannung erhöhen">+</button>
+      <span class="uval" id="uval">12,0 V</span>
+      <button class="btn" id="outbtn" aria-pressed="true">Ausgang EIN</button>
+    </div>
+    <div class="stage"><svg id="svg" viewBox="0 0 1200 900" role="img" aria-label="Schaltung mit Multimeter"></svg></div>
+    <div class="statusbar" id="status"></div>
+  </main>
+  <aside id="side"></aside>
+</div>
+<script>
+'use strict';
+/* =====================================================================================================
+   Grundschaltungen-Werkstatt – Simulation (modifizierte Knotenanalyse) und Bedienoberfläche
+   ===================================================================================================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const de = (v, d) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const W = 1200, H = 900;
+
+/* ------------------------------------------------------------------ Konstanten Multimeter */
+const MX = 800, MY = 20, MW = 380, MH = 700;
+const JACKS = [
+  { id: 'A', x: 865, y: 650, top: '10 A', bot: 'MAX 10 A', ring: '#c92a2a' },
+  { id: 'mA', x: 955, y: 650, top: 'mA', bot: 'MAX 400 mA', ring: '#c92a2a' },
+  { id: 'COM', x: 1045, y: 650, top: 'COM', bot: '', ring: '#1b2430' },
+  { id: 'V', x: 1135, y: 650, top: 'V Ω', bot: 'MAX 600 V', ring: '#c92a2a' },
+];
+const DIAL = [
+  { id: 'off', label: 'AUS' }, { id: 'V', label: 'V DC' }, { id: 'Vac', label: 'V AC' }, { id: 'A', label: 'A DC' }, { id: 'R', label: 'Ω' }, { id: 'C', label: 'Durchgang' },
+];
+const DIAL_C = { x: 990, y: 420 }, DIAL_ANG = [-150, -90, -30, 30, 90, 150];
+const PARK = { red: { plug: { x: 880, y: 735 }, tip: { x: 410, y: 705 } }, black: { plug: { x: 1000, y: 735 }, tip: { x: 500, y: 705 } } };
+
+/* ------------------------------------------------------------------ Schaltungsaufbau */
+const GC = 1e4, GMIN = 1e-9, RI = 0.02;               /* geschlossene Brücke/Schalter, Leitwert gegen Masse, Innenwiderstand des Netzgeräts */
+function newCir() {
+  const C = { parts: [], wires: [], dots: [], term: { 'S.p': { x: 150, y: 350 }, 'S.n': { x: 150, y: 430 } }, named: {} };
+  return C;
+}
+function noPsuCir() { return { parts: [], wires: [], dots: [], term: {}, named: {}, noPsu: true }; }
+function addPart(C, p) {
+  const d = 40;
+  if (p.flip) { C.term[p.id + '.a'] = { x: p.x + d, y: p.y }; C.term[p.id + '.b'] = { x: p.x - d, y: p.y }; }
+  else if (p.o === 'v') { C.term[p.id + '.a'] = { x: p.x, y: p.y - d }; C.term[p.id + '.b'] = { x: p.x, y: p.y + d }; }
+  else { C.term[p.id + '.a'] = { x: p.x - d, y: p.y }; C.term[p.id + '.b'] = { x: p.x + d, y: p.y }; }
+  C.parts.push(p);
+}
+function addWire(C, a, b, via) { C.wires.push({ a, b, pts: [C.term[a]].concat(via || [], [C.term[b]]) }); }
+/* Reihenschaltung: Quelle links, alle Bauteile oben in einer Reihe */
+function series(items) {
+  const C = newCir(), n = items.length, sp = Math.min(130, 520 / n), cx = 490;
+  items.forEach((it, i) => addPart(C, Object.assign({ o: 'h', x: Math.round(cx + (i - (n - 1) / 2) * sp), y: 170 }, it)));
+  const f = items[0].id, l = items[n - 1].id;
+  addWire(C, 'S.p', f + '.a', [{ x: 190, y: 350 }, { x: 190, y: 170 }]);
+  for (let i = 0; i < n - 1; i++) addWire(C, items[i].id + '.b', items[i + 1].id + '.a');
+  addWire(C, l + '.b', 'S.n', [{ x: 770, y: 170 }, { x: 770, y: 560 }, { x: 190, y: 560 }, { x: 190, y: 430 }]);
+  return C;
+}
+/* Parallelschaltung: optional ein Bauteil in der Hauptleitung, Zweige senkrecht, optional Messstelle je Zweig */
+function parallel(branches, main, withBr) {
+  const C = newCir(), xs = branches.length === 3 ? [400, 540, 680] : [440, 640];
+  let topStart = { id: 'S.p', pts: [{ x: 190, y: 350 }, { x: 190, y: 170 }] };
+  if (main) {
+    addPart(C, Object.assign({ o: 'h', x: 270, y: 170 }, main));
+    addWire(C, 'S.p', main.id + '.a', [{ x: 190, y: 350 }, { x: 190, y: 170 }]);
+    topStart = { id: main.id + '.b', pts: [] };
+  }
+  branches.forEach((b, i) => {
+    const x = xs[i];
+    if (withBr) {
+      addPart(C, { o: 'v', x, y: 295, id: b.br, type: 'br', label: b.brLabel });
+      addPart(C, Object.assign({ o: 'v', x, y: 455, id: b.id, type: 'res' }, b.res));
+      addWire(C, topStart.id, b.br + '.a', topStart.pts.concat([{ x, y: 170 }]));
+      addWire(C, b.br + '.b', b.id + '.a');
+    } else {
+      addPart(C, Object.assign({ o: 'v', x, y: 375, id: b.id, type: 'res' }, b.res));
+      addWire(C, topStart.id, b.id + '.a', topStart.pts.concat([{ x, y: 170 }]));
+    }
+    addWire(C, b.id + '.b', 'S.n', [{ x, y: 560 }, { x: 190, y: 560 }, { x: 190, y: 430 }]);
+    C.dots.push({ x, y: 170 }, { x, y: 560 });
+  });
+  C.dots = C.dots.filter((d, i) => !(i < 2 && !main && false));
+  return C;
+}
+const res = (id, R, showR, label) => ({ id, type: 'res', R, showR, label });
+const lamp = (id, R) => ({ id, type: 'lamp', R, label: id + ' · 12 V / 3 W' });
+const sw = (id) => ({ id, type: 'sw', label: 'Schalter' });
+const br = (id, label) => ({ id, type: 'br', label: label || 'Messstelle' });
+
+/* ------------------------------------------------------------------ Aufgaben */
+const TOL = { V: [0.04, 0.08], A: [0.04, 0.002], R: [0.04, 3] };
+const UNITF = { V: 1, mA: 1e-3, 'Ω': 1, 'kΩ': 1e3 };
+const TASKS = [
+  { id: 'e1', grp: 'Einfacher Stromkreis', nr: 1, title: 'Spannung messen', kurz: 'Spannung an Quelle und Lampe messen.',
+    cir: () => series([sw('SW'), lamp('L1', 48)]), U0: 12, out0: true,
+    text: ['Ein Netzgerät versorgt eine Lampe (12 V). Messe Spannungen.'],
+    steps: ['Schwarz in COM, rot in V Ω.', 'Drehschalter auf V DC.', 'Netzgerät: 12 V, Ausgang EIN.', 'Schalter auf. Messe die Quellenspannung.', 'Schalter zu. Messe die Lampenspannung.'],
+    tips: ['Ein Voltmeter wird immer parallel zum Bauteil angeschlossen: je eine Messspitze an jeden Anschluss.', 'Zeigt das Display ein Minus, sind die Spitzen vertauscht. Der Betrag ist trotzdem richtig.'],
+    fields: [
+      { k: 'uq', label: 'Quellenspannung U am Netzgerät', unit: 'V', meas: { kind: 'V', a: 'S.p', b: 'S.n' }, exp: (a) => a.dv('S') },
+      { k: 'ul', label: 'Lampenspannung UL (Schalter geschlossen)', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'L1.a', b: 'L1.b' }, exp: (a) => a.dv('L1') },
+    ],
+    quiz: [{ q: 'Der Schalter ist offen. Wie groß ist die Spannung zwischen den beiden Schalterkontakten?', opts: ['0 V', 'So groß wie die Quellenspannung', 'Die Hälfte der Quellenspannung'], ans: 1, why: 'Bei offenem Schalter fließt kein Strom, an der Lampe fällt keine Spannung ab. Die gesamte Quellenspannung liegt am offenen Schalter an.' }] },
+  { id: 'e2', grp: 'Einfacher Stromkreis', nr: 2, title: 'Strom messen', kurz: 'Das Amperemeter in den Stromkreis einfügen.',
+    cir: () => series([sw('SW'), br('M1'), lamp('L1', 48)]), U0: 12, out0: true,
+    text: ['Miss den Strom durch die Lampe. Nutze die Messstelle M1.'],
+    steps: ['12 V, Ausgang EIN, Schalter zu.', 'Brücke M1 entfernen. Lampe geht aus.', 'Drehschalter auf A DC. Rot in mA.', 'Spitzen an die zwei freien Anschlüsse von M1.', 'Übernimm den Strom.'],
+    tips: ['Ein Amperemeter wird immer in Reihe zum Verbraucher geschaltet: Der Strom muss durch das Gerät fließen.', 'Die Buchse mA ist mit 400 mA abgesichert. Bei größeren Strömen nimm die Buchse 10 A.', 'Wird die Strommessung parallel zu einer Spannungsquelle oder Lampe angeschlossen, löst die Sicherung aus (Sicherung wechseln).'],
+    fields: [{ k: 'i', label: 'Lampenstrom I', unit: 'mA', needClosed: ['SW'], meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('L1') }],
+    quiz: [{ q: 'Wie wird ein Strommesser in den Stromkreis geschaltet?', opts: ['In Reihe zum Verbraucher', 'Parallel zum Verbraucher', 'Das ist egal'], ans: 0, why: 'Der gesamte Strom muss durch das Messgerät fließen. Dazu wird der Stromkreis aufgetrennt und das Gerät eingefügt.' },
+      { q: 'Was passiert, wenn man das Multimeter in Strommessstellung parallel zur Lampe hält?', opts: ['Nichts, es zeigt die Spannung an', 'Das Multimeter wirkt fast wie ein Kurzschluss, die Sicherung kann auslösen', 'Die Lampe leuchtet heller'], ans: 1, why: 'Ein Strommesser hat einen sehr kleinen Innenwiderstand. Parallel zur Quelle oder zur Lampe fließt ein sehr großer Strom.' }] },
+  { id: 'e3', grp: 'Einfacher Stromkreis', nr: 3, title: 'Widerstand messen', kurz: 'Widerstände nur spannungsfrei messen.',
+    cir: () => series([sw('SW'), res('R1', 150, false)]), U0: 12, out0: true,
+    text: ['Der Wert von R1 ist unbekannt. Miss ihn.'],
+    steps: ['Netzgerät noch EIN: Miss R1 (Ω). Was zeigt das Display?', 'Netzgerät: Ausgang AUS.', 'Miss R1 und übernimm den Wert.'],
+    tips: ['Bei der Widerstandsmessung schickt das Multimeter selbst einen kleinen Strom durch das Messobjekt. Fremde Spannung verfälscht die Messung oder zerstört das Gerät.', 'Mit der Stellung Durchgang prüfst du, ob eine Verbindung besteht. Bei kleinem Widerstand ertönt ein Signal.'],
+    fields: [{ k: 'r', label: 'Widerstand R1', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.R('R1') }],
+    quiz: [{ q: 'Warum muss die Schaltung bei der Widerstandsmessung spannungsfrei sein?', opts: ['Das Multimeter speist selbst einen kleinen Messstrom ein; eine fremde Spannung verfälscht die Messung oder beschädigt das Gerät', 'Weil Widerstände nur ohne Spannung einen Wert haben', 'Das ist nur eine Vorschrift ohne technischen Grund'], ans: 0, why: 'Das Multimeter bestimmt R aus Messstrom und Spannung. Eine zusätzliche Spannung im Stromkreis würde das Ergebnis völlig verändern.' }] },
+  { id: 'e4', grp: 'Einfacher Stromkreis', nr: 4, title: 'Ohmsches Gesetz', kurz: 'Strom bei drei Spannungen messen und R berechnen.',
+    cir: () => series([br('M1'), res('R1', 100, false)]), U0: 4, out0: true,
+    text: ['Wie hängt der Strom von der Spannung ab? R1 ist unbekannt.'],
+    steps: ['4 V einstellen. Brücke M1 entfernen. Strom messen.', 'Das Gleiche bei 8 V und 12 V.', 'Berechne R = U : I.'],
+    tips: ['Stelle die Spannung mit dem Schieberegler oder den Tasten + und − am Netzgerät ein.', 'R = U : I. Achte darauf, den Strom in A umzurechnen (100 mA = 0,1 A).'],
+    fields: [
+      { k: 'i4', label: 'Strom bei 4 V', unit: 'mA', u: 4, meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+      { k: 'i8', label: 'Strom bei 8 V', unit: 'mA', u: 8, meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+      { k: 'i12', label: 'Strom bei 12 V', unit: 'mA', u: 12, meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+      { k: 'r', label: 'Widerstand R = U : I', unit: 'Ω', u: 12, calc: true, exp: (a) => a.R('R1') },
+    ],
+    quiz: [{ q: 'Wie verändert sich der Strom, wenn die Spannung am gleichen Widerstand verdoppelt wird?', opts: ['Er verdoppelt sich', 'Er halbiert sich', 'Er bleibt gleich'], ans: 0, why: 'Strom und Spannung sind bei konstantem Widerstand proportional: I = U : R.' }] },
+  { id: 'r1', grp: 'Reihenschaltung', nr: 5, title: 'Reihenschaltung: Spannungen', kurz: 'Teilspannungen an drei Widerständen messen.',
+    cir: () => series([sw('SW'), res('R1', 100, true), res('R2', 220, true), res('R3', 330, true)]), U0: 12, out0: true,
+    text: ['Drei Widerstände in Reihe. Miss alle Spannungen.'],
+    steps: ['12 V, Schalter zu.', 'Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss U1, U2 und U3.', 'Miss die Quellenspannung. Addiere U1 bis U3.'],
+    tips: ['Jede Messung ist eine Parallelschaltung des Voltmeters zu einem Widerstand.', 'Du kannst die Spannung am Netzgerät ändern und beobachten, wie sich die Teilspannungen verhalten.'],
+    fields: [
+      { k: 'u1', label: 'Spannung U1 an R1', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
+      { k: 'u2', label: 'Spannung U2 an R2', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
+      { k: 'u3', label: 'Spannung U3 an R3', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'uq', label: 'Quellenspannung U', unit: 'V', meas: { kind: 'V', a: 'S.p', b: 'S.n' }, exp: (a) => a.dv('S') },
+      { k: 'sum', label: 'Summe U1 + U2 + U3', unit: 'V', calc: true, exp: (a) => a.dv('S') },
+    ],
+    quiz: [{ q: 'Wie verhalten sich die Teilspannungen zur Gesamtspannung?', opts: ['Sie ergeben zusammen die Quellenspannung', 'Jede Teilspannung ist so groß wie die Quellenspannung', 'Alle Teilspannungen sind gleich groß'], ans: 0, why: 'In der Reihenschaltung teilt sich die Quellenspannung auf: U = U1 + U2 + U3.' },
+      { q: 'Wo fällt die größte Spannung ab?', opts: ['Am kleinsten Widerstand', 'Am größten Widerstand', 'An allen gleich viel'], ans: 1, why: 'Der Strom ist überall gleich. Nach U = R · I ist die Spannung am größten Widerstand am größten.' }] },
+  { id: 'r1b', grp: 'Reihenschaltung', title: 'Reihenschaltung: Strom vor und nach dem Widerstand', kurz: 'Strom vor R1, nach R1 und nach R2 vergleichen.',
+    cir: () => series([br('M1'), res('R1', 100, true), br('M2'), res('R2', 220, true), br('M3')]), U0: 12, out0: true,
+    text: ['Wird in einem Widerstand Strom verbraucht? Miss vor R1, zwischen R1 und R2 und nach R2.'],
+    steps: ['Multimeter: A DC. Rot in mA, schwarz in COM. 12 V, Ausgang EIN.', 'Nur M1 öffnen. Strom messen. Brücke wieder einsetzen.', 'Das Gleiche an M2 und M3.', 'Vergleiche die drei Werte. Dann 6 V: M1 noch einmal messen.'],
+    tips: ['Öffne immer nur eine Messstelle gleichzeitig, sonst ist der Stromkreis unterbrochen.', 'Der Strom ist an jeder Stelle des unverzweigten Stromkreises gleich, auch nach einem Widerstand. Er wird nicht „verbraucht“.'],
+    fields: [
+      { k: 'i1', label: 'Strom vor R1 (M1)', unit: 'mA', u: 12, meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+      { k: 'i2', label: 'Strom zwischen R1 und R2 (M2)', unit: 'mA', u: 12, meas: { kind: 'A', bridge: 'M2' }, exp: (a) => a.I('R1') },
+      { k: 'i3', label: 'Strom nach R2 (M3)', unit: 'mA', u: 12, meas: { kind: 'A', bridge: 'M3' }, exp: (a) => a.I('R1') },
+      { k: 'i4', label: 'Strom vor R1 (M1) bei geänderter Spannung', unit: 'mA', u: 6, meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+    ],
+    quiz: [{ q: 'Was stellst du bei den drei Strommessungen fest?', opts: ['Der Strom ist vor, zwischen und nach den Widerständen gleich groß', 'Der Strom wird an jedem Widerstand kleiner', 'Der Strom ist vor dem ersten Widerstand am größten'], ans: 0, why: 'In der Reihenschaltung gibt es nur einen Weg. Durch jede Stelle fließt derselbe Strom.' },
+      { q: 'Was ändert sich, wenn die Spannung am Netzgerät halbiert wird?', opts: ['Der Strom halbiert sich, ist aber weiterhin an allen Stellen gleich', 'Der Strom bleibt gleich', 'Nur der Strom nach dem letzten Widerstand ändert sich'], ans: 0, why: 'Der Gesamtwiderstand bleibt gleich, also gilt I = U : R. Der Strom ist an allen Stellen gleich groß.' }] },
+  { id: 'r2', grp: 'Reihenschaltung', nr: 6, title: 'Reihenschaltung: Strom', kurz: 'Strom an verschiedenen Stellen messen.',
+    cir: () => series([br('M1'), res('R1', 100, true), br('M2'), res('R2', 220, true), res('R3', 330, true)]), U0: 12, out0: true,
+    text: ['Drei Widerstände in Reihe. Miss den Strom an zwei Stellen.'],
+    steps: ['12 V. Multimeter: A DC. Rot in mA, schwarz in COM.', 'Brücke M1 weg. Strom messen. Brücke wieder rein.', 'Brücke M2 weg. Strom messen.', 'Berechne Rges aus U und I.'],
+    tips: ['Öffne immer nur eine Messstelle. Sind beide offen, ist der Stromkreis unterbrochen.', 'Rges = U : I'],
+    fields: [
+      { k: 'i1', label: 'Strom an M1', unit: 'mA', meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+      { k: 'i2', label: 'Strom an M2', unit: 'mA', meas: { kind: 'A', bridge: 'M2' }, exp: (a) => a.I('R1') },
+      { k: 'rg', label: 'Gesamtwiderstand Rges = U : I', unit: 'Ω', calc: true, exp: (a) => a.R('R1') + a.R('R2') + a.R('R3') },
+    ],
+    quiz: [{ q: 'Wie groß ist der Strom an verschiedenen Stellen der Reihenschaltung?', opts: ['Überall gleich groß', 'Am Anfang größer', 'Am Ende größer'], ans: 0, why: 'In einem unverzweigten Stromkreis fließt überall der gleiche Strom.' }] },
+  { id: 'r3', grp: 'Reihenschaltung', nr: 7, title: 'Reihenschaltung: Gesamtwiderstand', kurz: 'Rges messen und berechnen.',
+    cir: () => series([res('R1', 100, false), res('R2', 220, false), res('R3', 330, false)]), U0: 12, out0: true,
+    text: ['Drei unbekannte Widerstände in Reihe. Miss Rges.'],
+    steps: ['Netzgerät: Ausgang AUS.', 'Multimeter: Ω. Rot in V Ω, schwarz in COM.', 'Miss die ganze Reihe: von Anfang R1 bis Ende R3.', 'Miss auch R1, R2, R3 einzeln. Addiere sie.'],
+    tips: ['Die Anschlüsse von R1 und R3, die jeweils zur Quelle führen, sind Anfang und Ende der Reihenschaltung.'],
+    fields: [
+      { k: 'rg', label: 'Gesamtwiderstand Rges (gemessen)', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R1.a', b: 'R3.b' }, exp: (a) => a.R('R1') + a.R('R2') + a.R('R3') },
+      { k: 'r1', label: 'Einzelwiderstand R1', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.R('R1') },
+      { k: 'r2', label: 'Einzelwiderstand R2', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.R('R2') },
+      { k: 'r3', label: 'Einzelwiderstand R3', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.R('R3') },
+    ],
+    quiz: [{ q: 'Wie berechnet sich der Gesamtwiderstand der Reihenschaltung?', opts: ['Rges = R1 + R2 + R3', '1/Rges = 1/R1 + 1/R2 + 1/R3', 'Rges = R1 · R2 · R3'], ans: 0, why: 'In der Reihenschaltung addieren sich die Widerstände.' }] },
+  { id: 'p1', grp: 'Parallelschaltung', nr: 8, title: 'Parallelschaltung: Spannungen', kurz: 'Die Spannung an parallelen Widerständen messen.',
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('SW'), false), U0: 12, out0: true,
+    text: ['Drei Widerstände parallel. Miss die Spannung an jedem.'],
+    steps: ['12 V, Schalter zu.', 'Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss R1, R2, R3 und die Quelle.'],
+    tips: ['Ändere die Netzgerätspannung und beobachte alle Spannungen.'],
+    fields: [
+      { k: 'u1', label: 'Spannung U1 an R1', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
+      { k: 'u2', label: 'Spannung U2 an R2', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
+      { k: 'u3', label: 'Spannung U3 an R3', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'uq', label: 'Quellenspannung U', unit: 'V', meas: { kind: 'V', a: 'S.p', b: 'S.n' }, exp: (a) => a.dv('S') },
+    ],
+    quiz: [{ q: 'Wie groß ist die Spannung an parallel geschalteten Widerständen?', opts: ['An allen gleich groß', 'Die Spannungen addieren sich', 'Am kleinsten Widerstand ist sie am größten'], ans: 0, why: 'Alle Zweige liegen direkt an denselben beiden Punkten. Deshalb ist die Spannung an jedem Zweig gleich der Quellenspannung.' }] },
+  { id: 'p1b', grp: 'Parallelschaltung', title: 'Parallelschaltung: Spannung an jedem Strang', kurz: 'Spannung an jedem Strang bei 6 V und zwischen den Sammelpunkten.',
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('SW'), false), U0: 6, out0: true,
+    text: ['Drei Stränge an einer Quelle. Hat der Widerstand Einfluss auf die Spannung?'],
+    steps: ['6 V, Schalter zu. Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss R1, R2 und R3.', 'Miss zwischen den oberen Anschlüssen von R1 und R2. Was erwartest du?', '12 V: Miss R3 noch einmal.'],
+    tips: ['Die oberen Anschlüsse aller Stränge sind miteinander verbunden, ebenso die unteren. Deshalb liegt jeder Strang an denselben zwei Punkten.', 'Ein Widerstand mit kleinem Wert zieht mehr Strom, die Spannung am Strang ändert sich dadurch aber nicht.'],
+    fields: [
+      { k: 'u1', label: 'Spannung an R1', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
+      { k: 'u2', label: 'Spannung an R2', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
+      { k: 'u3', label: 'Spannung an R3', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'ux', label: 'Spannung zwischen oben R1 und oben R2', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R2.a' }, exp: (a) => a.V('R1.a') - a.V('R2.a') },
+      { k: 'u3b', label: 'Spannung an R3', unit: 'V', u: 12, needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+    ],
+    quiz: [{ q: 'Was stellst du bei den Spannungen an den drei Strängen fest?', opts: ['Sie sind gleich groß, unabhängig vom Widerstand', 'Am kleinsten Widerstand ist die Spannung am größten', 'Die Spannungen addieren sich zur Quellenspannung'], ans: 0, why: 'Alle Stränge liegen an denselben beiden Punkten. In der Parallelschaltung ist die Spannung an jedem Strang gleich der Quellenspannung.' },
+      { q: 'Warum zeigt das Voltmeter zwischen den oberen Anschlüssen von R1 und R2 (fast) 0 V?', opts: ['Beide Anschlüsse sind elektrisch dieselbe Verbindung und haben gleiches Potenzial', 'Das Multimeter ist falsch eingestellt', 'Weil R1 kleiner als R2 ist'], ans: 0, why: 'Zwischen zwei Punkten, die leitend verbunden sind, besteht keine Spannung.' }] },
+  { id: 'p2', grp: 'Parallelschaltung', nr: 9, title: 'Parallelschaltung: Ströme', kurz: 'Zweigströme und Gesamtstrom messen.',
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true), br: 'M1', brLabel: 'M1 · Zweig R1' }, { id: 'R2', res: res('R2', 220, true), br: 'M2', brLabel: 'M2 · Zweig R2' }, { id: 'R3', res: res('R3', 470, true), br: 'M3', brLabel: 'M3 · Zweig R3' }], br('M4', 'M4 · Hauptleitung'), true), U0: 12, out0: true,
+    text: ['Drei Widerstände parallel. Jeder Zweig hat eine Messstelle.'],
+    steps: ['12 V. Multimeter: A DC. Rot in mA, schwarz in COM.', 'Brücke weg, Strom messen, Brücke rein. Für M1 bis M4.', 'Addiere die drei Zweigströme.'],
+    tips: ['Öffne immer nur eine Messstelle.', 'Bei großer Spannung kann der Gesamtstrom 400 mA übersteigen. Dann löst die Sicherung der Buchse mA aus: Nimm die Buchse 10 A (die Anzeige hat dort weniger Stellen).'],
+    fields: [
+      { k: 'i1', label: 'Strom I1 im Zweig R1 (M1)', unit: 'mA', meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('R1') },
+      { k: 'i2', label: 'Strom I2 im Zweig R2 (M2)', unit: 'mA', meas: { kind: 'A', bridge: 'M2' }, exp: (a) => a.I('R2') },
+      { k: 'i3', label: 'Strom I3 im Zweig R3 (M3)', unit: 'mA', meas: { kind: 'A', bridge: 'M3' }, exp: (a) => a.I('R3') },
+      { k: 'ig', label: 'Gesamtstrom I in der Hauptleitung (M4)', unit: 'mA', meas: { kind: 'A', bridge: 'M4' }, exp: (a) => a.I('R1') + a.I('R2') + a.I('R3') },
+      { k: 'sum', label: 'Summe I1 + I2 + I3', unit: 'mA', calc: true, exp: (a) => a.I('R1') + a.I('R2') + a.I('R3') },
+    ],
+    quiz: [{ q: 'Wie groß ist der Gesamtstrom?', opts: ['Summe der Zweigströme', 'So groß wie der größte Zweigstrom', 'Der Mittelwert der Zweigströme'], ans: 0, why: 'Knotenregel: Der Strom, der in den Knoten fließt, teilt sich auf die Zweige auf. I = I1 + I2 + I3.' },
+      { q: 'In welchem Zweig fließt der größte Strom?', opts: ['Im Zweig mit dem kleinsten Widerstand (R1)', 'Im Zweig mit dem größten Widerstand (R3)', 'In allen gleich'], ans: 0, why: 'Die Spannung ist an allen Zweigen gleich. Nach I = U : R fließt durch den kleinsten Widerstand der größte Strom.' }] },
+  { id: 'p3', grp: 'Parallelschaltung', nr: 10, title: 'Parallelschaltung: Gesamtwiderstand', kurz: 'Rges messen und berechnen.',
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('SW'), false), U0: 12, out0: true,
+    text: ['Drei Widerstände parallel. Bestimme Rges durch Messen und Rechnen.'],
+    steps: ['Netzgerät: Ausgang AUS.', 'Multimeter: Ω. Rot in V Ω, schwarz in COM.', 'Miss an den zwei Sammelleitungen (z. B. an R1).', 'Rechne: 1/Rges = 1/R1 + 1/R2 + 1/R3.'],
+    tips: ['Messe an den Anschlüssen von R2: Warum zeigt das Multimeter nicht 220 Ω?'],
+    fields: [
+      { k: 'rg', label: 'Gesamtwiderstand Rges (gemessen)', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R1.a', b: 'R1.b' }, exp: (a) => 1 / (1 / a.R('R1') + 1 / a.R('R2') + 1 / a.R('R3')) },
+      { k: 'rc', label: 'Gesamtwiderstand Rges (berechnet)', unit: 'Ω', calc: true, exp: (a) => 1 / (1 / a.R('R1') + 1 / a.R('R2') + 1 / a.R('R3')) },
+    ],
+    quiz: [{ q: 'Der Gesamtwiderstand der Parallelschaltung ist …', opts: ['kleiner als der kleinste Einzelwiderstand', 'die Summe der Einzelwiderstände', 'größer als der größte Einzelwiderstand'], ans: 0, why: 'Jeder weitere Zweig bietet dem Strom einen zusätzlichen Weg. Der Gesamtwiderstand sinkt.' },
+      { q: 'Warum zeigt das Multimeter direkt an R2 nicht 220 Ω?', opts: ['Die anderen Zweige liegen mit am Messobjekt', 'Das Multimeter ist defekt', 'R2 hat sich verändert'], ans: 0, why: 'Das Multimeter misst den Widerstand zwischen den beiden Anschlüssen, also R2 parallel zu R1 und R3.' }] },
+];
+
+const cell = (id, V, o) => Object.assign({ id, type: 'cell', V, Ri: 0.1, showV: false }, o || {});
+function cellSeries(cells, R) {
+  const C = noPsuCir(), n = cells.length, sp = 150, cx = 490;
+  cells.forEach((c, i) => addPart(C, Object.assign({ o: 'h', x: Math.round(cx + (i - (n - 1) / 2) * sp), y: 170 }, c)));
+  addPart(C, { o: 'h', x: 490, y: 560, id: 'R1', type: 'res', R, showR: true });
+  const L = (c) => c.id + (c.flip ? '.b' : '.a'), Rt = (c) => c.id + (c.flip ? '.a' : '.b');
+  for (let i = 0; i < n - 1; i++) addWire(C, Rt(cells[i]), L(cells[i + 1]));
+  addWire(C, L(cells[0]), 'R1.a', [{ x: 190, y: 170 }, { x: 190, y: 560 }]);
+  addWire(C, 'R1.b', Rt(cells[n - 1]), [{ x: 770, y: 560 }, { x: 770, y: 170 }]);
+  C.gndKey = Rt(cells[n - 1]);
+  return C;
+}
+function cellsParallel(cells, R) {
+  const C = noPsuCir(), xs = [400, 540, 680];
+  addPart(C, { o: 'v', x: 250, y: 375, id: 'R1', type: 'res', R, showR: true });
+  cells.forEach((c, i) => addPart(C, Object.assign({ o: 'v', x: xs[i], y: 375 }, c)));
+  addWire(C, 'R1.a', cells[0].id + '.a', [{ x: 250, y: 170 }, { x: 400, y: 170 }]);
+  addWire(C, 'R1.b', cells[0].id + '.b', [{ x: 250, y: 560 }, { x: 400, y: 560 }]);
+  for (let i = 0; i < cells.length - 1; i++) {
+    addWire(C, cells[i].id + '.a', cells[i + 1].id + '.a', [{ x: xs[i], y: 170 }, { x: xs[i + 1], y: 170 }]);
+    addWire(C, cells[i].id + '.b', cells[i + 1].id + '.b', [{ x: xs[i], y: 560 }, { x: xs[i + 1], y: 560 }]);
+    C.dots.push({ x: xs[i], y: 170 }, { x: xs[i], y: 560 });
+  }
+  C.gndKey = cells[0].id + '.b';
+  return C;
+}
+function cellsMixed(R) {
+  const C = noPsuCir(), mk = (id, x, y) => addPart(C, { o: 'v', x, y, id, type: 'cell', V: 1.5, Ri: 0.1, showV: true });
+  addPart(C, { o: 'v', x: 250, y: 375, id: 'R1', type: 'res', R, showR: true });
+  mk('G1', 400, 300); mk('G2', 400, 420); mk('G3', 560, 300); mk('G4', 560, 420);
+  addWire(C, 'G1.b', 'G2.a'); addWire(C, 'G3.b', 'G4.a');
+  addWire(C, 'R1.a', 'G1.a', [{ x: 250, y: 170 }, { x: 400, y: 170 }]);
+  addWire(C, 'G1.a', 'G3.a', [{ x: 400, y: 170 }, { x: 560, y: 170 }]);
+  addWire(C, 'R1.b', 'G2.b', [{ x: 250, y: 560 }, { x: 400, y: 560 }]);
+  addWire(C, 'G2.b', 'G4.b', [{ x: 400, y: 560 }, { x: 560, y: 560 }]);
+  C.dots.push({ x: 400, y: 170 }, { x: 400, y: 560 });
+  C.gndKey = 'G2.b';
+  return C;
+}
+const vf = (k, label, a, b, exp, extra) => Object.assign({ k, label, unit: 'V', meas: { kind: 'V', a, b }, exp }, extra || {});
+const cf = (k, label, exp) => ({ k, label, unit: 'V', calc: true, exp });
+const QT = [
+  { id: 'q1', aufbau: 'Verdrahte die Batterien in Reihe (Plus an Minus) mit dem Widerstand', grp: 'Spannungsquellen', title: 'Spannungsquellen in Reihe', kurz: 'Gesamtspannung dreier Batterien in Reihe.',
+    cir: () => cellSeries([cell('G1', 1.5), cell('G2', 3), cell('G3', 4.5)], 100), U0: 0, out0: false,
+    text: ['Drei Batterien in Reihe, dazu ein Widerstand. Bestimme die Gesamtspannung.'],
+    steps: ['Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss jede Batterie. Rot an Plus.', 'Miss die Gesamtspannung: Plus von G1 bis Minus von G3.', 'Addiere die Einzelspannungen. Vergleiche.'],
+    tips: ['Ein Netzgerät gibt es in dieser Aufgabe nicht, die Batterien sind die Quelle.', 'Zeigt das Display ein Minus, sind die Spitzen vertauscht. Der Betrag ist richtig.'],
+    fields: [
+      vf('u1', 'Spannung der Batterie G1', 'G1.a', 'G1.b', (a) => a.dv('G1')), vf('u2', 'Spannung der Batterie G2', 'G2.a', 'G2.b', (a) => a.dv('G2')), vf('u3', 'Spannung der Batterie G3', 'G3.a', 'G3.b', (a) => a.dv('G3')),
+      vf('ug', 'Gesamtspannung Uges (gemessen)', 'G1.a', 'G3.b', (a) => a.V('G1.a') - a.V('G3.b')),
+      cf('sum', 'Summe U1 + U2 + U3', (a) => a.V('G1.a') - a.V('G3.b')),
+      vf('ul', 'Spannung am Widerstand R1', 'R1.a', 'R1.b', (a) => a.dv('R1')),
+    ],
+    quiz: [{ q: 'Wie berechnet sich die Gesamtspannung bei Reihenschaltung von Spannungsquellen (gleiche Polung)?', opts: ['Uges = U1 + U2 + U3', 'Uges = größte Einzelspannung', 'Uges = Mittelwert der Einzelspannungen'], ans: 0, why: 'Die Spannungen addieren sich. Man schaltet Batterien in Reihe, wenn eine höhere Spannung benötigt wird.' }] },
+  { id: 'q2', aufbau: 'Verdrahte wie im Bild (G2 ist umgepolt)', grp: 'Spannungsquellen', title: 'Reihenschaltung mit umgepolter Quelle', kurz: 'Eine Batterie ist verkehrt herum eingesetzt.',
+    cir: () => cellSeries([cell('G1', 4.5), cell('G2', 3, { flip: true }), cell('G3', 1.5)], 100), U0: 0, out0: false,
+    text: ['Batterie G2 ist verkehrt herum eingesetzt. Was ändert sich?'],
+    steps: ['Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss die drei Batterien einzeln.', 'Miss die Gesamtspannung: Plus von G1 bis Minus von G3.', 'Rechne Uges = U1 − U2 + U3.'],
+    tips: ['Eine umgepolte Quelle zieht ihre Spannung von der Summe ab.'],
+    fields: [
+      vf('u1', 'Spannung der Batterie G1', 'G1.a', 'G1.b', (a) => a.dv('G1')), vf('u2', 'Spannung der Batterie G2', 'G2.a', 'G2.b', (a) => a.dv('G2')), vf('u3', 'Spannung der Batterie G3', 'G3.a', 'G3.b', (a) => a.dv('G3')),
+      vf('ug', 'Gesamtspannung Uges (gemessen)', 'G1.a', 'G3.b', (a) => a.V('G1.a') - a.V('G3.b')),
+      cf('rech', 'Berechnet: U1 − U2 + U3', (a) => a.V('G1.a') - a.V('G3.b')),
+    ],
+    quiz: [{ q: 'Was passiert mit der Gesamtspannung, wenn eine Quelle in der Reihenschaltung umgepolt ist?', opts: ['Ihre Spannung wird von der Summe der übrigen abgezogen', 'Die Gesamtspannung wird null', 'Es ändert sich nichts'], ans: 0, why: 'Die umgepolte Quelle wirkt gegen die anderen, ihre Spannung wird subtrahiert.' }] },
+  { id: 'q3', aufbau: 'Verdrahte die Batterien parallel (Plus an Plus, Minus an Minus) mit dem Widerstand', grp: 'Spannungsquellen', title: 'Spannungsquellen parallel', kurz: 'Drei gleiche Batterien parallel: Gesamtspannung bestimmen.',
+    cir: () => cellsParallel([cell('G1', 4.5), cell('G2', 4.5), cell('G3', 4.5)], 150), U0: 0, out0: false,
+    text: ['Drei gleiche Batterien parallel, dazu ein Widerstand.'],
+    steps: ['Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss jede Batterie.', 'Miss die Spannung am Widerstand R1.', 'Vergleiche: Ist sie größer als bei einer Batterie?'],
+    tips: ['Parallel geschaltete Quellen müssen gleiche Spannung haben, sonst fließen Ausgleichsströme zwischen ihnen.'],
+    fields: [
+      vf('u1', 'Spannung der Batterie G1', 'G1.a', 'G1.b', (a) => a.dv('G1')), vf('u2', 'Spannung der Batterie G2', 'G2.a', 'G2.b', (a) => a.dv('G2')), vf('u3', 'Spannung der Batterie G3', 'G3.a', 'G3.b', (a) => a.dv('G3')),
+      vf('ug', 'Gesamtspannung am Widerstand R1', 'R1.a', 'R1.b', (a) => a.dv('R1')),
+    ],
+    quiz: [{ q: 'Wie groß ist die Gesamtspannung bei Parallelschaltung gleicher Spannungsquellen?', opts: ['So groß wie die Spannung einer Quelle', 'Die Summe der Einzelspannungen', 'Ein Drittel der Einzelspannung'], ans: 0, why: 'Die Spannung bleibt gleich.' },
+      { q: 'Wozu schaltet man Batterien parallel?', opts: ['Für mehr Strom bzw. längere Betriebsdauer bei gleicher Spannung', 'Für eine höhere Spannung', 'Für einen höheren Widerstand'], ans: 0, why: 'Parallelschaltung vergrößert Strombelastbarkeit und Kapazität, nicht die Spannung.' }] },
+  { id: 'q4', aufbau: 'Verdrahte zwei Zweierreihen parallel mit dem Widerstand', grp: 'Spannungsquellen', title: 'Reihen- und Parallelschaltung kombiniert', kurz: 'Zwei Reihen aus je zwei Batterien parallel.',
+    cir: () => cellsMixed(100), U0: 0, out0: false,
+    text: ['Zwei Reihen mit je zwei Batterien (1,5 V), parallel. Bestimme die Gesamtspannung.'],
+    steps: ['Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss G1 und G3.', 'Miss Reihe 1 (Plus G1 bis Minus G2) und Reihe 2 (Plus G3 bis Minus G4).', 'Miss die Spannung am Widerstand R1.'],
+    tips: ['Erst die Reihen: Spannungen addieren. Dann die Parallelschaltung der beiden gleichen Reihen: Die Spannung bleibt.'],
+    fields: [
+      vf('u1', 'Spannung der Batterie G1', 'G1.a', 'G1.b', (a) => a.dv('G1')), vf('u3', 'Spannung der Batterie G3', 'G3.a', 'G3.b', (a) => a.dv('G3')),
+      vf('r1', 'Spannung der Reihe G1 + G2', 'G1.a', 'G2.b', (a) => a.V('G1.a') - a.V('G2.b')), vf('r2', 'Spannung der Reihe G3 + G4', 'G3.a', 'G4.b', (a) => a.V('G3.a') - a.V('G4.b')),
+      vf('ug', 'Gesamtspannung am Widerstand R1', 'R1.a', 'R1.b', (a) => a.dv('R1')),
+    ],
+    quiz: [{ q: 'Wie groß ist die Gesamtspannung der Schaltung?', opts: ['3 V (Spannung einer Reihe)', '6 V (Summe aller vier Batterien)', '1,5 V'], ans: 0, why: 'Zwei Batterien in Reihe ergeben 3 V. Die zweite, gleiche Reihe liegt parallel dazu, die Spannung bleibt 3 V.' }] },
+];
+TASKS.push(...QT);
+TASKS.forEach((t, i) => { t.nr = i + 1; });
+const GROUPS = ['Einfacher Stromkreis', 'Reihenschaltung', 'Parallelschaltung', 'Spannungsquellen'];
+
+/* ------------------------------------------------------------------ Zustand */
+const S = {
+  taskId: 'e1', C: null, U: 12, out: true, sw: {}, br: {}, dial: 0, fuse: { ma: false, a: false }, sound: true,
+  build: true, wdrag: null, buildMsg: null, built: true, wireStore: {}, lockU: false,
+  leads: null, sol: null, meter: null, ans: {}, done: {}, drag: null, tripMsg: '', transferMsg: null,
+};
+const task = () => TASKS.find((t) => t.id === S.taskId);
+
+function resetLeads() {
+  S.leads = {};
+  for (const c of ['red', 'black']) S.leads[c] = { plug: { jack: null, x: PARK[c].plug.x, y: PARK[c].plug.y }, tip: { term: null, x: PARK[c].tip.x, y: PARK[c].tip.y } };
+}
+function nodesOf(C, wires) {
+  const parent = {}, find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  Object.keys(C.term).forEach((k) => { parent[k] = k; });
+  wires.forEach((w) => { parent[find(w.a)] = find(w.b); });
+  const idx = {}, node = {}; let n = 0;
+  Object.keys(C.term).forEach((k) => { const r = find(k); if (idx[r] === undefined) idx[r] = n++; node[k] = idx[r]; });
+  return { node, nn: n };
+}
+function refreshNodes() { const r = nodesOf(S.C, S.C.wires); S.C.node = r.node; S.C.nn = r.nn; }
+function sameWiring() {
+  const C = S.C, A = {}, B = {};
+  Object.keys(C.term).forEach((k) => { (A[C.tnode[k]] = A[C.tnode[k]] || []).push(k); (B[C.node[k]] = B[C.node[k]] || []).push(k); });
+  const key = (m) => Object.values(m).map((g) => g.slice().sort().join(',')).sort().join('|');
+  return key(A) === key(B);
+}
+function wiringHints() {
+  const C = S.C, msgs = [], tl = (k) => termLabel(k), tgroups = {}, sgroups = {};
+  Object.keys(C.term).forEach((k) => { (tgroups[C.tnode[k]] = tgroups[C.tnode[k]] || []).push(k); (sgroups[C.node[k]] = sgroups[C.node[k]] || []).push(k); });
+  Object.values(tgroups).forEach((g) => { const miss = g.filter((k) => C.node[k] !== C.node[g[0]]); if (miss.length) msgs.push('Es fehlt eine Verbindung zwischen ' + tl(g[0]) + ' und ' + tl(miss[0]) + '.'); });
+  Object.values(sgroups).forEach((g) => { const wrong = g.filter((k) => C.tnode[k] !== C.tnode[g[0]]); if (wrong.length) msgs.push('Falsche Verbindung: ' + tl(g[0]) + ' und ' + tl(wrong[0]) + ' dürfen nicht verbunden sein.'); });
+  return msgs;
+}
+const BUILD_TXT = { 'Einfacher Stromkreis': 'Verdrahte: Quelle, Schalter, Messstelle, Lampe in einer Reihe', 'Reihenschaltung': 'Verdrahte alle Bauteile hintereinander', 'Parallelschaltung': 'Verdrahte die Widerstände nebeneinander', 'Spannungsquellen': 'Verdrahte die Batterien wie im Bild' };
+function setupCircuit(C, U0, out0, key) {
+  S.C = C;
+  const t = { U0, out0 };
+  const tw = C.wires.slice(), tn = nodesOf(C, tw);
+  C.tnode = tn.node; C.tnn = tn.nn; C.target = tw;
+  if (S.build && key) { S.wireStore = S.wireStore || {}; C.wires = S.wireStore[key] || (S.wireStore[key] = []); }
+  refreshNodes();
+  S.U = t.U0; S.out = t.out0; S.sw = {}; S.br = {};
+  S.C.parts.forEach((p) => { if (p.type === 'sw') S.sw[p.id] = true; if (p.type === 'br') S.br[p.id] = false; });
+  S.dial = 0; S.fuse = { ma: false, a: false }; S.tripMsg = ''; S.transferMsg = null;
+  resetLeads();
+  syncPsu(); update();
+}
+function loadTask(id) {
+  S.taskId = id; S.lockU = false;
+  const t = task();
+  setupCircuit(t.cir(), t.U0, t.out0, 'task-' + id);
+  if (!S.ans[id]) S.ans[id] = { f: {}, q: {}, checked: false, show: false, res: null };
+  renderSide();
+}
+
+/* ------------------------------------------------------------------ Netzwerklösung (Knotenanalyse) */
+function solve(o) {
+  const C = S.C, n = o.target ? C.tnn : C.nn, NODE = o.target ? C.tnode : C.node, gnd = NODE[C.gndKey || 'S.n'];
+  const G = Array.from({ length: n }, () => new Float64Array(n)), I = new Float64Array(n);
+  const st = (a, b, g) => { G[a][a] += g; G[b][b] += g; G[a][b] -= g; G[b][a] -= g; };
+  C.parts.forEach((p) => {
+    const a = NODE[p.id + '.a'], b = NODE[p.id + '.b'];
+    if (a === b) return;
+    if (p.type === 'res' || p.type === 'lamp') st(a, b, 1 / p.R);
+    else if (p.type === 'cell') { st(a, b, 1 / p.Ri); I[a] += p.V / p.Ri; I[b] -= p.V / p.Ri; }
+    else if (p.type === 'sw') { if (o.ideal || S.sw[p.id]) st(a, b, GC); }
+    else if (p.type === 'br') { if (o.ideal || !S.br[p.id]) st(a, b, GC); }
+  });
+  const U = o.U === undefined ? S.U : o.U, out = o.out === undefined ? S.out : o.out;
+  if (out && !C.noPsu) { const p = NODE['S.p'], q = gnd; st(p, q, 1 / RI); I[p] += U / RI; I[q] -= U / RI; }
+  for (let i = 0; i < n; i++) G[i][i] += GMIN;
+  if (o.shunt) st(o.shunt.a, o.shunt.b, o.shunt.g);
+  if (o.vm) st(o.vm.a, o.vm.b, o.vm.g);
+  if (o.inj) { I[o.inj.a] += o.inj.i; I[o.inj.b] -= o.inj.i; }
+  for (let j = 0; j < n; j++) G[gnd][j] = 0; G[gnd][gnd] = 1; I[gnd] = 0;
+  /* Gauß mit Spaltenpivot */
+  for (let c = 0; c < n; c++) {
+    let m = c; for (let r = c + 1; r < n; r++) if (Math.abs(G[r][c]) > Math.abs(G[m][c])) m = r;
+    if (m !== c) { const t = G[c]; G[c] = G[m]; G[m] = t; const ti = I[c]; I[c] = I[m]; I[m] = ti; }
+    const d = G[c][c] || 1e-30;
+    for (let r = c + 1; r < n; r++) { const f = G[r][c] / d; if (f) { for (let k = c; k < n; k++) G[r][k] -= f * G[c][k]; I[r] -= f * I[c]; } }
+  }
+  const v = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) { let s = I[r]; for (let k = r + 1; k < n; k++) s -= G[r][k] * v[k]; v[r] = s / (G[r][r] || 1e-30); }
+  return { v, node: NODE };
+}
+function access(sol) {
+  const C = S.C, V = (t) => sol.v[sol.node[t]];
+  const dv = (id) => (id === 'S' ? V('S.p') - V('S.n') : V(id + '.a') - V(id + '.b'));
+  const part = (id) => C.parts.find((p) => p.id === id);
+  return { V, dv, R: (id) => part(id).R, I: (id) => { const p = part(id), d = dv(id); return p.type === 'res' || p.type === 'lamp' ? d / p.R : d * GC; } };
+}
+const ideal = (U) => access(solve({ ideal: true, out: true, U, target: true }));
+
+/* ------------------------------------------------------------------ Multimeter */
+const tipNode = (c) => (S.leads[c].tip.term ? S.C.node[S.leads[c].tip.term] : null);
+function fmtV(v) {
+  const a = Math.abs(v);
+  if (a < 0.2) return { t: (a * 1000).toFixed(1), u: 'mV', f: 1e-3, neg: v < 0 };
+  if (a < 2) return { t: a.toFixed(3), u: 'V', f: 1, neg: v < 0 };
+  if (a < 20) return { t: a.toFixed(2), u: 'V', f: 1, neg: v < 0 };
+  if (a < 200) return { t: a.toFixed(1), u: 'V', f: 1, neg: v < 0 };
+  return { t: 'OL', u: 'V', f: 1, ol: true };
+}
+function fmtA(i, jack) {
+  const a = Math.abs(i);
+  if (jack === 'A') return { t: a.toFixed(2), u: 'A', f: 1, neg: i < 0 };
+  const m = a * 1000;
+  return { t: m < 40 ? m.toFixed(2) : m.toFixed(1), u: 'mA', f: 1e-3, neg: i < 0 };
+}
+function fmtR(r) {
+  if (!isFinite(r) || r > 4e7) return { t: 'OL', u: 'Ω', f: 1, ol: true };
+  if (r < 200) return { t: r.toFixed(1), u: 'Ω', f: 1 };
+  if (r < 2000) return { t: (r / 1000).toFixed(3), u: 'kΩ', f: 1e3 };
+  if (r < 20000) return { t: (r / 1000).toFixed(2), u: 'kΩ', f: 1e3 };
+  if (r < 200000) return { t: (r / 1000).toFixed(1), u: 'kΩ', f: 1e3 };
+  if (r < 2e6) return { t: (r / 1e6).toFixed(3), u: 'MΩ', f: 1e6 };
+  return { t: (r / 1e6).toFixed(2), u: 'MΩ', f: 1e6 };
+}
+function readMeter() {
+  const d = DIAL[S.dial].id, L = S.leads, jr = L.red.plug.jack, jb = L.black.plug.jack, ra = tipNode('red'), rb = tipNode('black');
+  const M = { d, off: d === 'off', wired: false, kind: null, shown: 0, f: null, msg: '', err: false, tripped: false, beep: false, jr, jb };
+  S.sol = solve({});
+  if (M.off) return M;
+  M.wired = !!(jr && jr !== 'COM' && jb === 'COM' && ra !== null && rb !== null);
+  const jackA = jr === 'A', jackM = jr === 'mA', jackV = jr === 'V';
+  const energized = S.C.noPsu ? true : (S.out && S.U > 0.05);
+  /* Anzeige im Leerlauf */
+  const openF = () => { if (d === 'V' || d === 'Vac') return fmtV(0); if (d === 'A') return fmtA(0, jackA ? 'A' : 'mA'); return fmtR(Infinity); };
+  let f = null, base = 0, kind = d === 'V' ? 'V' : d === 'A' ? 'A' : d === 'Vac' ? 'Vac' : 'R';
+  if (!M.wired) { f = openF(); M.open = true; }
+  else if (jackA || jackM) {
+    const key = jackA ? 'a' : 'ma', Rs = jackA ? 0.01 : 0.1, rating = jackA ? 10 : 0.4;
+    if (S.fuse[key]) { f = openF(); M.fuse = true; }
+    else {
+      const s = solve({ shunt: { a: ra, b: rb, g: 1 / Rs } }), i = (s.v[ra] - s.v[rb]) / Rs;
+      if (Math.abs(i) > rating) { S.fuse[key] = true; M.tripped = true; M.fuse = true; S.tripMsg = 'Die Sicherung der Buchse ' + (jackA ? '10 A' : 'mA (400 mA)') + ' hat ausgelöst: Der Strommesser lag parallel zu einer Quelle oder zu einem Verbraucher. Ein Strommesser gehört in Reihe. Klicke auf „Sicherung wechseln“.'; f = openF(); }
+      else {
+        S.sol = s; base = i;
+        if (d === 'A') f = fmtA(i, jackA ? 'A' : 'mA');
+        else if (d === 'V' || d === 'Vac') { f = fmtV(d === 'V' ? i * Rs : 0); M.msg = 'Die rote Leitung steckt in einer Strombuchse: Das Multimeter liegt als Strommesser im Stromkreis.'; }
+        else f = fmtR(Infinity);
+      }
+    }
+    if (d === 'A') kind = 'A';
+  } else if (jackV) {
+    if (d === 'V') { const s = solve({ vm: { a: ra, b: rb, g: 1e-7 } }); S.sol = s; base = s.v[ra] - s.v[rb]; f = fmtV(base); }
+    else if (d === 'Vac') { f = fmtV(0); base = 0; }
+    else if (d === 'A') { f = openF(); M.msg = 'Für die Strommessung gehört die rote Leitung in die Buchse mA oder 10 A.'; }
+    else if (energized) { M.err = true; f = { t: 'Err', u: '', f: 1 }; M.msg = 'Am Messobjekt liegt Spannung an. Widerstände nur spannungsfrei messen: Ausgang des Netzgeräts ausschalten.'; }
+    else {
+      const s = solve({ out: S.out, inj: { a: ra, b: rb, i: 1e-3 } }), r = (s.v[ra] - s.v[rb]) / 1e-3;
+      base = r; f = fmtR(r); if (d === 'C' && r < 50) M.beep = true;
+    }
+  }
+  M.kind = kind; M.f = f; M.base = base;
+  if (f && !f.ol && f.t !== 'Err') M.shown = Number(f.t) * f.f; else M.shown = null;
+  return M;
+}
+
+/* ------------------------------------------------------------------ Darstellung */
+const REDC = '#c92a2a', BLKC = '#1b2430';
+function partSVG(p, sol) {
+  const C = S.C, d = access(sol), t = `translate(${p.x} ${p.y})${p.o === 'v' ? ' rotate(90)' : ''}`;
+  let g = '';
+  if (p.type === 'cell') {
+    const tf = `translate(${p.x} ${p.y})${p.o === 'v' ? ' rotate(90)' : ''}${p.flip ? ' scale(-1 1)' : ''}`;
+    const nm = esc(p.id) + (p.showV ? ' · ' + de(p.V, 1) + ' V' : '');
+    return `<g transform="${tf}"><line x1="-40" x2="-6" y1="0" y2="0" class="lead"/><line x1="6" x2="40" y1="0" y2="0" class="lead"/><line x1="-6" x2="-6" y1="-20" y2="20" stroke="#1b2430" stroke-width="3.5"/><line x1="6" x2="6" y1="-11" y2="11" stroke="#1b2430" stroke-width="8"/><path d="M-26 -13 h8 M-22 -17 v8" stroke="#c92a2a" stroke-width="2.2" fill="none"/></g>`
+      + (p.o === 'v' ? `<text x="${p.x + 26}" y="${p.y + 5}" class="lab">${nm}</text>` : `<text x="${p.x}" y="${p.y - 28}" text-anchor="middle" class="lab">${nm}</text>${p.flip ? `<text x="${p.x}" y="${p.y + 36}" text-anchor="middle" class="lab2">umgepolt</text>` : ''}`);
+  }
+  if (p.type === 'res') g = '<line x1="-40" x2="-26" y1="0" y2="0" class="lead"/><line x1="26" x2="40" y1="0" y2="0" class="lead"/><rect x="-26" y="-10" width="52" height="20" rx="2" fill="#f4e7d0" stroke="#3b4757" stroke-width="2.5"/>';
+  else if (p.type === 'lamp') {
+    const P = Math.pow(d.I(p.id), 2) * p.R, fr = clamp(P / 3, 0, 1.3);
+    g = '<line x1="-40" x2="-20" y1="0" y2="0" class="lead"/><line x1="20" x2="40" y1="0" y2="0" class="lead"/>'
+      + `<circle r="${(34 + fr * 10).toFixed(1)}" fill="#ffd54a" opacity="${(fr * 0.55).toFixed(2)}"/><circle r="20" fill="${fr > 0.03 ? '#fff3b0' : '#f4f6f8'}" stroke="#3b4757" stroke-width="2.5"/><path d="M-14 -14 L14 14 M14 -14 L-14 14" stroke="${fr > 0.03 ? '#e08a00' : '#3b4757'}" stroke-width="2.5"/>`;
+  } else if (p.type === 'sw') {
+    const closed = S.sw[p.id];
+    g = '<line x1="-40" x2="-20" y1="0" y2="0" class="lead"/><line x1="20" x2="40" y1="0" y2="0" class="lead"/><circle cx="-20" r="5" fill="#3b4757"/><circle cx="20" r="5" fill="#3b4757"/>'
+      + (closed ? '<line x1="-20" y1="0" x2="20" y2="0" stroke="#d9480f" stroke-width="6" stroke-linecap="round"/>' : '<line x1="-20" y1="0" x2="14" y2="-26" stroke="#d9480f" stroke-width="6" stroke-linecap="round"/>')
+      + `<rect class="act" data-act="sw" data-id="${p.id}" x="-46" y="-36" width="92" height="50" fill="transparent"/>`;
+  } else if (p.type === 'br') {
+    const off = S.br[p.id];
+    g = off
+      ? `<path d="M-40 -34 V-52 H40 V-34" fill="none" stroke="#b9a35a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 9" opacity=".8"/><rect class="act" data-act="br" data-id="${p.id}" x="-48" y="-62" width="96" height="30" fill="transparent"/>`
+      : `<path d="M-40 -4 V-18 H40 V-4" fill="none" stroke="#e0a800" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><rect class="act" data-act="br" data-id="${p.id}" x="-48" y="-28" width="96" height="22" fill="transparent"/>`;
+  }
+  let lab = '';
+  const nm = p.type === 'br' ? (p.label || 'Messstelle') : null;
+  if (p.type === 'res') {
+    const l1 = p.label || p.id, l2 = p.showR ? p.id + ' = ' + (p.R >= 1000 ? de(p.R / 1000, 1) + ' kΩ' : de(p.R, 0) + ' Ω') : p.id;
+    lab = p.o === 'v' ? `<text x="${p.x + 22}" y="${p.y + 5}" class="lab">${esc(p.showR ? l2 : l1)}</text>` : `<text x="${p.x}" y="${p.y - 24}" text-anchor="middle" class="lab">${esc(p.showR ? l2 : l1)}</text>`;
+  } else if (p.type === 'lamp') lab = `<text x="${p.x}" y="${p.y - 44}" text-anchor="middle" class="lab">${esc(p.label)}</text>`;
+  else if (p.type === 'sw') lab = `<text x="${p.x}" y="${p.y + 34}" text-anchor="middle" class="lab">${esc(p.id)} · ${S.sw[p.id] ? 'zu' : 'offen'}</text>`;
+  else if (p.type === 'br') {
+    const id = p.id;
+    lab = p.o === 'v' ? `<text x="${p.x - 22}" y="${p.y + 5}" text-anchor="end" class="lab">${esc(nm.indexOf(id) === 0 ? nm : id + ' · ' + nm)}</text><text x="${p.x - 22}" y="${p.y + 21}" text-anchor="end" class="lab2">${S.br[id] ? 'Brücke entfernt' : 'Brücke steckt'}</text>`
+      : `<text x="${p.x}" y="${p.y + 34}" text-anchor="middle" class="lab">${id} · ${S.br[id] ? 'offen' : 'zu'}</text>`;
+  }
+  return `<g transform="${t}">${g}</g>${lab}`;
+}
+function sourceSVG() {
+  if (S.C.noPsu) return '';
+  const on = S.out;
+  return `<g><rect x="30" y="290" width="120" height="160" rx="10" fill="#3a4654" stroke="#1b2430" stroke-width="3"/>
+  <text x="90" y="311" text-anchor="middle" class="srcT">NETZGERÄT</text>
+  <rect x="44" y="320" width="92" height="40" rx="5" fill="#0e1a22" stroke="#555"/>
+  <text x="130" y="349" text-anchor="end" class="srcD" fill="${on ? '#7CFC9A' : '#3c5a48'}">${de(S.U, 1)} V</text>
+  <rect class="act" data-act="out" x="44" y="378" width="92" height="30" rx="6" fill="${on ? '#17803d' : '#59636f'}" stroke="#111"/>
+  <circle cx="58" cy="393" r="5" fill="${on ? '#b8ffcb' : '#2b323a'}" pointer-events="none"/>
+  <text x="70" y="398" class="srcB" pointer-events="none">Ausgang ${on ? 'EIN' : 'AUS'}</text>
+  <text x="62" y="428" class="srcT" fill="#ffb3b3">+ rot</text><text x="62" y="443" class="srcT">− schwarz</text></g>`;
+}
+function meterSVG(M) {
+  let g = `<rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" rx="28" fill="#e2ad0c" stroke="#7a5b00" stroke-width="4"/>
+  <rect x="${MX + 14}" y="${MY + 14}" width="${MW - 28}" height="${MH - 28}" rx="20" fill="none" stroke="#b78900" stroke-width="2"/>
+  <rect x="${MX + 28}" y="${MY + 26}" width="${MW - 56}" height="150" rx="12" fill="#1f242b"/>
+  <rect x="${MX + 40}" y="${MY + 38}" width="${MW - 80}" height="126" rx="8" fill="${M.off ? '#aebb9c' : '#c9d6b2'}" stroke="#3a4a30" stroke-width="2"/>`;
+  if (!M.off && M.f) {
+    const f = M.f, neg = f.neg && Number(f.t) !== 0;
+    g += `<text x="${MX + 52}" y="${MY + 64}" class="lcdS">${M.d === 'V' ? 'DC' : M.d === 'Vac' ? 'AC' : M.d === 'A' ? 'DC' : ''}${M.d === 'C' ? ')))' : ''}</text><text x="${MX + 52}" y="${MY + 150}" class="lcdS">AUTO${M.fuse ? ' · SICHERUNG' : ''}</text>`
+      + `<text x="${MX + MW - 110}" y="${MY + 126}" text-anchor="end" class="lcdD">${neg ? '−' : ''}${f.t}</text><text x="${MX + MW - 100}" y="${MY + 126}" class="lcdU">${f.u}</text>`;
+  }
+  g += `<text x="${MX + MW / 2}" y="${MY + 198}" text-anchor="middle" class="mT">DIGITAL-MULTIMETER</text>`;
+  /* Drehschalter */
+  const c = DIAL_C;
+  g += `<circle cx="${c.x}" cy="${c.y}" r="118" fill="#f0c43c" stroke="#a37c00" stroke-width="2"/>`;
+  DIAL.forEach((p, i) => {
+    const a = DIAL_ANG[i] * Math.PI / 180, lx = c.x + Math.sin(a) * 96, ly = c.y - Math.cos(a) * 96;
+    g += `<g class="act" data-act="dial" data-i="${i}"><circle cx="${lx.toFixed(1)}" cy="${(ly).toFixed(1)}" r="${i === 5 ? 33 : 26}" fill="${S.dial === i ? '#1b2430' : 'transparent'}" opacity="${S.dial === i ? '.12' : '1'}"/><text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" class="dialL${S.dial === i ? ' sel' : ''}">${p.label}</text></g>`;
+  });
+  const ar = DIAL_ANG[S.dial];
+  g += `<g class="act" data-act="dialstep"><circle cx="${c.x}" cy="${c.y}" r="52" fill="#2b323b" stroke="#111" stroke-width="3"/><circle cx="${c.x}" cy="${c.y}" r="40" fill="#3a434e"/><g transform="rotate(${ar} ${c.x} ${c.y})"><rect x="${c.x - 5}" y="${c.y - 54}" width="10" height="38" rx="3" fill="#ffffff"/></g></g>`;
+  /* Buchsen */
+  JACKS.forEach((j) => {
+    g += `<text x="${j.x}" y="${j.y - 30}" text-anchor="middle" class="jT">${j.top}</text><circle cx="${j.x}" cy="${j.y}" r="18" fill="#12161b" stroke="${j.ring}" stroke-width="5"/><circle cx="${j.x}" cy="${j.y}" r="8" fill="#000"/>`
+      + (j.bot ? `<text x="${j.x}" y="${j.y + 36}" text-anchor="middle" class="jB">${j.bot}</text>` : '');
+  });
+  /* Tasten */
+  g += `<g class="act" data-act="sound"><rect x="${MX + 40}" y="${MY + 212}" width="96" height="28" rx="6" fill="#f5d36b" stroke="#7a5b00"/><text x="${MX + 88}" y="${MY + 231}" text-anchor="middle" class="btnT">Ton ${S.sound ? 'an' : 'aus'}</text></g>`;
+  if (S.fuse.ma || S.fuse.a) g += `<g class="act" data-act="fuse"><rect x="${MX + 190}" y="${MY + 212}" width="150" height="28" rx="6" fill="#ffd0d0" stroke="#a11"/><text x="${MX + 265}" y="${MY + 231}" text-anchor="middle" class="btnT" fill="#800">Sicherung wechseln</text></g>`;
+  return g;
+}
+function cablePath(c) {
+  const L = S.leads[c], s = { x: L.plug.x, y: L.plug.y + 46 }, e = { x: L.tip.x, y: L.tip.y + 58 };
+  const dist = Math.hypot(s.x - e.x, s.y - e.y), dy = 50 + Math.min(110, dist * 0.2);
+  return `M${s.x} ${s.y} C${s.x} ${s.y + dy} ${e.x} ${e.y + dy} ${e.x} ${e.y}`;
+}
+function plugSVG(c) {
+  const L = S.leads[c], col = c === 'red' ? REDC : BLKC;
+  return `<g class="drag" data-drag="plug-${c}" transform="translate(${L.plug.x} ${L.plug.y})"><rect x="-4" y="-10" width="8" height="12" fill="#c8cfd7" stroke="#7b8590"/><rect x="-11" y="0" width="22" height="36" rx="5" fill="${col}" stroke="#000" stroke-width="1.5"/><rect x="-7" y="36" width="14" height="12" fill="#222"/><rect x="-26" y="-14" width="52" height="66" fill="transparent"/></g>`;
+}
+function tipSVG(c) {
+  const L = S.leads[c], col = c === 'red' ? REDC : BLKC;
+  return `<g class="drag" data-drag="tip-${c}" transform="translate(${L.tip.x} ${L.tip.y})"><path d="M0 0 L3 16 H9 V58 H-9 V16 H-3 Z" fill="${col}" stroke="#000" stroke-width="1.5"/><rect x="-2" y="0" width="4" height="18" fill="#cfd5dc" stroke="#7b8590" stroke-width=".8"/><rect x="-24" y="-8" width="48" height="70" fill="transparent"/></g>`;
+}
+function termLabel(id) {
+  if (id === 'S.p') return '+ Netzgerät'; if (id === 'S.n') return '− Netzgerät';
+  const [pid, e] = id.split('.'), p = S.C.parts.find((x) => x.id === pid);
+  if (p && p.type === 'cell') return pid + (e === 'a' ? ' Pluspol' : ' Minuspol');
+  return pid + (p && p.o === 'v' ? (e === 'a' ? ' oben' : ' unten') : (e === 'a' ? ' links' : ' rechts'));
+}
+function sceneSVG() {
+  const C = S.C, M = S.meter, sol = S.sol;
+  let s = `<defs><style>
+    .lead{stroke:#3b4757;stroke-width:4;stroke-linecap:round}.lab{font:600 14px 'IBM Plex Sans',sans-serif;fill:#1b2430}.lab2{font:12px 'IBM Plex Sans',sans-serif;fill:#5b6978}
+    .srcT{font:600 11px 'IBM Plex Sans',sans-serif;fill:#e8edf3}.srcD{font:600 24px 'IBM Plex Mono',monospace}.srcB{font:600 12px 'IBM Plex Sans',sans-serif;fill:#fff}
+    .mT{font:600 14px 'Barlow Semi Condensed',sans-serif;letter-spacing:.14em;fill:#5b4300}.lcdD{font:600 62px 'IBM Plex Mono',monospace;fill:#1b2616}.lcdU{font:600 28px 'IBM Plex Mono',monospace;fill:#1b2616}.lcdS{font:600 15px 'IBM Plex Mono',monospace;fill:#2b3a22}
+    .dialL{font:600 15px 'IBM Plex Sans',sans-serif;fill:#1b2430}.dialL.sel{font-weight:700;fill:#a12f00}.jT{font:700 16px 'Barlow Semi Condensed',sans-serif;fill:#1b2430}.jB{font:600 10px 'IBM Plex Sans',sans-serif;fill:#4d3a00}.btnT{font:600 13px 'IBM Plex Sans',sans-serif;fill:#1b2430}
+  </style></defs>`;
+  C.wires.forEach((w, wi) => {
+    const col = S.build ? ((w.a === 'S.p' || w.b === 'S.p') ? '#c92a2a' : (w.a === 'S.n' || w.b === 'S.n') ? '#1b2430' : '#3b4757') : '#3b4757';
+    const pts = S.build ? [C.term[w.a], C.term[w.b]] : w.pts;
+    s += `<polyline points="${pts.map((q) => q.x + ',' + q.y).join(' ')}" fill="none" stroke="${col}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (S.build) s += `<polyline class="act" data-wire="${wi}" points="${pts.map((q) => q.x + ',' + q.y).join(' ')}" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round"/>`;
+  });
+  C.parts.forEach((p) => { s += partSVG(p, sol); });
+  if (!S.build) C.dots.forEach((d) => { s += `<circle cx="${d.x}" cy="${d.y}" r="6" fill="#3b4757"/>`; });
+  s += sourceSVG();
+  /* Anschlüsse */
+  const touched = {}; ['red', 'black'].forEach((c) => { const t = S.leads[c].tip.term; if (t) (touched[t] = touched[t] || []).push(c); });
+  Object.keys(C.term).forEach((k) => {
+    const q = C.term[k], isP = k === 'S.p', isN = k === 'S.n';
+    s += `<circle cx="${q.x}" cy="${q.y}" r="8" fill="${isP ? '#c92a2a' : isN ? '#1b2430' : '#9aa6b3'}" stroke="#1b2430" stroke-width="2"/><circle cx="${q.x}" cy="${q.y}" r="3" fill="#0b0f13"/>`;
+    if (S.build) s += `<circle class="drag" data-term="${k}" cx="${q.x}" cy="${q.y}" r="15" fill="${S.wdrag && S.wdrag.to === k ? 'rgba(217,72,15,.35)' : 'transparent'}"/>`;
+    if (touched[k]) touched[k].forEach((c, i) => { s += `<circle cx="${q.x}" cy="${q.y}" r="${13 + i * 4}" fill="none" stroke="${c === 'red' ? '#ff4d4d' : '#4a5a6b'}" stroke-width="3"/>`; });
+  });
+  if (S.wdrag) { const q = C.term[S.wdrag.from], t2 = S.wdrag.to ? C.term[S.wdrag.to] : S.wdrag; s += `<line x1="${q.x}" y1="${q.y}" x2="${t2.x}" y2="${t2.y}" stroke="#d9480f" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" pointer-events="none"/>`; }
+  s += meterSVG(M);
+  /* Messleitungen */
+  ['black', 'red'].forEach((c) => { const col = c === 'red' ? REDC : BLKC; s += `<path d="${cablePath(c)}" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/><path d="${cablePath(c)}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`; });
+  const order = ['plug-black', 'plug-red', 'tip-black', 'tip-red'];
+  if (S.drag) { order.splice(order.indexOf(S.drag.id), 1); order.push(S.drag.id); }
+  order.forEach((id) => { const [k, c] = id.split('-'); s += k === 'plug' ? plugSVG(c) : tipSVG(c); });
+  return s;
+}
+
+/* ------------------------------------------------------------------ Statuszeile */
+function renderStatus() {
+  const L = S.leads, M = S.meter, jn = (j) => (j ? { A: '10 A', mA: 'mA', COM: 'COM', V: 'V Ω' }[j] : 'nicht eingesteckt');
+  const tn = (c) => (L[c].tip.term ? termLabel(L[c].tip.term) : 'frei');
+  let h = '';
+  if (S.mode !== 'test') h += `<label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" id="buildchk"${S.build ? ' checked' : ''}> Schaltung selbst verdrahten</label>`;
+  if (S.build) {
+    h += `<div class="row"><span>Aufbau: <b>${S.built ? 'richtig verdrahtet' : 'noch nicht richtig'}</b></span><span>Leitungen: <b>${S.C.wires.length}</b></span></div><div class="tools"><button class="btn" id="chkwire">Aufbau prüfen</button><button class="btn" id="clrwire">Alle Leitungen entfernen</button></div>`;
+    if (S.buildMsg) h += `<div class="msg ${S.buildMsg.ok ? 'ok' : 'bad'}">${S.buildMsg.t.map(esc).join('<br>')}</div>`;
+    else if (!S.built && S.C.wires.length === 0) h += '<div class="msg">Verbinde zuerst die Anschlüsse der Bauteile mit Leitungen: Ziehe mit der Maus (oder dem Finger) von einem Anschluss zum anderen. Eine Leitung löschst du durch Anklicken.</div>';
+  }
+  h += `<div class="row"><span>Drehschalter: <b>${DIAL[S.dial].label}</b></span><span>rote Leitung: <b>${jn(L.red.plug.jack)}</b></span><span>schwarze Leitung: <b>${jn(L.black.plug.jack)}</b></span><span>rote Spitze: <b>${tn('red')}</b></span><span>schwarze Spitze: <b>${tn('black')}</b></span></div>`;
+  let msg = '', cls = '';
+  if (S.tripMsg && (S.fuse.ma || S.fuse.a)) { msg = S.tripMsg; cls = 'bad'; }
+  else if (M.off) { msg = 'Das Multimeter ist ausgeschaltet. Stelle den Drehschalter auf eine Messart.'; }
+  else if (!L.red.plug.jack || L.black.plug.jack !== 'COM') msg = 'Stecke die Messleitungen in die Buchsen: schwarz immer in COM, rot je nach Messart (Spannung und Widerstand: V Ω, Strom: mA oder 10 A).';
+  else if (L.red.plug.jack === 'COM') msg = 'Die rote Leitung steckt in COM. Stecke sie in eine andere Buchse.';
+  else if (M.msg) { msg = M.msg; cls = M.err ? 'bad' : ''; }
+  else if (!L.red.tip.term || !L.black.tip.term) msg = 'Halte beide Messspitzen an Anschlüsse der Schaltung (die Spitze rastet am Anschluss ein).';
+  if (S.transferMsg) { msg = S.transferMsg.t; cls = S.transferMsg.ok ? 'ok' : 'bad'; }
+  if (msg) h += `<div class="msg ${cls}">${esc(msg)}</div>`;
+  h += `<div class="tools"><button class="btn" id="parkbtn">Messleitungen weglegen</button></div>`;
+  $('#status').innerHTML = h;
+  $('#parkbtn').onclick = () => { resetLeads(); update(); };
+  const bc = $('#buildchk'); if (bc) bc.onchange = () => { S.build = bc.checked; S.buildMsg = null; loadTask(S.taskId); };
+  const cw = $('#chkwire'); if (cw) cw.onclick = () => { const m = wiringHints(); S.buildMsg = m.length ? { ok: false, t: m.slice(0, 3) } : { ok: true, t: ['Der Aufbau ist richtig. Du kannst jetzt messen.'] }; update(); };
+  const cl = $('#clrwire'); if (cl) cl.onclick = () => { S.C.wires.length = 0; refreshNodes(); S.buildMsg = null; update(); };
+}
+
+/* ------------------------------------------------------------------ Ton */
+let ac = null, osc = null, gainN = null;
+function beep(on) {
+  if (!S.sound) on = false;
+  try {
+    if (on && !osc) { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); osc = ac.createOscillator(); gainN = ac.createGain(); osc.frequency.value = 2000; osc.type = 'square'; gainN.gain.value = 0.04; osc.connect(gainN); gainN.connect(ac.destination); osc.start(); }
+    else if (!on && osc) { osc.stop(); osc.disconnect(); osc = null; }
+  } catch (e) { osc = null; }
+}
+
+/* ------------------------------------------------------------------ Hauptschleife */
+let pend = false;
+function update() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; paint(); }); }
+function paint() {
+  S.built = S.build ? sameWiring() : true;
+  if (S.mode === 'test' && T.phase === 'prak' && S.built) T.builtOK[T.idx] = true;
+  S.meter = readMeter();
+  $('#svg').innerHTML = sceneSVG();
+  renderStatus(); syncPsu(); $('#psu').style.display = S.C.noPsu ? 'none' : '';
+  beep(!!S.meter.beep);
+}
+function syncPsu() {
+  ['#uslider', '#uminus', '#uplus'].forEach((q) => { $(q).disabled = !!S.lockU; });
+  $('#uslider').value = S.U; $('#uval').textContent = de(S.U, 1) + ' V';
+  const b = $('#outbtn'); b.textContent = 'Ausgang ' + (S.out ? 'EIN' : 'AUS'); b.setAttribute('aria-pressed', String(S.out));
+}
+$('#uslider').addEventListener('input', (e) => { if (S.lockU) return; S.U = Number(e.target.value); S.transferMsg = null; update(); });
+$('#uminus').addEventListener('click', () => { if (S.lockU) return; S.U = clamp(Math.round((S.U - 0.5) * 10) / 10, 0, 24); S.transferMsg = null; update(); });
+$('#uplus').addEventListener('click', () => { if (S.lockU) return; S.U = clamp(Math.round((S.U + 0.5) * 10) / 10, 0, 24); S.transferMsg = null; update(); });
+$('#outbtn').addEventListener('click', () => { S.out = !S.out; S.transferMsg = null; update(); });
+
+/* ------------------------------------------------------------------ Bedienung in der Szene */
+const svg = $('#svg');
+function svgPt(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x, y: q.y }; }
+svg.addEventListener('pointerdown', (e) => {
+  try { if (ac && ac.state === 'suspended') ac.resume(); } catch (x) { /* ohne Ton */ }
+  const tm = e.target.closest('[data-term]');
+  if (tm && S.build && !e.target.closest('[data-drag]')) {
+    const p = svgPt(e); S.wdrag = { from: tm.dataset.term, x: p.x, y: p.y, to: null }; S.transferMsg = null; S.buildMsg = null;
+    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* Zeiger nicht erfassbar */ }
+    e.preventDefault(); update(); return;
+  }
+  const wr = e.target.closest('[data-wire]');
+  if (wr && S.build && !e.target.closest('[data-drag]')) { S.C.wires.splice(Number(wr.dataset.wire), 1); refreshNodes(); S.transferMsg = null; S.buildMsg = null; e.preventDefault(); update(); return; }
+  const dr = e.target.closest('[data-drag]');
+  if (dr) {
+    const id = dr.dataset.drag, [k, c] = id.split('-'), p = svgPt(e), L = S.leads[c];
+    const anchor = k === 'plug' ? L.plug : L.tip;
+    S.drag = { id, k, c, dx: p.x - anchor.x, dy: p.y - anchor.y, pid: e.pointerId };
+    if (k === 'plug') L.plug.jack = null; else L.tip.term = null;
+    S.transferMsg = null;
+    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* Zeiger nicht erfassbar */ }
+    e.preventDefault(); update(); return;
+  }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  const act = a.dataset.act; S.transferMsg = null;
+  if (act === 'sw') S.sw[a.dataset.id] = !S.sw[a.dataset.id];
+  else if (act === 'br') S.br[a.dataset.id] = !S.br[a.dataset.id];
+  else if (act === 'out') S.out = !S.out;
+  else if (act === 'dial') S.dial = Number(a.dataset.i);
+  else if (act === 'dialstep') S.dial = (S.dial + 1) % DIAL.length;
+  else if (act === 'sound') { S.sound = !S.sound; if (S.sound) { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) { /* ohne Ton */ } } }
+  else if (act === 'fuse') { S.fuse = { ma: false, a: false }; S.tripMsg = ''; }
+  e.preventDefault(); update();
+});
+svg.addEventListener('pointermove', (e) => {
+  if (S.wdrag) {
+    const p = svgPt(e); let best = null, bd = 26;
+    Object.keys(S.C.term).forEach((k) => { const q = S.C.term[k], dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd && k !== S.wdrag.from) { bd = dd; best = k; } });
+    S.wdrag.x = p.x; S.wdrag.y = p.y; S.wdrag.to = best; update(); return;
+  }
+  if (!S.drag) return;
+  const d = S.drag, L = S.leads[d.c], p = svgPt(e), x = clamp(p.x - d.dx, 14, W - 14), y = clamp(p.y - d.dy, 14, H - 70);
+  if (d.k === 'tip') {
+    let best = null, bd = 28;
+    Object.keys(S.C.term).forEach((k) => { const q = S.C.term[k], dd = Math.hypot(q.x - x, q.y - y); if (dd < bd) { bd = dd; best = k; } });
+    if (best) { L.tip.term = best; L.tip.x = S.C.term[best].x; L.tip.y = S.C.term[best].y; } else { L.tip.term = null; L.tip.x = x; L.tip.y = y; }
+  } else {
+    let best = null, bd = 36;
+    JACKS.forEach((j) => { const dd = Math.hypot(j.x - x, j.y - 6 - y); const other = S.leads[d.c === 'red' ? 'black' : 'red'].plug.jack; if (dd < bd && other !== j.id) { bd = dd; best = j; } });
+    if (best) { L.plug.jack = best.id; L.plug.x = best.x; L.plug.y = best.y - 6; } else { L.plug.jack = null; L.plug.x = x; L.plug.y = y; }
+  }
+  update();
+});
+function endDrag() {
+  if (S.wdrag) {
+    const d = S.wdrag; S.wdrag = null;
+    if (d.to && !S.C.wires.some((w) => (w.a === d.from && w.b === d.to) || (w.a === d.to && w.b === d.from))) { S.C.wires.push({ a: d.from, b: d.to, pts: [S.C.term[d.from], S.C.term[d.to]], user: true }); refreshNodes(); }
+    update(); return;
+  }
+  if (S.drag) { S.drag = null; update(); }
+}
+svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('wheel', (e) => { const r = svg.getBoundingClientRect(), p = svgPt(e); if (Math.hypot(p.x - DIAL_C.x, p.y - DIAL_C.y) < 125) { e.preventDefault(); S.dial = clamp(S.dial + (e.deltaY > 0 ? 1 : -1), 0, DIAL.length - 1); update(); } }, { passive: false });
+
+/* ------------------------------------------------------------------ Seitenleiste: Aufgaben, Messwerte, Prüfung */
+const parseNum = (s) => { const v = parseFloat(String(s).replace(',', '.').replace(/[^0-9eE+\-.]/g, '')); return isFinite(v) ? v : null; };
+function renderSide() {
+  if (S.mode === 'test') { renderTest(); return; }
+  const t = task(), A = S.ans[t.id];
+  let h = '<h2>Aufgaben</h2>';
+  GROUPS.forEach((g) => {
+    h += `<h3>${g}</h3>`;
+    TASKS.filter((x) => x.grp === g).forEach((x) => { h += `<button class="task" data-t="${x.id}" aria-current="${x.id === t.id}"><b>${S.done[x.id] ? '<span class="done">✓</span> ' : ''}${x.nr}. ${esc(x.title)}</b><span>${esc(x.kurz)}</span></button>`; });
+  });
+  h += `<div class="card"><h2>${t.nr}. ${esc(t.title)}</h2>${t.text.map((p) => `<p>${esc(p)}</p>`).join('')}${S.build ? '<p><b>Zuerst aufbauen:</b> ' + (t.aufbau || BUILD_TXT[t.grp]) + '. Dann „Aufbau prüfen“.</p>' : ''}<ol class="steps">${t.steps.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>`;
+  h += `<details><summary>Tipps</summary><ul>${t.tips.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></details>`;
+  h += '<h3>Messwerte</h3>';
+  t.fields.forEach((f) => {
+    const r = A.res && A.res.f[f.k], val = A.f[f.k] || '';
+    h += `<div class="fld${r ? (r.ok ? ' ok' : ' bad') : ''}"><label for="f_${f.k}">${esc(f.label)}${f.u ? ' · bei ' + f.u + ' V' : ''}</label><div class="in"><input type="text" inputmode="decimal" id="f_${f.k}" data-f="${f.k}" value="${esc(val)}" autocomplete="off"><span class="u">${f.unit}</span>${f.calc ? '' : `<button class="btn" data-take="${f.k}">Messwert übernehmen</button>`}</div>`;
+    if (r && !r.ok) h += `<div class="note bad">${esc(r.msg)}</div>`;
+    if (r && r.ok) h += '<div class="note">Richtig.</div>';
+    if (A.show && A.res) h += `<div class="note exp">Richtwert: ${de(r ? r.exp : 0, 3)} ${f.unit}</div>`;
+    h += '</div>';
+  });
+  t.quiz.forEach((q, i) => {
+    const r = A.res && A.res.q[i];
+    h += `<div class="quiz${r ? (r.ok ? ' ok' : ' bad') : ''}"><p>${esc(q.q)}</p>${q.opts.map((o, j) => `<label><input type="radio" name="q${i}" data-q="${i}" value="${j}"${A.q[i] === j ? ' checked' : ''}> ${esc(o)}</label>`).join('')}${r ? `<div class="why">${r.ok ? '✓ ' : ''}${esc(r.ok ? q.why : 'Noch nicht richtig. Überlege nochmal.')}</div>` : ''}</div>`;
+  });
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" id="checkbtn">Prüfen</button>' + (A.res && !A.res.pass ? '<button class="btn" id="showbtn">' + (A.show ? 'Richtwerte verbergen' : 'Richtwerte zeigen') + '</button>' : '') + '</div>';
+  if (A.res) h += A.res.pass ? '<div class="banner ok">Alles richtig. Gut gemessen!</div>' : '<div class="banner bad">Noch nicht alles richtig. Prüfe die markierten Felder.</div>';
+  h += '</div>';
+  h += `<details class="help"><summary>Hilfe: Multimeter bedienen</summary><table class="help"><tr><th>Messung</th><th>Drehschalter</th><th>rote Buchse</th><th>Anschluss</th></tr>
+    <tr><td>Spannung</td><td>V DC</td><td>V Ω</td><td>parallel zum Bauteil</td></tr><tr><td>Strom</td><td>A DC</td><td>mA (bis 400 mA) oder 10 A</td><td>in Reihe, Schaltung auftrennen (Messstelle)</td></tr>
+    <tr><td>Widerstand</td><td>Ω</td><td>V Ω</td><td>spannungsfrei, parallel zum Bauteil</td></tr><tr><td>Durchgang</td><td>Durchgang</td><td>V Ω</td><td>spannungsfrei, Signalton bei Verbindung</td></tr></table>
+    <p>Die schwarze Leitung steckt immer in COM. Die Stecker ziehst du zu den Buchsen, die Messspitzen an die Anschlüsse der Schaltung.</p></details>`;
+  const side = $('#side'), keep = side.scrollTop;
+  side.innerHTML = h; side.scrollTop = keep;
+}
+$('#side').addEventListener('click', (e) => {
+  const tk = e.target.closest('[data-t]'); if (tk) { loadTask(tk.dataset.t); return; }
+  const tr = e.target.closest('[data-take]'); if (tr) { takeValue(tr.dataset.take); return; }
+  if (e.target.id === 'checkbtn') { checkTask(); return; }
+  if (e.target.id === 'showbtn') { const A = S.ans[S.taskId]; A.show = !A.show; renderSide(); }
+});
+$('#side').addEventListener('input', (e) => { const f = e.target.dataset && e.target.dataset.f; if (f) S.ans[S.taskId].f[f] = e.target.value; });
+$('#side').addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.q !== undefined) S.ans[S.taskId].q[e.target.dataset.q] = Number(e.target.value); });
+
+/* Messwert aus dem Display übernehmen (nur, wenn der Aufbau zur Messaufgabe passt) */
+function takeValue(k) {
+  const t = task(), f = t.fields.find((x) => x.k === k), m = f.meas, M = S.meter, C = S.C;
+  const say = (ok, tx) => { S.transferMsg = { ok, t: tx }; update(); };
+  if (S.build && !S.built) return say(false, 'Baue zuerst die Schaltung richtig auf (Leitungen von Anschluss zu Anschluss ziehen) und klicke auf „Aufbau prüfen“.');
+  if (f.u !== undefined && (!S.out || Math.abs(S.U - f.u) > 0.35)) return say(false, 'Stelle am Netzgerät zuerst ' + f.u + ' V ein (Ausgang EIN). Aktuell: ' + de(S.U, 1) + ' V.');
+  if (M.off) return say(false, 'Das Multimeter ist ausgeschaltet.');
+  const want = { V: 'V', A: 'A', R: 'R' }[m.kind], dialName = { V: 'V DC', A: 'A DC', R: 'Ω' }[m.kind];
+  if (M.d !== want) return say(false, 'Für diese Messung muss der Drehschalter auf ' + dialName + ' stehen.');
+  const needJack = m.kind === 'A' ? ['mA', 'A'] : ['V'];
+  if (!M.jr || needJack.indexOf(M.jr) < 0) return say(false, m.kind === 'A' ? 'Für die Strommessung gehört die rote Leitung in die Buchse mA oder 10 A.' : 'Für diese Messung gehört die rote Leitung in die Buchse V Ω.');
+  if (M.jb !== 'COM') return say(false, 'Die schwarze Leitung gehört in die Buchse COM.');
+  const na = tipNode('red'), nb = tipNode('black');
+  if (na === null || nb === null) return say(false, 'Beide Messspitzen müssen an Anschlüssen der Schaltung anliegen.');
+  const ta = m.bridge ? m.bridge + '.a' : m.a, tb = m.bridge ? m.bridge + '.b' : m.b, ca = C.node[ta], cb = C.node[tb];
+  if (!((na === ca && nb === cb) || (na === cb && nb === ca))) return say(false, 'Das Multimeter misst gerade an einer anderen Stelle. Gesucht: ' + (m.bridge ? 'an der Messstelle ' + m.bridge : 'zwischen ' + termLabel(ta) + ' und ' + termLabel(tb)) + '.');
+  if (m.bridge && !S.br[m.bridge]) return say(false, 'Die Brücke der Messstelle ' + m.bridge + ' steckt noch. Das Multimeter wird dann überbrückt. Entferne die Brücke.');
+  if (M.err || M.fuse) return say(false, 'Das Multimeter zeigt keinen gültigen Messwert.');
+  if (m.kind === 'R' && S.out && S.U > 0.05) return say(false, 'Widerstände nur spannungsfrei messen: Schalte den Ausgang des Netzgeräts aus.');
+  if (f.needClosed && f.needClosed.some((id) => !S.sw[id])) return say(false, 'Der Schalter ' + f.needClosed.join(', ') + ' muss für diese Messung geschlossen sein.');
+  if (M.shown === null) return say(false, 'Das Display zeigt „OL“ (Überlauf): Kein gültiger Messwert.');
+  const v = Math.abs(M.shown) / UNITF[f.unit], txt = Number(v.toPrecision(4)).toString().replace('.', ',');
+  S.ans[t.id].f[k] = txt; const inp = $('#f_' + k); if (inp) inp.value = txt;
+  say(true, 'Messwert übernommen: ' + txt + ' ' + f.unit);
+}
+function checkTask() {
+  const t = task(), A = S.ans[t.id], res = { f: {}, q: {}, pass: true };
+  t.fields.forEach((f) => {
+    const typed = parseNum(A.f[f.k]), exp = access(solve({ ideal: true, out: true, target: true, U: f.u !== undefined ? f.u : S.U })), E = f.exp(exp);
+    const ex = Math.abs(E);
+    const tol = TOL[f.meas ? f.meas.kind : (f.unit === 'mA' ? 'A' : f.unit === 'V' ? 'V' : 'R')] || TOL.R;
+    const q = typed === null ? null : Math.abs(typed) * UNITF[f.unit];
+    const ok = q !== null && Math.abs(q - ex) <= Math.max(tol[0] * ex, tol[1]);
+    res.f[f.k] = { ok, exp: ex / UNITF[f.unit], msg: typed === null ? 'Noch kein Wert eingetragen.' : 'Der Wert stimmt noch nicht. Prüfe Aufbau, Einheit und Spannung am Netzgerät.' };
+    if (!ok) res.pass = false;
+  });
+  t.quiz.forEach((q, i) => { const ok = A.q[i] === q.ans; res.q[i] = { ok }; if (!ok) res.pass = false; });
+  A.res = res; if (res.pass) S.done[t.id] = true;
+  renderSide();
+}
+
+
+/* ------------------------------------------------------------------ Testmodus */
+const T = { run: 0, builtOK: {}, phase: 'intro', name: '', items: [], idx: 0, meas: {}, th: [], thAns: {}, confirm: false, res: null };
+const E12 = [100, 150, 220, 330, 470, 680, 1000];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = r[i]; r[i] = r[j]; r[j] = t; } return r; };
+const two = () => { const a = pick(E12); return [a, pick(E12.filter((x) => x !== a))]; };
+const nf = (v) => String(+Number(v).toPrecision(4)).replace('.', ',');
+function buildMeas() {
+  const it = [], v = [1.5, 3, 4.5, 9];
+  { const [a, b] = two(), U = pick([6, 9, 12, 15]);
+    it.push({ title: 'Reihenschaltung: Strom', text: `R1 = ${a} Ω, R2 = ${b} Ω in Reihe, ${U} V. Miss den Strom (Messstelle M1).`, unit: 'mA', kind: 'A', cir: () => series([br('M1'), res('R1', a, true), res('R2', b, true)]), U, out: true, lock: true, exp: (x) => x.I('R1') }); }
+  { const [a, b] = two(), c = pick(E12), U = pick([9, 12, 15, 18]);
+    it.push({ title: 'Reihenschaltung: Teilspannung', text: `R1 = ${a} Ω, R2 = ${b} Ω, R3 = ${c} Ω in Reihe, ${U} V. Miss die Spannung an R2.`, unit: 'V', kind: 'V', cir: () => series([res('R1', a, true), res('R2', b, true), res('R3', c, true)]), U, out: true, lock: true, exp: (x) => x.dv('R2') }); }
+  { const [a, b] = two(), c = pick(E12);
+    it.push({ title: 'Reihenschaltung: Gesamtwiderstand', text: 'Drei unbekannte Widerstände in Reihe. Miss Rges.', unit: 'Ω', kind: 'R', cir: () => series([res('R1', a, false), res('R2', b, false), res('R3', c, false)]), U: 12, out: true, lock: false, exp: (x) => x.R('R1') + x.R('R2') + x.R('R3') }); }
+  { const [a, b] = two(), c = pick(E12), U = pick([6, 9, 12]);
+    it.push({ title: 'Parallelschaltung: Spannung', text: `R1 = ${a} Ω, R2 = ${b} Ω, R3 = ${c} Ω parallel, ${U} V. Miss die Spannung an R2.`, unit: 'V', kind: 'V', cir: () => parallel([{ id: 'R1', res: res('R1', a, true) }, { id: 'R2', res: res('R2', b, true) }, { id: 'R3', res: res('R3', c, true) }], sw('SW'), false), U, out: true, lock: true, exp: (x) => x.dv('R2') }); }
+  const pc = (a, b) => () => parallel([{ id: 'R1', res: res('R1', a, true), br: 'M1', brLabel: 'M1 · Zweig R1' }, { id: 'R2', res: res('R2', b, true), br: 'M2', brLabel: 'M2 · Zweig R2' }], br('M3', 'M3 · Hauptleitung'), true);
+  { const [a, b] = two(), U = pick([6, 9, 12]);
+    it.push({ title: 'Parallelschaltung: Zweigstrom', text: `R1 = ${a} Ω, R2 = ${b} Ω parallel, ${U} V. Miss den Strom durch R2 (M2).`, unit: 'mA', kind: 'A', cir: pc(a, b), U, out: true, lock: true, exp: (x) => x.I('R2') }); }
+  { const [a, b] = two(), U = pick([6, 9, 12]);
+    it.push({ title: 'Parallelschaltung: Gesamtstrom', text: `R1 = ${a} Ω, R2 = ${b} Ω parallel, ${U} V. Miss den Gesamtstrom (M3).`, unit: 'mA', kind: 'A', cir: pc(a, b), U, out: true, lock: true, exp: (x) => x.I('R1') + x.I('R2') }); }
+  { const v1 = pick(v), v2 = pick(v), v3 = pick(v);
+    it.push({ title: 'Batterien in Reihe', text: 'Drei Batterien in Reihe. Miss die Gesamtspannung.', unit: 'V', kind: 'V', cir: () => cellSeries([cell('G1', v1), cell('G2', v2), cell('G3', v3)], 220), U: 0, out: false, lock: false, exp: (x) => Math.abs(x.V('G1.a') - x.V('G3.b')) }); }
+  { const w1 = pick(v), w2 = pick([3, 4.5, 9]), w3 = pick(v);
+    it.push({ title: 'Batterien mit umgepolter Quelle', text: 'Drei Batterien in Reihe, eine ist umgepolt. Miss die Spannung von Plus G1 bis Minus G3.', unit: 'V', kind: 'V', cir: () => cellSeries([cell('G1', w1), cell('G2', w2, { flip: true }), cell('G3', w3)], 220), U: 0, out: false, lock: false, exp: (x) => Math.abs(x.V('G1.a') - x.V('G3.b')) }); }
+  return it;
+}
+function mcq(q, correct, wrong, why, cat) { const o = shuffle([correct].concat(wrong)); return { type: 'mc', q, opts: o, ans: o.indexOf(correct), why, pts: 1, cat }; }
+function numq(q, exp, unit, why, tol) { return { type: 'num', q, exp, unit, why, tol: tol || 0.02, pts: 2 }; }
+function buildTheory() {
+  const t = [];
+  t.push(mcq('Wie verhält sich der Strom in einer Reihenschaltung?', 'An jeder Stelle fließt der gleiche Strom.', ['Der Strom wird von Widerstand zu Widerstand kleiner.', 'Der Strom teilt sich nach den Widerstandswerten auf.'], 'In einem unverzweigten Stromkreis fließt überall derselbe Strom.'));
+  t.push(mcq('Wie verhält sich die Spannung in einer Parallelschaltung?', 'An jedem Strang liegt die gleiche Spannung.', ['Die Spannungen der Stränge addieren sich.', 'Am kleinsten Widerstand liegt die größte Spannung.'], 'Alle Stränge liegen an denselben beiden Punkten.'));
+  t.push(mcq('Welche Formel gilt für die Gesamtspannung einer Reihenschaltung von Widerständen?', 'Uges = U1 + U2 + U3', ['Uges = U1 = U2 = U3', 'Uges = U1 · U2 · U3', '1/Uges = 1/U1 + 1/U2 + 1/U3'], 'Die Teilspannungen addieren sich zur Gesamtspannung.'));
+  t.push(mcq('Welche Formel gilt für den Gesamtstrom einer Parallelschaltung?', 'Iges = I1 + I2 + I3', ['Iges = I1 = I2 = I3', 'Iges = I1 · I2 · I3', '1/Iges = 1/I1 + 1/I2 + 1/I3'], 'Knotenregel: Der Gesamtstrom teilt sich auf die Zweige auf.'));
+  t.push(mcq('Welche Formel gilt für den Strom in einer Reihenschaltung?', 'Iges = I1 = I2 = I3', ['Iges = I1 + I2 + I3', 'Iges = I1 · I2 · I3', 'Iges = I1 − I2 − I3'], 'Überall fließt derselbe Strom.'));
+  t.push(mcq('Welche Formel gilt für die Spannung einer Parallelschaltung?', 'Uges = U1 = U2 = U3', ['Uges = U1 + U2 + U3', 'Uges = U1 · U2 · U3', '1/Uges = 1/U1 + 1/U2'], 'Jeder Strang liegt an der Quellenspannung.'));
+  t.push(mcq('Wie berechnet sich der Gesamtwiderstand einer Reihenschaltung?', 'Rges = R1 + R2 + R3', ['1/Rges = 1/R1 + 1/R2 + 1/R3', 'Rges = R1 · R2 · R3', 'Rges = R1 = R2 = R3'], 'In der Reihenschaltung addieren sich die Widerstände.'));
+  t.push(mcq('Wie berechnet sich der Gesamtwiderstand einer Parallelschaltung?', '1/Rges = 1/R1 + 1/R2 + 1/R3', ['Rges = R1 + R2 + R3', 'Rges = R1 · R2 · R3', 'Rges = R1 = R2 = R3'], 'In der Parallelschaltung addieren sich die Leitwerte (Kehrwerte).'));
+  t.push(mcq('Was passiert mit dem Strom, wenn bei gleicher Spannung weitere Widerstände in Reihe geschaltet werden?', 'Er wird kleiner, weil der Gesamtwiderstand steigt.', ['Er wird größer, weil mehr Bauteile Strom führen.', 'Er bleibt gleich.'], 'Rges wird größer, nach I = U : R sinkt der Strom.'));
+  t.push(mcq('Was passiert mit dem Gesamtstrom, wenn bei gleicher Spannung ein weiterer Widerstand parallel geschaltet wird?', 'Er wird größer, weil der Gesamtwiderstand sinkt.', ['Er wird kleiner, weil der Gesamtwiderstand steigt.', 'Er bleibt gleich.'], 'Jeder zusätzliche Zweig führt zusätzlichen Strom.'));
+  t.push(mcq('Was passiert mit dem Gesamtwiderstand, wenn ein weiterer Widerstand parallel geschaltet wird?', 'Er wird kleiner und liegt unter dem kleinsten Einzelwiderstand.', ['Er wird größer.', 'Er bleibt gleich.'], 'Zusätzliche Zweige erleichtern den Stromfluss.'));
+  t.push(mcq('An welchem Widerstand fällt in einer Reihenschaltung die größte Spannung ab?', 'Am größten Widerstand.', ['Am kleinsten Widerstand.', 'An allen gleich viel.'], 'Bei gleichem Strom gilt U = R · I.'));
+  t.push(mcq('In welchem Zweig einer Parallelschaltung fließt der größte Strom?', 'Im Zweig mit dem kleinsten Widerstand.', ['Im Zweig mit dem größten Widerstand.', 'In allen Zweigen gleich viel.'], 'Bei gleicher Spannung gilt I = U : R.'));
+  t.push(mcq('Wie wird ein Strommesser angeschlossen?', 'In Reihe zum Verbraucher.', ['Parallel zum Verbraucher.', 'Parallel zur Spannungsquelle.'], 'Der Strom muss durch das Messgerät fließen. Parallel wäre es ein Kurzschluss.'));
+  t.push(mcq('Wie wird ein Spannungsmesser angeschlossen?', 'Parallel zum Bauteil.', ['In Reihe zum Bauteil.', 'Zwischen Quelle und Schalter, in Reihe.'], 'Die Spannung misst man zwischen zwei Punkten.'));
+  t.push(mcq('Welche Formel beschreibt das Ohmsche Gesetz?', 'U = R · I', ['U = R : I', 'U = I : R', 'R = U · I'], 'Spannung gleich Widerstand mal Strom.'));
+  t.push(mcq('Wozu schaltet man gleiche Batterien parallel?', 'Für größere Strombelastbarkeit und längere Betriebsdauer bei gleicher Spannung.', ['Für eine höhere Spannung.', 'Für einen höheren Widerstand.'], 'Die Spannung bleibt gleich, die Quellen teilen sich den Strom.'));
+  t.push(mcq('Wozu schaltet man Batterien in Reihe?', 'Um eine höhere Gesamtspannung zu erhalten.', ['Um einen größeren Strom bei gleicher Spannung zu erhalten.', 'Um den Widerstand zu verringern.'], 'Die Spannungen addieren sich.'));
+  let [a, b] = two(); const U = pick([9, 12, 24]);
+  t.push(numq(`Zwei Widerstände R1 = ${a} Ω und R2 = ${b} Ω liegen in Reihe an ${U} V. Wie groß ist der Strom? (in mA)`, U / (a + b) * 1000, 'mA', `Rges = ${a + b} Ω, I = U : Rges.`));
+  [a, b] = two();
+  t.push(numq(`Zwei Widerstände R1 = ${a} Ω und R2 = ${b} Ω liegen parallel. Wie groß ist der Gesamtwiderstand? (in Ω)`, 1 / (1 / a + 1 / b), 'Ω', '1/Rges = 1/R1 + 1/R2, also Rges = R1 · R2 : (R1 + R2).'));
+  const [c, d] = two(), e = pick(E12);
+  t.push(numq(`Drei Widerstände mit ${c} Ω, ${d} Ω und ${e} Ω liegen in Reihe. Wie groß ist der Gesamtwiderstand? (in Ω)`, c + d + e, 'Ω', 'Rges = R1 + R2 + R3.'));
+  const q1 = pick([1.5, 3]), q2 = pick([4.5, 9]);
+  t.push(numq(`Zwei Batterien (${nf(q1)} V und ${nf(q2)} V) sind in Reihe geschaltet, aber die erste ist umgepolt. Wie groß ist die Gesamtspannung? (in V, als Betrag)`, Math.abs(q2 - q1), 'V', 'Die umgepolte Spannung wird subtrahiert.', 0.01));
+  return t;
+}
+function buildTest() {
+  T.run++; T.builtOK = {}; T.items = buildMeas(); T.th = buildTheory(); T.meas = {}; T.thAns = {}; T.idx = 0; T.res = null; T.confirm = false;
+  T.items.forEach((it) => { setupCircuit(it.cir(), it.U, true, null); it.expVal = it.exp(access(solve({ ideal: true, out: true, target: true, U: it.U }))); it.pts = 3; });
+}
+function parseTyped(v) { const x = parseFloat(String(v).replace(',', '.').replace(/[^0-9eE+\-.]/g, '')); return isFinite(x) ? x : null; }
+function gradeTest() {
+  const r = { m: [], t: [], mp: 0, mmax: 0, tp: 0, tmax: 0 };
+  T.items.forEach((it, i) => {
+    const typed = parseTyped(T.meas[i]), tol = TOL[it.kind], ex = Math.abs(it.expVal), q = typed === null ? null : Math.abs(typed) * UNITF[it.unit];
+    const ok = q !== null && Math.abs(q - ex) <= Math.max(tol[0] * ex, tol[1]);
+    const bo = !!T.builtOK[i];
+    r.m.push({ ok, bo, typed: T.meas[i] || '', exp: ex / UNITF[it.unit] }); r.mmax += it.pts; if (ok) r.mp += 2; if (bo) r.mp += 1;
+  });
+  T.th.forEach((q, i) => {
+    let ok, yours;
+    if (q.type === 'mc') { yours = T.thAns[i] === undefined ? '' : q.opts[T.thAns[i]]; ok = T.thAns[i] === q.ans; }
+    else { const v = parseTyped(T.thAns[i]); yours = T.thAns[i] || ''; ok = v !== null && Math.abs(v - q.exp) <= Math.max(q.tol * Math.abs(q.exp), 1e-9); }
+    r.t.push({ ok, yours }); r.tmax += q.pts; if (ok) r.tp += q.pts;
+  });
+  r.p = r.mp + r.tp; r.max = r.mmax + r.tmax; r.pct = r.max ? 100 * r.p / r.max : 0;
+  r.note = r.pct >= 92 ? 1 : r.pct >= 81 ? 2 : r.pct >= 67 ? 3 : r.pct >= 50 ? 4 : r.pct >= 30 ? 5 : 6;
+  return r;
+}
+function setMode(m) {
+  S.mode = m; S.build = m === 'test' ? true : S.build; S.buildMsg = null;
+  $('#modeP').setAttribute('aria-pressed', String(m === 'practice')); $('#modeT').setAttribute('aria-pressed', String(m === 'test'));
+  if (m === 'practice') { $('.app').classList.remove('solo'); loadTask(S.taskId); }
+  else testPhase();
+}
+function testPhase() {
+  $('.app').classList.toggle('solo', T.phase !== 'prak');
+  if (T.phase === 'prak') { const it = T.items[T.idx]; setupCircuit(it.cir(), it.U, it.out, 't' + T.run + '-' + T.idx); S.lockU = !!it.lock; syncPsu(); }
+  else S.lockU = false;
+  renderSide(); window.scrollTo(0, 0);
+}
+function renderTest() {
+  let h = '<h2>Testmodus</h2>';
+  if (T.phase === 'intro') {
+    h += `<p><b>Teil 1:</b> 8 Messaufgaben (je 3 Punkte: 1 für den Aufbau, 2 für den Messwert).<br><b>Teil 2:</b> Fragen zur Theorie.<br>Kein Feedback während des Tests. Die Werte sind jedes Mal anders.</p><label for="tname"><b>Name</b></label><input class="nm" id="tname" type="text" value="${esc(T.name)}" autocomplete="off"><div style="margin-top:12px"><button class="btn primary" id="tstart">Test starten</button></div>`;
+  } else if (T.phase === 'prak') {
+    const it = T.items[T.idx], n = T.items.length;
+    h += `<h3>Teil 1 · Messaufgaben</h3><div class="chips">${T.items.map((x, i) => `<button class="chip${T.meas[i] ? ' done' : ''}" data-tn="${i}" aria-current="${i === T.idx}">${i + 1}</button>`).join('')}</div><div class="card" style="margin-top:6px"><h2>${T.idx + 1}. ${esc(it.title)}</h2><p>${esc(it.text)}</p><p><b>Baue zuerst die Schaltung auf</b> (Leitungen von Anschluss zu Anschluss ziehen, Prüfung mit „Aufbau prüfen“) und miss dann. Trage den gemessenen Wert ein.</p><div class="big"><input type="text" inputmode="decimal" id="tmeas" value="${esc(T.meas[T.idx] || '')}" autocomplete="off" aria-label="Messwert"> <b>${it.unit}</b></div></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${T.idx > 0 ? '<button class="btn" id="tprev">Zurück</button>' : ''}${T.idx < n - 1 ? '<button class="btn primary" id="tnext">Weiter</button>' : '<button class="btn primary" id="ttheo">Weiter zur Theorie</button>'}</div>`;
+  } else if (T.phase === 'theo') {
+    h += '<h3>Teil 2 · Theoriefragen</h3>';
+    T.th.forEach((q, i) => {
+      h += `<div class="tq"><p>${i + 1}. ${esc(q.q)}</p>`;
+      if (q.type === 'mc') h += q.opts.map((o, j) => `<label><input type="radio" name="th${i}" data-th="${i}" value="${j}"${T.thAns[i] === j ? ' checked' : ''}> ${esc(o)}</label>`).join('');
+      else h += `<input type="text" inputmode="decimal" data-thn="${i}" value="${esc(T.thAns[i] || '')}" autocomplete="off" aria-label="Antwort"> <b>${q.unit}</b>`;
+      h += '</div>';
+    });
+    const open = T.th.filter((q, i) => T.thAns[i] === undefined || T.thAns[i] === '').length + T.items.filter((x, i) => !T.meas[i]).length;
+    h += `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tback">Zurück zu den Messungen</button><button class="btn primary" id="tsubmit">${T.confirm ? 'Wirklich abgeben? (' + open + ' unbeantwortet)' : 'Test abgeben'}</button></div>`;
+  } else {
+    const r = T.res;
+    h += `<p><b>${esc(T.name || 'ohne Namen')}</b></p><div class="score">${r.p} von ${r.max} Punkten · Note ${r.note}</div><p>${de(r.pct, 0)} % · Messaufgaben: ${r.mp} von ${r.mmax} · Theorie: ${r.tp} von ${r.tmax}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn primary" id="tnew">Neuer Test</button><button class="btn" id="tdl">Ergebnis als Textdatei</button><button class="btn" id="tprint">Drucken</button></div><h3>Messaufgaben</h3>`;
+    T.items.forEach((it, i) => { const m = r.m[i]; h += `<div class="tq ${m.ok ? 'ok' : 'bad'}"><p>${i + 1}. ${esc(it.title)}: Messwert ${m.ok ? 'richtig' : 'falsch'} · Aufbau ${m.bo ? 'richtig' : 'nicht richtig'}</p><div>Deine Eingabe: ${esc(m.typed || '–')} ${it.unit} · Richtwert: ${nf(m.exp)} ${it.unit}</div></div>`; });
+    h += '<h3>Theorie</h3>';
+    T.th.forEach((q, i) => { const m = r.t[i]; h += `<div class="tq ${m.ok ? 'ok' : 'bad'}"><p>${i + 1}. ${esc(q.q)}</p><div>Deine Antwort: ${esc(m.yours || '–')}${q.type === 'num' ? ' ' + q.unit : ''}</div>${m.ok ? '' : `<div>Richtig: <b>${q.type === 'mc' ? esc(q.opts[q.ans]) : nf(q.exp) + ' ' + q.unit}</b></div>`}<div class="why">${esc(q.why)}</div></div>`; });
+  }
+  const side = $('#side'); side.innerHTML = h;
+}
+function resultText() {
+  const r = T.res; let t = `Grundschaltungen-Werkstatt – Testergebnis\nName: ${T.name || '-'}\nDatum: ${new Date().toLocaleDateString('de-DE')}\nPunkte: ${r.p} von ${r.max} (${de(r.pct, 0)} %) · Note ${r.note}\nMessaufgaben: ${r.mp} von ${r.mmax} · Theorie: ${r.tp} von ${r.tmax}\n\nMessaufgaben\n`;
+  T.items.forEach((it, i) => { t += `${i + 1}. ${it.title}: Messwert ${r.m[i].ok ? 'richtig' : 'falsch'}, Aufbau ${r.m[i].bo ? 'richtig' : 'nicht richtig'} (Eingabe ${r.m[i].typed || '-'} ${it.unit}, Richtwert ${nf(r.m[i].exp)} ${it.unit})\n`; });
+  t += '\nTheorie\n'; T.th.forEach((q, i) => { t += `${i + 1}. ${q.q}\n   ${r.t[i].ok ? 'richtig' : 'falsch'} – Antwort: ${r.t[i].yours || '-'}${r.t[i].ok ? '' : ' | richtig: ' + (q.type === 'mc' ? q.opts[q.ans] : nf(q.exp) + ' ' + q.unit)}\n`; });
+  return t;
+}
+$('#modeP').addEventListener('click', () => setMode('practice'));
+$('#modeT').addEventListener('click', () => setMode('test'));
+$('#side').addEventListener('click', (e) => {
+  if (S.mode !== 'test') return;
+  const id = e.target.id, tn = e.target.closest && e.target.closest('[data-tn]');
+  if (tn) { T.idx = Number(tn.dataset.tn); testPhase(); return; }
+  if (id === 'tstart') { T.name = ($('#tname').value || '').trim(); buildTest(); T.phase = 'prak'; testPhase(); }
+  else if (id === 'tprev') { T.idx--; testPhase(); }
+  else if (id === 'tnext') { T.idx++; testPhase(); }
+  else if (id === 'ttheo') { T.phase = 'theo'; testPhase(); }
+  else if (id === 'tback') { T.phase = 'prak'; testPhase(); }
+  else if (id === 'tsubmit') {
+    const open = T.th.filter((q, i) => T.thAns[i] === undefined || T.thAns[i] === '').length + T.items.filter((x, i) => !T.meas[i]).length;
+    if (open && !T.confirm) { T.confirm = true; renderSide(); return; }
+    T.res = gradeTest(); T.phase = 'result'; T.confirm = false; testPhase();
+  } else if (id === 'tnew') { T.phase = 'intro'; T.res = null; testPhase(); }
+  else if (id === 'tprint') window.print();
+  else if (id === 'tdl') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([resultText()], { type: 'text/plain;charset=utf-8' })); a.download = 'Testergebnis-Grundschaltungen.txt'; document.body.appendChild(a); a.click(); a.remove(); }
+});
+$('#side').addEventListener('input', (e) => {
+  if (S.mode !== 'test') return;
+  if (e.target.id === 'tmeas') { T.meas[T.idx] = e.target.value; const c = $('.chip[data-tn="' + T.idx + '"]'); if (c) c.classList.toggle('done', !!e.target.value); }
+  else if (e.target.dataset.thn !== undefined) T.thAns[e.target.dataset.thn] = e.target.value;
+});
+$('#side').addEventListener('change', (e) => { if (S.mode === 'test' && e.target.dataset.th !== undefined) T.thAns[e.target.dataset.th] = Number(e.target.value); });
+S.mode = 'practice';
+loadTask('e1');
+window.GW = { refreshNodes, T, setMode, buildTest, gradeTest, S, TASKS, solve, access, ideal, readMeter, loadTask, update, paint, JACKS, DIAL };
+</script><style id="lic-css">
+.lic-link{color:inherit;text-decoration:underline;cursor:pointer;white-space:nowrap}
+#licbox{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#licbox.on{display:flex}
+#licbox .lic-card{max-width:560px;max-height:90vh;overflow:auto;background:#fff;color:#16202a;border-radius:12px;padding:20px 22px;font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#licbox h2{margin:0 0 8px;font-size:18px}
+#licbox p{margin:8px 0}
+#licbox button{margin-top:10px;padding:8px 16px;border:0;border-radius:8px;background:#e8460f;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+</style>
+<div id="licbox" role="dialog" aria-modal="true" aria-labelledby="lic-h"><div class="lic-card"><h2 id="lic-h">Lizenz &amp; Hinweise</h2>
+<p><b>Grundschaltungen-Werkstatt</b> · Autor: Alexander Machleid</p>
+<p>Frei nutzbar für Unterricht und Ausbildung. Weitergabe nur unverändert, mit Nennung des Autors und nicht gegen Entgelt (CC BY-NC-ND 4.0). Eine kommerzielle Nutzung ist nicht erlaubt.</p>
+<p>Lernhilfe für die Ausbildung. Sie ersetzt keine Fachkraft und ist keine Anleitung für echte Anlagen. Für Fehler und Folgen der Nutzung wird nicht gehaftet.</p>
+<p>Genannte Produkt- und Markennamen (z. B. Siemens LOGO!) gehören ihren Inhabern. Es besteht keine Verbindung zu den Herstellern. Die Werkstatt sammelt keine Daten und speichert Fortschritte nur lokal im Browser.</p>
+<button type="button" id="lic-x">Schließen</button></div></div>
+<script>(function(){var b=document.getElementById('licbox');function s(v){b.classList.toggle('on',v)}document.addEventListener('click',function(e){var t=e.target;if(t.closest&&t.closest('.lic-link')){e.preventDefault();s(true)}else if(t===b||t.id==='lic-x')s(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape')s(false)})})();</script>
+</body></html>
