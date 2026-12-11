@@ -1,0 +1,8 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><script src="gate.js"></script><title>Code erzeugen</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:30px auto;padding:0 16px}input,button{font:inherit;padding:10px;margin:4px 0}input{width:100%}code{display:block;word-break:break-all;background:#eee;padding:10px;border-radius:6px;margin-top:10px}</style></head><body>
+<h1>Neuen Code erzeugen</h1>
+<p>Gib einen Code ein (Groß-/Kleinschreibung egal). Schreibe statt „Bezeichnung“ einen Namen für den Code (nicht den Code selbst). Trage die erzeugte Zeile in <b>gate.js</b> in die Liste CODES ein, mit Komma zur vorherigen Zeile. Alte Codes löschen = Zugang für diesen Code sperren.</p>
+<input id="c" placeholder="Neuer Code, z. B. Klasse-E21"><button id="b">Zeile erzeugen</button><code id="o"></code>
+<script>document.getElementById('b').onclick=function(){var v=document.getElementById('c').value;document.getElementById('o').textContent=v.trim()?"'"+WK.hash(v)+"' /* Bezeichnung, z. B. Klasse */":'';};</script>
+</body></html>
