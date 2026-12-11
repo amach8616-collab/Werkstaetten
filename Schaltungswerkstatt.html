@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-ND 4.0 · Alexander Machleid">
-<meta name="version" content="2.36">
+<meta name="version" content="2.37">
+<!-- Version 2.37: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
 <!-- Version 2.36: Animation Folgeschaltung II: im Nachlauf fährt das Förderband die letzten Güter in den Mischer und läuft leer -->
 <!-- Version 2.35: Folgeschaltung II: Förderband startet erst 5 s nach dem Mischer (KT1 anzugs- und abfallverzögert) -->
 <!-- Version 2.34: neue Aufgabe „Folgeschaltung II“ (Mischer, Förderband mit 5 s Nachlauf, Mischer läuft mit) -->
@@ -38,6 +39,7 @@
   2.9 Vor dem Öffnen des leeren Blattes wird nachgefragt (zweiter Klick bestätigt)
   2.10 Statt des zweiten Klicks erscheint ein kleines Hinweisfenster (Schaltung wird gelöscht, leeres Blatt zur neuen Aufgabe)
 -->
+<script src="gate.js"></script>
 <title>Schaltungswerkstatt</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -532,7 +534,7 @@ textarea.code { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>Schaltungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 2.36 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>Schaltungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 2.37 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p>Schützschaltungen in aufgelöster Darstellung verdrahten und prüfen</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">

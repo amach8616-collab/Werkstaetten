@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-ND 4.0 · Alexander Machleid">
-<meta name="version" content="1.15">
+<meta name="version" content="1.16">
+<!-- Version 1.16: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
 <!-- Version 1.15: ohne Netz lösen Taster nichts aus (Netz-Schalter blinkt) -->
 <!-- Version 1.14: dynamische Anpassung an die Bildschirmgröße (Einpassen mit Mindestzoom, bei großen Bildschirmen mehr Zoom, Neu-Einpassen beim Drehen/Größenändern) -->
 <!-- Version 1.13: Lizenz- und Haftungshinweis (Link „Lizenz & Hinweise“ in der Kopfzeile) ergänzt -->
@@ -18,6 +19,7 @@
   1.8 Bausteine-Reiter ohne Erklärtexte: Erklärungen im Infofenster („Erklärungen und Hilfe“)
   1.9 Bausteine-Reiter ohne Betriebsmittelliste (steht bei den Anforderungen)
 -->
+<script src="gate.js"></script>
 <title>LOGO-Werkstatt</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -449,7 +451,7 @@ table.zt-edit { table-layout: fixed; margin: 0; }
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>LOGO-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.15 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>LOGO-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.16 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p>Steuerungen im Funktionsplan (FUP) programmieren und prüfen</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">

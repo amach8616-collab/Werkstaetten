@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-ND 4.0 · Alexander Machleid">
-<meta name="version" content="1.16">
+<meta name="version" content="1.17">
+<!-- Version 1.17: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
 <!-- Version 1.16: ohne Netz lösen Taster nichts aus (Netz-Schalter blinkt) -->
 <!-- Version 1.15: dynamische Anpassung an die Bildschirmgröße (Einpassen mit Mindestzoom, bei großen Bildschirmen mehr Zoom, Neu-Einpassen beim Drehen/Größenändern) -->
 <!-- Version 1.14: Lizenz- und Haftungshinweis (Link „Lizenz & Hinweise“ in der Kopfzeile) ergänzt -->
@@ -19,6 +20,7 @@
   1.6 Neu gezogene Leitungen werden nicht mehr orange markiert
   1.7 Leitungen lassen sich anfassen und von Hand verschieben („Führung zurücksetzen“ stellt die automatische Führung wieder her)
 -->
+<script src="gate.js"></script>
 <title>VDE-Werkstatt</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -784,7 +786,7 @@ textarea.code { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>VDE-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.16 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>VDE-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.17 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p id="subtitle">Installationsschaltungen im Stromlaufplan in zusammenhängender Darstellung</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">
