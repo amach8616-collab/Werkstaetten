@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="gate.js"></script>
+<title>Trafo trainieren</title>
+<meta name="author" content="Bornfelder">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich-sachlich, wie ein gut geführtes Schulheft – Vorbereitung Klassenarbeit Einphasentransformator
+   IDEA: kariertes Übungsheft mit Trafo-Skizzen wie im Arbeitsblatt
+   PICTURE: Trafo-Zeichnung mit Eisenkern und Wicklungen, Werte direkt daran
+   COLOUR and TYPE: Papierweiß mit blauem Karo, Tintenblau, Korrekturrot, Marker-Gelb, Kupfer für Wicklungen; Lexend + Caveat
+   LAYOUT: Heftrand links, Reiter als Registerkarten, Lehrer-Signatur im Kopf */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111827);--ink:light-dark(#1d2b64,#e6ebff);--grey:light-dark(#5b6687,#9aa6c8);--line:light-dark(#d5dcef,#2b3656);--soft:light-dark(#f2f5fc,#18213a);--grid:light-dark(#e3eaf7,#1a2440);--mark:light-dark(#fff07a,#7a6a00);--red:light-dark(#d7263d,#ff5d70);--ok:light-dark(#0a7a3d,#3ccf7f);--bad:light-dark(#c4001f,#ff5a72);--cu:#c2410c;--core:light-dark(#9fb8d6,#5d7ea6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;top:0;bottom:0;left:max(10px,calc(50% - 640px));width:2px;background:var(--red);opacity:.55;pointer-events:none}
+.hand{font-family:Caveat,'Segoe Print','Bradley Hand',cursive;font-weight:700}
+h1,h2,h3{font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--ink);padding-top:28px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 0;color:var(--grey)}
+.author{margin-top:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;color:var(--grey);font-size:14px}
+.author .hand{font-size:30px;color:var(--ink);line-height:1;transform:rotate(-2deg);display:inline-block}
+.score{display:flex;gap:22px}
+.score div{text-align:right}
+.score b{display:block;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1}
+.score small{color:var(--grey);font-size:13px}
+.score .bon b{background:linear-gradient(transparent 45%,var(--mark) 45%,var(--mark) 90%,transparent 90%);padding:0 4px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px;border-bottom:2px solid var(--ink)}
+nav button{background:none;border:2px solid transparent;border-bottom:0;padding:10px 14px;min-height:44px;font-weight:600;margin-bottom:-2px}
+nav button[aria-selected=true]{border-color:var(--ink);background:var(--bg);box-shadow:0 2px 0 var(--bg);font-weight:800}
+</style>
+<header class="wrap">
+  <div class="top">
+    <div>
+      <h1>Trafo trainieren</h1>
+      <p>Einphasentransformator · Aufbau, Wirkungsweise, Spannungs- und Stromübersetzung</p>
+      <div class="author"><span>Autor:</span><span class="hand">Bornfelder</span><span>· BBS Ammerland</span></div>
+    </div>
+    <div class="score" aria-live="polite">
+      <div><b id="sPts">0</b><small>Punkte</small></div>
+      <div class="bon"><b id="sBon">0</b><small>Bonuspunkte</small></div>
+      <div><b id="sTot">0</b><small>Gesamt</small></div>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-v="karte">Lernlandkarte</button>
+    <button role="tab" aria-selected="false" data-v="grund">Teil 0 · Grundlagen</button>
+    <button role="tab" aria-selected="false" data-v="acht">Teil I · Trafo Nr. 1–8</button>
+    <button role="tab" aria-selected="false" data-v="text">Teil II/III · Textaufgaben</button>
+    <button role="tab" aria-selected="false" data-v="quiz">Ankreuzaufgaben</button>
+    <button role="tab" aria-selected="false" data-v="klausur">Probeklausur</button>
+    <button role="tab" aria-selected="false" data-v="fehler">Fehler-Detektiv</button>
+    <button role="tab" aria-selected="false" data-v="spiel">Spiel: Wickelmeister</button>
+    <button role="tab" aria-selected="false" data-v="hr">Spiel: Hoch oder runter?</button>
+    <button role="tab" aria-selected="false" data-v="ap">Spiel: Anzapfungs-Puzzle</button>
+    <button role="tab" aria-selected="false" data-v="spick">Spickzettel</button>
+  </nav>
+</header>
+
+<style>
+.view{display:none;padding:24px 0 56px}.view.on{display:block}
+.btn{min-height:44px;padding:10px 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.intro{max-width:74ch;margin:0 0 18px;color:var(--grey)}
+.card{border:2px solid var(--ink);background:var(--bg);padding:18px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card.done{border-color:var(--ok)}
+.fb{margin-top:12px;padding:12px 16px;border-left:6px solid var(--ink);background:var(--soft);display:none}
+.fb.on{display:block}.fb.ok{border-color:var(--ok)}.fb.no{border-color:var(--bad)}
+.fb strong{display:block;margin-bottom:4px}
+.sol{display:none;margin-top:12px;background:var(--soft);border-left:6px solid var(--mark);padding:12px 16px}
+.sol.on{display:block}
+.sol .eq{font-weight:700;display:block;margin:3px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.tag{display:inline-block;border:1.5px solid var(--ink);padding:1px 8px;font-weight:700;font-size:13px;background:var(--mark);color:#1d2b64}
+input[type=text],select,textarea{min-height:44px;border:2px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px}
+textarea{width:100%;min-height:100px;resize:vertical}
+input.ok,select.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}
+input.no,select.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.g2{grid-template-columns:minmax(0,1fr)}}
+.inrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0}
+.inrow label{display:flex;align-items:center;gap:8px;font-weight:600}
+.inrow input{width:130px}
+.unit{color:var(--grey);white-space:nowrap}
+/* Teil 0 */
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kw span{border:1.5px solid var(--line);padding:1px 8px;font-size:13px}
+.kw span.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg));font-weight:700}
+.sort{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sort li{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--bg);padding:6px 8px}
+.sort li span{flex:1}
+.sort li button{width:38px;height:38px;border:2px solid var(--ink);background:var(--bg);font-weight:800}
+.sort li.ok{border-color:var(--ok)}.sort li.no{border-color:var(--bad)}
+.tick{display:grid;gap:8px}
+.tick label{display:flex;align-items:center;gap:10px;border:2px solid var(--line);padding:8px 12px;background:var(--bg);font-weight:600}
+.tick input{width:22px;height:22px;accent-color:var(--ink)}
+.tick label.ok{border-color:var(--ok)}.tick label.no{border-color:var(--bad)}
+.tbl{width:100%;border-collapse:collapse;background:var(--bg)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+.tbl select{width:100%}
+.lab svg{width:100%;height:auto;display:block;max-width:520px}
+.lab .sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.lab .sel label{display:flex;align-items:center;gap:8px;font-weight:700}
+.lab .sel b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:14px}
+.lab .sel select{flex:1;min-width:0}
+@media(max-width:560px){.lab .sel{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+<style>
+.lk{border:2px solid var(--ink);background:var(--bg)}.lk svg{display:block;width:100%;height:auto}
+.lkc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;margin-top:18px}
+.lkc button{border:2px solid var(--ink);background:var(--bg);text-align:left;padding:14px;display:grid;gap:6px}
+.lkc button b{font-size:17px}.lkc .pb{height:8px;background:var(--line)}.lkc .pb i{display:block;height:100%;background:var(--ok)}
+.lkc small{color:var(--grey)}
+.lktop{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.lktop .big{font-size:clamp(40px,6vw,60px);font-weight:800;line-height:1;background:linear-gradient(transparent 50%,var(--mark) 50%,var(--mark) 90%,transparent 90%);padding:0 6px}
+</style>
+<section class="view on" id="v-karte" role="tabpanel">
+  <div class="lktop"><div><h2 style="font-size:28px">Ihre Lernlandkarte Trafo</h2><p class="intro" style="margin:6px 0 0">Sieben Stationen bis zur Klassenarbeit. Der Fortschritt füllt sich automatisch, sobald Sie Aufgaben richtig lösen – er bleibt in diesem Browser gespeichert. Klicken Sie auf eine Station, um loszulegen.</p></div><div style="text-align:right"><div class="big" id="lkTot">0 %</div><small style="color:var(--grey)">Lernstand gesamt</small></div></div>
+  <div class="lk"><svg id="lkMap" viewBox="0 0 1000 330" role="img" aria-label="Lernlandkarte mit sieben Stationen"></svg></div>
+  <div class="lkc" id="lkCards"></div>
+  <div class="acts"><button class="btn ghost" id="lkReset">Lernstand zurücksetzen</button></div>
+  <div class="card" style="margin-top:26px"><h3>Der rote Faden: Wie geht es weiter?</h3><p style="margin:0 0 10px;color:var(--grey)">Der Trafo ist Station 1. Im Netzteil wird aus seiner Wechselspannung Gleichspannung – und die versorgt die LED-Hinweistafel (Reihenschaltung).</p><div class="acts"><span class="btn" style="cursor:default">1 · Trafo (diese Seite)</span><a class="btn ghost" style="text-decoration:none" href="https://claude.ai/artifact/46bJPy6QXatpWo8RPjDBH1" target="_blank" rel="noopener">2 · Netzteil-Werkstatt ↗</a><a class="btn ghost" style="text-decoration:none" href="https://claude.ai/artifact/R8GvV1Gtx2azh3FbFvRkTK" target="_blank" rel="noopener">3 · Reihenschaltung &amp; Hinweistafel ↗</a></div></div>
+</section>
+<section class="view" id="v-grund" role="tabpanel">
+  <p class="intro">Teil 0 aus dem Arbeitsblatt – interaktiv. Bei Erklärungsfragen prüft die Seite, ob die wichtigen Fachbegriffe in Ihrer Antwort vorkommen, danach sehen Sie die Musterlösung.</p>
+  <div class="g2" style="align-items:start">
+    <div class="card lab" id="c0a"><h3>a) Aufbau eines Einphasentrafos – Skizze beschriften</h3><p style="margin:0 0 6px">Ordnen Sie den Nummern die richtigen Bauteile zu.</p><svg viewBox="0 0 520 300" id="labSvg" aria-label="Skizze eines Einphasentransformators mit Nummern"></svg><div class="sel" id="labSel"></div><div class="acts"><button class="btn" id="labChk">Prüfen</button><button class="btn ghost" data-sol="s0a">Musterlösung</button></div><div class="fb" id="labFb"></div>
+      <div class="sol" id="s0a">Ein Einphasentransformator besteht aus einem <b>geschlossenen Eisenkern</b> aus dünnen, gegeneinander isolierten Blechen und zwei Wicklungen aus Kupferlackdraht: der <b>Primärwicklung N₁</b> (Eingang, U₁) und der <b>Sekundärwicklung N₂</b> (Ausgang, U₂). Die Wicklungen sind elektrisch voneinander getrennt und nur über den <b>magnetischen Fluss Φ</b> im Eisenkern miteinander gekoppelt.</div></div>
+    <div class="card" id="c0b"><h3>b) Wirkungsweise – in die richtige Reihenfolge bringen</h3><ul class="sort" id="sortL"></ul><div class="acts"><button class="btn" id="sortChk">Prüfen</button><button class="btn ghost" id="sortMix">Neu mischen</button></div><div class="fb" id="sortFb"></div></div>
+  </div>
+  <div class="g2" style="align-items:start;margin-top:18px" id="open0"></div>
+  <div class="g2" style="align-items:start;margin-top:18px">
+    <div class="card" id="c0e"><h3>e) Was ändert sich bei N₁ ≠ N₂?</h3><table class="tbl"><thead><tr><th>Größe</th><th>Verhalten</th></tr></thead><tbody id="eBody"></tbody></table><div class="acts"><button class="btn" id="eChk">Prüfen</button></div><div class="fb" id="eFb"></div></div>
+    <div class="card" id="c0f"><h3>f) Verluste im Eisenkern – alle richtigen ankreuzen</h3><div class="tick" id="fTick"></div><div class="acts"><button class="btn" id="fChk">Prüfen</button></div><div class="fb" id="fFb"></div></div>
+  </div>
+  <div class="card" id="c0g" style="margin-top:18px"><h3>g) Die Windungszahl N₂ ist das Fünffache von N₁. Kreuzen Sie die richtige(n) Aussage(n) an!</h3><div class="tick g2" id="gTick" style="gap:8px"></div><div class="acts"><button class="btn" id="gChk">Prüfen</button></div><div class="fb" id="gFb"></div></div>
+</section>
+
+<style>
+.eight{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:18px}
+.tc{border:2px solid var(--ink);background:var(--bg);display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr)}
+@media(max-width:560px){.tc{grid-template-columns:minmax(0,1fr)}}
+.tc .pic{border-right:2px solid var(--ink);padding:8px}
+@media(max-width:560px){.tc .pic{border-right:0;border-bottom:2px solid var(--ink)}}
+.tc .pic svg{width:100%;height:auto;display:block}
+.tc .nr{display:inline-block;border:2px solid var(--ink);padding:0 8px;font-weight:800;margin-bottom:4px}
+.tc .work{padding:12px 14px;background-image:linear-gradient(color-mix(in srgb,var(--ok) 18%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ok) 18%,transparent) 1px,transparent 1px);background-size:16px 16px}
+.tc.done{border-color:var(--ok)}
+.tc .work b.l{display:block;font-size:14px;color:var(--grey);margin-bottom:6px}
+.genbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:28px 0 14px}
+</style>
+<section class="view" id="v-acht" role="tabpanel">
+  <p class="intro">Teil I: Berechnen Sie aus den gegebenen Werten der Transformatoren Nr. 1 bis 8 jeweils die gesuchte Größe (neue Zahlenwerte zum Üben). Die Verluste werden vernachlässigt (idealer Trafo). Ergebnis eintragen, prüfen – oder den Lösungsweg anzeigen. Ab Nr. 9 würfelt die Seite beliebig viele neue Trafos.</p>
+  <div class="eight" id="eight"></div>
+  <div class="genbar"><h2 style="font-size:24px">Weitere Trafos zum Üben</h2><button class="btn" id="genMore">3 neue Trafos würfeln</button><span class="tag">je 10 Punkte</span></div>
+  <div class="eight" id="genBox"></div>
+</section>
+
+<style>
+.tasks{display:grid;gap:18px}
+.task{border:2px solid var(--ink);background:var(--bg);padding:18px}
+.task h3{font-size:18px;margin-bottom:6px}
+.task p{margin:0 0 8px}
+.task .src{font-size:13px;color:var(--grey)}
+.task.done{border-color:var(--ok)}
+.task svg{max-width:340px;width:100%;height:auto;display:block;margin:6px 0}
+</style>
+<section class="view" id="v-text" role="tabpanel">
+  <p class="intro">Teil II und III mit neuen Zahlenwerten: Rechnen Sie wie in der Klassenarbeit. Dezimalzahlen mit Komma eingeben. Gerundete Ergebnisse werden mit etwa 1 % Toleranz akzeptiert. Jede vollständig richtige Aufgabe: 15 Punkte, beim ersten Versuch +5 Bonus.</p>
+  <div class="tasks" id="textTasks"></div>
+</section>
+
+<style>
+.grid2q{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px}
+@media(max-width:860px){.grid2q{grid-template-columns:minmax(0,1fr)}}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--grey);font-size:14px}
+.bar{height:6px;background:var(--line);margin:12px 0 22px}.bar i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.q{font-size:clamp(21px,2.5vw,28px);margin-bottom:22px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:left;background:var(--bg);border:2px solid var(--line);padding:14px 16px;min-height:52px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt .k{flex:none;width:28px;height:28px;border:2px solid currentColor;display:grid;place-items:center;font-weight:800;font-size:14px}
+.opt.sel{border-color:var(--ink);background:var(--soft)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}
+.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.opt:disabled{cursor:default}
+aside h3{font-size:18px;margin-bottom:10px}
+aside ul{list-style:none;margin:0 0 22px;padding:0;font-size:14px;background:var(--bg)}
+aside li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+aside li b{white-space:nowrap}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots button{width:30px;height:30px;border:1.5px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;padding:0}
+.dots button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.dots button.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.dots button.cur{border-color:var(--ink);border-width:2.5px}
+.end{border:2px solid var(--ink);background:var(--bg);padding:28px}
+.end .big{font-weight:800;font-size:clamp(44px,8vw,72px);line-height:1}
+</style>
+<section class="view" id="v-quiz" role="tabpanel">
+  <div class="grid2q">
+    <div id="qbox"></div>
+    <aside>
+      <h3>So gibt es Punkte</h3>
+      <ul><li>Richtig beim ersten Versuch <b>+10</b></li><li>Bonusfrage richtig <b>+10 Bonus</b></li><li>3 richtige in Folge <b>+5 Bonus</b></li><li>5 richtige in Folge <b>+10 Bonus</b></li><li>Ohne Tipp gelöst <b>+2 Bonus</b></li></ul>
+      <h3>Fragenübersicht</h3><div class="dots" id="dots"></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.game{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:32px}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage{border:2px solid var(--ink);background:var(--bg);padding:clamp(14px,3vw,26px)}
+.hud{display:flex;flex-wrap:wrap;gap:14px 28px;margin-bottom:10px}
+.hud b{display:block;font-weight:800;font-size:28px;line-height:1}.hud small{color:var(--grey);font-size:13px}
+.order{font-size:clamp(18px,2.2vw,22px);font-weight:800;line-height:1.3;margin:4px 0 10px}
+.order .hl{background:var(--mark);color:#1d2b64;padding:0 6px}
+#wick{display:block;width:100%;height:auto;max-height:360px;touch-action:none}
+.clock{height:8px;background:var(--line);margin:8px 0}.clock i{display:block;height:100%;background:var(--ink);transition:width .2s linear}
+.clock.low i{background:var(--red)}
+.wctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:8px}
+.wind{min-height:72px;min-width:200px;font-size:20px;font-weight:800;border:3px solid var(--cu);background:color-mix(in srgb,var(--cu) 12%,var(--bg));color:var(--ink);user-select:none;touch-action:none}
+.wind.on{background:var(--cu);color:#fff}
+.small{min-height:52px;min-width:64px;font-size:18px;font-weight:800;border:2px solid var(--ink);background:var(--bg)}
+.gres{margin-top:12px;min-height:1.6em;font-weight:700;text-align:center}
+.gstart{display:grid;gap:12px;justify-items:start}.gstart p{margin:0;max-width:62ch}
+</style>
+<style>
+.kbar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:10px 16px;margin-bottom:16px}
+.kbar b{font-size:24px;font-weight:800}.kbar .low{color:#ffb3bd}
+.ktask{border:2px solid var(--ink);background:var(--bg);padding:16px;margin-bottom:14px}
+.ktask h3{font-size:17px;display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.ktask h3 span{font-size:13px;color:var(--grey);white-space:nowrap}
+.ktask .pic svg{max-width:240px;width:100%;height:auto;display:block}
+.ktask.ok{border-color:var(--ok)}.ktask.no{border-color:var(--bad)}.ktask.part{border-color:#d9730d}
+.ktask .opts2{display:grid;gap:6px}.ktask .opts2 label{display:flex;gap:10px;align-items:center;border:2px solid var(--line);padding:8px 12px;font-weight:600}
+.ktask .opts2 input{width:20px;height:20px;accent-color:var(--ink)}
+.kres{border:3px solid var(--ink);background:var(--bg);padding:22px;margin-bottom:18px}
+.kres .big{font-weight:800;font-size:clamp(44px,8vw,72px);line-height:1}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;background:var(--soft);padding:10px;border:1px dashed var(--ink)}
+.errs{list-style:none;padding:0;margin:8px 0}.errs li{padding:6px 0;border-bottom:1px solid var(--line)}
+.lines{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.lines button{width:100%;text-align:left;border:2px solid var(--line);background:var(--bg);padding:10px 12px;font-weight:600;min-height:44px;font-family:inherit}
+.lines button.sel{border-color:var(--ink);background:var(--mark);color:#1d2b64}
+.lines button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.lines button.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.fd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:18px}
+</style>
+<section class="view" id="v-klausur" role="tabpanel">
+  <div id="kBox"></div>
+  <details class="card" id="teach" style="margin-top:22px" hidden><summary style="cursor:pointer;font-weight:800">Für die Lehrkraft: Ergebnis-Code prüfen</summary><p style="font-size:14px;color:var(--grey)">Schülerinnen und Schüler schicken Ihnen nach der Probeklausur einen Ergebnis-Code. Hier einfügen, um Name, Datum, Punkte und Note zu sehen. Die Prüfsumme erkennt nachträglich veränderte Codes – eine echte Fälschungssicherheit ist das aber nicht.</p><textarea id="kCodeIn" placeholder="TRK-…"></textarea><div class="acts"><button class="btn" id="kCodeChk">Code prüfen</button></div><div id="kCodeOut"></div></details>
+</section>
+<section class="view" id="v-fehler" role="tabpanel">
+  <p class="intro">Jede Rechnung enthält genau einen typischen Klassenarbeitsfehler. Klicken Sie auf die falsche Zeile und tragen Sie das richtige Ergebnis ein. Richtig gefunden und berichtigt: 10 Punkte, beim ersten Versuch +5 Bonus.</p>
+  <div class="fd" id="fdBox"></div>
+</section>
+<section class="view" id="v-spiel" role="tabpanel">
+  <div class="game">
+    <div class="stage">
+      <div class="hud"><div><b id="wRound">–</b><small>Runde</small></div><div><b id="wPts">0</b><small>Spielpunkte</small></div><div><b id="wStreak">0</b><small>Volltreffer in Folge</small></div></div>
+      <div id="wArea"></div>
+    </div>
+    <aside>
+      <h3>Spielregeln</h3>
+      <ul>
+        <li>Level 1: Der Kunde braucht eine Ausgangsspannung. Level 2: auch Windungsspannung und Ströme, mit 90 Sekunden und angezeigter Formel. Rechnen Sie N₂ aus (gern mit Taschenrechner) und wickeln Sie genau so viele Windungen auf. Pro Auftrag 60 Sekunden.</li>
+        <li>Gedrückt halten = wickeln (wird schneller). +1 / −1 zum Feinjustieren.</li>
+        <li>Exakt getroffen <b>+30</b></li><li>±1 Windung <b>+15</b></li><li>innerhalb 3 % <b>+5</b></li><li>Zeitbonus <b>bis +10</b></li>
+        <li>Bonus fürs Gesamtkonto je Volltreffer <b>+5</b></li>
+      </ul>
+      <h3>Bestwert</h3><ul><li>Rekord Level 1 <b id="wBest">0</b></li><li>Rekord Level 2 <b id="wBest2">0</b></li><li>Ihr Titel <b id="wTitle">–</b></li></ul>
+    </aside>
+  </div>
+</section>
+
+<style>
+.hrcard{border:3px solid var(--ink);background:var(--bg);padding:16px;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:640px){.hrcard{grid-template-columns:minmax(0,1fr)}}
+.hrcard svg{width:100%;height:auto;display:block}
+.hrq{font-size:clamp(20px,2.6vw,28px);font-weight:800;line-height:1.2;margin:0 0 14px}
+.hrbtn{display:grid;gap:10px}
+.hrbtn button{min-height:64px;font-size:20px;font-weight:800;border:3px solid var(--ink);background:var(--bg);color:var(--ink)}
+.hrbtn button:hover:not(:disabled){background:var(--soft)}
+.hrbtn button.ok{background:var(--ok);border-color:var(--ok);color:#fff}.hrbtn button.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.hrcard.flash{animation:fl .35s}@keyframes fl{50%{transform:scale(1.02)}}
+.ap svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.ap .term{cursor:pointer}
+.aphint{font-size:14px;color:var(--grey)}
+</style>
+<section class="view" id="v-hr" role="tabpanel">
+  <div class="game">
+    <div class="stage">
+      <div class="hud"><div><b id="hrTime">60</b><small>Sekunden</small></div><div><b id="hrPts">0</b><small>Spielpunkte</small></div><div><b id="hrCombo">x1</b><small>Combo</small></div><div><b id="hrLvl">1</b><small>Stufe</small></div></div>
+      <div class="clock"><i id="hrBar" style="width:100%"></i></div>
+      <div id="hrArea"></div>
+    </div>
+    <aside>
+      <h3>Spielregeln</h3>
+      <ul><li>Schnell entscheiden – ohne Taschenrechner!</li><li>Stufe 1: Steigt oder sinkt die Spannung?</li><li>Stufe 2: Steigt oder sinkt der Strom?</li><li>Stufe 3: Wie groß ist U₂ ungefähr?</li><li>Richtig <b>+10 × Combo</b></li><li>Combo steigt alle 3 Treffer <b>bis x4</b></li><li>Falsch <b>−5, Combo weg</b></li><li>Tasten: ↑ / ↓ oder 1 / 2 / 3</li></ul>
+      <h3>Bestwert</h3><ul><li>Rekord <b id="hrBest">0</b></li></ul>
+    </aside>
+  </div>
+</section>
+<section class="view" id="v-ap" role="tabpanel">
+  <div class="game">
+    <div class="stage ap">
+      <div class="hud"><div><b id="apLvl">–</b><small>Auftrag</small></div><div><b id="apPts">0</b><small>Spielpunkte</small></div><div><b id="apTry">0</b><small>Versuche</small></div></div>
+      <div id="apArea"></div>
+    </div>
+    <aside>
+      <h3>Spielregeln</h3>
+      <ul><li>Die Sekundärwicklung hat mehrere Anschlussklemmen (wie Bild 3 im Arbeitsblatt).</li><li>Klicken Sie zwei Klemmen an – dazwischen liegt die Ausgangsspannung.</li><li>Spannung = Windungen zwischen den Klemmen · Windungsspannung</li><li>Beim 1. Versuch richtig <b>+20</b></li><li>Beim 2. Versuch <b>+10</b></li><li>Beim 3. Versuch <b>+5</b></li><li>Ab Auftrag 5 müssen Sie die Windungsspannung erst ausrechnen.</li></ul>
+      <h3>Bestwert</h3><ul><li>Rekord <b id="apBest">0</b></li></ul>
+    </aside>
+  </div>
+</section>
+<style>
+.spick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.sp{border:2px solid var(--ink);background:var(--bg);padding:18px}
+.sp h3{font-size:18px;margin-bottom:8px}
+.sp p{margin:6px 0;font-size:14px}
+.f{background:var(--mark);color:#1d2b64;padding:1px 6px;font-weight:700;white-space:nowrap}
+</style>
+<section class="view" id="v-spick" role="tabpanel">
+  <div class="spick">
+    <div class="sp"><h3>Spannungsübersetzung</h3><p><span class="f">ü = U₁ / U₂ = N₁ / N₂</span></p><p><span class="f">U₂ = U₁ · N₂ / N₁</span> · <span class="f">N₂ = N₁ · U₂ / U₁</span></p><p>Mehr Windungen → mehr Spannung. Angabe des Übersetzungsverhältnisses z. B. ü = 19,2 : 1.</p></div>
+    <div class="sp"><h3>Stromübersetzung (ideal)</h3><p><span class="f">I₁ / I₂ = N₂ / N₁ = U₂ / U₁</span></p><p><span class="f">I₁ = I₂ · N₂ / N₁</span></p><p>Ströme verhalten sich <b>umgekehrt</b> wie die Windungszahlen: Die Seite mit weniger Windungen führt den größeren Strom.</p></div>
+    <div class="sp"><h3>Leistung</h3><p>Idealer Trafo: <span class="f">P₁ = P₂</span> bzw. <span class="f">U₁ · I₁ = U₂ · I₂</span></p><p>Scheinleistung <span class="f">S = U · I</span> in VA. Realer Trafo: <span class="f">η = P₂ / P₁</span> &lt; 100 %.</p></div>
+    <div class="sp"><h3>Windungsspannung</h3><p>Spannung je Windung: <span class="f">U_W = U₁ / N₁ = U₂ / N₂</span></p><p><span class="f">N = U / U_W</span> · Bei Anzapfungen werden die Spannungen der Teilwicklungen addiert.</p></div>
+    <div class="sp"><h3>Was bleibt, was ändert sich?</h3><p><b>Spannung:</b> wird verändert · <b>Strom:</b> wird verändert · <b>Frequenz:</b> bleibt unverändert.</p><p><b>DC geht nicht:</b> Gleichstrom → konstantes Magnetfeld → keine Flussänderung → keine Induktion. Der Strom wird nur vom Drahtwiderstand begrenzt – die Wicklung überhitzt.</p></div>
+    <div class="sp"><h3>Verluste</h3><p><b>Eisenverluste</b> (im Kern): Hystereseverluste (Ummagnetisierung) und Wirbelstromverluste – verringert durch geblechten Kern.</p><p><b>Kupferverluste</b> (in den Wicklungen): Erwärmung durch den Drahtwiderstand, steigen mit dem Strom.</p></div>
+  </div>
+</section>
+<footer class="wrap" style="border-top:2px solid var(--ink);padding:18px 0 32px;color:var(--grey);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between"><span>Autor: <span class="hand" style="font-size:24px;color:var(--ink)">Bornfelder</span></span><span>Einphasentransformator · Stand: Dezember 2026 · Übungsmaterial für den Unterricht</span></footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('de-DE',{maximumFractionDigits:d}):'–';
+const num=v=>{v=String(v).trim().replace(/\s/g,'').replace(/[A-Za-zΩµ]+$/,'');if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)};
+const S={pts:0,bon:0};const paint=()=>{$('sPts').textContent=S.pts;$('sBon').textContent=S.bon;$('sTot').textContent=S.pts+S.bon};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1900)};
+const add=(p,b,m)=>{S.pts+=p;S.bon+=b;paint();if(m)toast(m)};
+const once=new Set();let prog={};try{prog=JSON.parse(localStorage.getItem('trafo-prog')||'{}')}catch(e){}
+const mark=(k,v=1)=>{prog[k]=v;try{localStorage.setItem('trafo-prog',JSON.stringify(prog))}catch(e){}if(typeof drawMap==='function')drawMap()};
+const award=(k,p,b,m)=>{if(once.has(k))return false;once.add(k);b=Math.max(b,3);add(p,b,`${p?'+'+p+' · ':''}+${b} Bonus`);mark(k);return true};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const close=(v,t,tol=1)=>Number.isFinite(v)&&Math.abs(v-t)<=Math.abs(t)*tol/100+1e-9;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sol]');if(b){$(b.dataset.sol).classList.toggle('on')}});
+
+/* ---------- Trafo-Zeichnung ---------- */
+function trafo(o){const v=(k,d)=>o[k]===undefined?null:o[k];const W=230,H=200;const coil=(x,n,dir)=>{let s='';for(let i=0;i<n;i++){const y=58+i*(84/n);s+=`<ellipse cx="${x}" cy="${y+42/n}" rx="20" ry="${42/n}" fill="none" stroke="var(--cu)" stroke-width="2.6"/>`}return s};
+ const lab=(x,y,t,a='start',hl)=>t?`<text x="${x}" y="${y}" font-size="12.5" font-weight="${hl?800:600}" text-anchor="${a}" fill="${hl?'var(--red)':'var(--ink)'}">${t}</text>`:'';
+ const q=k=>o.ask===k;const T=(k,label,unit)=>o[k]!==undefined||q(k)?`${label} = ${q(k)?'?':(typeof o[k]==='number'?fmt(o[k],4):esc(o[k]))+(unit?' '+unit:'')}`:'';
+ return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="62" y="44" width="106" height="112" rx="4" fill="var(--core)" opacity=".55"/><rect x="88" y="68" width="54" height="64" fill="var(--bg)"/><rect x="62" y="44" width="106" height="112" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.6"/><rect x="88" y="68" width="54" height="64" fill="none" stroke="var(--ink)" stroke-width="1.2"/>
+ ${coil(75,Math.min(10,Math.max(4,Math.round((o.n1v||8)))),1)}${coil(155,Math.min(10,Math.max(3,Math.round((o.n2v||5)))),1)}
+ <text x="75" y="64" font-size="11" text-anchor="middle" font-weight="800" fill="var(--ink)">N₁</text><text x="155" y="64" font-size="11" text-anchor="middle" font-weight="800" fill="var(--ink)">N₂</text>
+ <path d="M8 70 H55 M8 132 H55 M175 70 H222 M175 132 H222" stroke="var(--cu)" stroke-width="2"/>
+ ${o.showU!==false?`<path d="M18 80 V122" stroke="#1f6fd1" stroke-width="2"/><path d="M13 116 l5 8 5 -8" fill="#1f6fd1"/><path d="M212 80 V122" stroke="#1f6fd1" stroke-width="2"/><path d="M207 116 l5 8 5 -8" fill="#1f6fd1"/><text x="26" y="104" font-size="11" fill="#1f6fd1" font-weight="700">U₁</text><text x="190" y="104" font-size="11" fill="#1f6fd1" font-weight="700">U₂</text>`:''}
+ ${o.showI?`<path d="M28 64 H48" stroke="#db2777" stroke-width="2"/><path d="M44 60 l7 4 -7 4" fill="#db2777"/><path d="M182 64 H202" stroke="#db2777" stroke-width="2"/><path d="M198 60 l7 4 -7 4" fill="#db2777"/><text x="20" y="62" font-size="11" fill="#db2777" font-weight="700">I₁</text><text x="206" y="62" font-size="11" fill="#db2777" font-weight="700">I₂</text>`:''}
+ ${lab(8,18,T('N1','N₁'),'start',q('N1'))}${lab(222,18,T('N2','N₂'),'end',q('N2'))}${lab(8,34,T('I1','I₁','A'),'start',q('I1'))}${lab(222,34,T('I2','I₂',o.i2u||'A'),'end',q('I2'))}
+ ${lab(8,180,T('U1','U₁',o.u1u||'V'),'start',q('U1'))}${lab(222,180,T('U2','U₂','V'),'end',q('U2'))}</svg>`}
+
+/* ---------- Teil 0 ---------- */
+const LABS=[[1,'Eisenkern (geblecht)',115,50],[2,'Primärwicklung N₁',120,150],[3,'Sekundärwicklung N₂',402,150],[4,'Magnetischer Fluss Φ',260,40],[5,'Eingangsspannung U₁',40,150],[6,'Ausgangsspannung U₂',480,150]];
+$('labSvg').innerHTML=`<rect x="140" y="60" width="240" height="190" rx="6" fill="var(--core)" opacity=".55"/><rect x="190" y="105" width="140" height="100" fill="var(--bg)"/><rect x="140" y="60" width="240" height="190" rx="6" fill="none" stroke="var(--ink)" stroke-width="2"/><rect x="190" y="105" width="140" height="100" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+ ${Array.from({length:9},(_,i)=>`<ellipse cx="165" cy="${110+i*10.5}" rx="34" ry="5.2" fill="none" stroke="var(--cu)" stroke-width="3"/>`).join('')}${Array.from({length:5},(_,i)=>`<ellipse cx="355" cy="${128+i*13}" rx="34" ry="6.5" fill="none" stroke="var(--cu)" stroke-width="3"/>`).join('')}
+ <path d="M160 82 H360 M360 82 Q368 82 368 92 M160 230 H360" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="M300 76 l12 6 -12 6" fill="var(--red)"/><path d="M220 224 l-12 6 12 6" fill="var(--red)"/>
+ <path d="M30 110 H131 M30 205 H131 M389 128 H490 M389 180 H490" stroke="var(--cu)" stroke-width="2.4"/><circle cx="30" cy="110" r="4" fill="var(--ink)"/><circle cx="30" cy="205" r="4" fill="var(--ink)"/><circle cx="490" cy="128" r="4" fill="var(--ink)"/><circle cx="490" cy="180" r="4" fill="var(--ink)"/>
+ <path d="M42 122 V192" stroke="#1f6fd1" stroke-width="2.5"/><path d="M36 186 l6 10 6 -10" fill="#1f6fd1"/><path d="M478 138 V170" stroke="#1f6fd1" stroke-width="2.5"/><path d="M472 164 l6 10 6 -10" fill="#1f6fd1"/>
+ ${LABS.map(([n,,x,y])=>`<circle cx="${x}" cy="${y}" r="13" fill="var(--ink)"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--bg)">${n}</text>`).join('')}`;
+const LOPT=shuffle(LABS.map(l=>l[1]));
+$('labSel').innerHTML=LABS.map(([n])=>`<label><b>${n}</b><select id="lab${n}"><option value="">bitte wählen</option>${LOPT.map(o=>`<option>${esc(o)}</option>`).join('')}</select></label>`).join('');
+$('labChk').onclick=()=>{let ok=0;LABS.forEach(([n,t])=>{const s=$('lab'+n),r=s.value===t;s.classList.toggle('ok',r);s.classList.toggle('no',!r);if(r)ok++});const f=$('labFb');f.className='fb on '+(ok===6?'ok':'no');f.innerHTML=`<strong>${ok} von 6 richtig.</strong>${ok===6?'Perfekt beschriftet!':'Rot markierte Felder noch einmal prüfen.'}`;if(ok===6&&award('lab',10,5,'+10 · +5 Bonus'))$('c0a').classList.add('done')};
+const STEPS=['An die Primärwicklung wird eine Wechselspannung U₁ angelegt.','In der Primärwicklung fließt ein Wechselstrom.','Der Wechselstrom erzeugt ein magnetisches Wechselfeld.','Der Eisenkern leitet und bündelt den magnetischen Fluss Φ.','Der sich ändernde Fluss durchsetzt die Sekundärwicklung.','In der Sekundärwicklung wird eine Wechselspannung U₂ induziert (Induktion).'];
+let order=shuffle(STEPS.map((_,i)=>i));
+function sortR(){$('sortL').innerHTML=order.map((k,i)=>`<li data-i="${i}"><b>${i+1}.</b><span>${esc(STEPS[k])}</span><button aria-label="nach oben" data-up="${i}">▲</button><button aria-label="nach unten" data-dn="${i}">▼</button></li>`).join('');
+ document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[order[i-1],order[i]]=[order[i],order[i-1]];sortR()}});document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;if(i<order.length-1){[order[i+1],order[i]]=[order[i],order[i+1]];sortR()}})}
+sortR();$('sortMix').onclick=()=>{order=shuffle(order);sortR();$('sortFb').className='fb'};
+$('sortChk').onclick=()=>{let ok=0;document.querySelectorAll('#sortL li').forEach((li,i)=>{const r=order[i]===i;li.classList.toggle('ok',r);li.classList.toggle('no',!r);if(r)ok++});const f=$('sortFb');f.className='fb on '+(ok===6?'ok':'no');f.innerHTML=`<strong>${ok} von 6 an der richtigen Stelle.</strong>${ok===6?'Richtig! So arbeitet der Transformator: Wechselspannung → Wechselstrom → Wechselfeld → Fluss im Kern → Induktion in N₂.':'Tipp: Zuerst Spannung, dann Strom, dann Magnetfeld …'}`;if(ok===6&&award('sort',10,5,'+10 · +5 Bonus'))$('c0b').classList.add('done')};
+const OPEN=[['c','c) Begründen Sie, weshalb ein Trafo nicht mit DC funktioniert.',[['konstant','gleichbleibend'],['Magnetfeld','Fluss'],['keine Änderung','ändert sich nicht','keine Flussänderung','keine Veränderung'],['Induktion','induziert']],'Bei Gleichspannung fließt ein konstanter Gleichstrom. Er erzeugt ein konstantes Magnetfeld, der magnetische Fluss ändert sich nicht. Ohne Flussänderung wird in der Sekundärwicklung keine Spannung induziert. Zusätzlich wird der Strom in der Primärwicklung nur durch den kleinen Drahtwiderstand begrenzt – die Wicklung würde überhitzen.'],
+ ['d','d) Wie verhalten sich Eingangs- und Ausgangsleistung bei einem idealen Transformator?',[['gleich','P1 = P2','P₁ = P₂','identisch'],['verlust','keine Verluste','verlustfrei','100']],'Beim idealen Transformator gibt es keine Verluste. Die Eingangsleistung ist gleich der Ausgangsleistung: P₁ = P₂ bzw. U₁ · I₁ = U₂ · I₂ (Wirkungsgrad 100 %).']];
+$('open0').innerHTML=OPEN.map(o=>`<div class="card" id="c0${o[0]}"><h3>${esc(o[1])}</h3><textarea id="ot${o[0]}" placeholder="Ihre Antwort …"></textarea><div class="kw" id="ok${o[0]}">${o[2].map(()=>'<span>?</span>').join('')}</div><div class="acts"><button class="btn" data-op="${o[0]}">Prüfen</button><button class="btn ghost" data-sol="os${o[0]}">Musterlösung</button></div><div class="sol" id="os${o[0]}">${esc(o[3])}</div></div>`).join('');
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const o=OPEN.find(x=>x[0]===b.dataset.op),txt=$('ot'+o[0]).value.toLowerCase();if(txt.trim().length<8){toast('Schreiben Sie erst eine Antwort.');return}let h=0;$('ok'+o[0]).innerHTML=o[2].map(a=>{const hit=a.some(w=>txt.includes(w.toLowerCase()));if(hit)h++;return `<span class="${hit?'hit':''}">${esc(a[0])}</span>`}).join('');$('os'+o[0]).classList.add('on');
+ if(h===o[2].length){if(award('open'+o[0],10,5,'Alle Fachbegriffe! +10 · +5 Bonus'))$('c0'+o[0]).classList.add('done')}else toast(`${h}/${o[2].length} Fachbegriffe gefunden`)});
+const EG=[['Spannung','wird verändert'],['Stromstärke','wird verändert'],['Frequenz','unverändert']];
+$('eBody').innerHTML=EG.map((e,i)=>`<tr><td><b>${e[0]}</b></td><td><select id="eg${i}"><option value="">bitte wählen</option><option>unverändert</option><option>wird verändert</option></select></td></tr>`).join('');
+$('eChk').onclick=()=>{let ok=0;EG.forEach((e,i)=>{const s=$('eg'+i),r=s.value===e[1];s.classList.toggle('ok',r);s.classList.toggle('no',!r);if(r)ok++});const f=$('eFb');f.className='fb on '+(ok===3?'ok':'no');f.innerHTML=`<strong>${ok} von 3 richtig.</strong>Spannung und Strom werden übersetzt, die Frequenz bleibt gleich (50 Hz rein, 50 Hz raus).`;if(ok===3&&award('e',10,0,'+10'))$('c0e').classList.add('done')};
+const tickTask=(box,list,btn,fb,key,msg,card)=>{$(box).innerHTML=list.map((l,i)=>`<label id="${box}l${i}"><input type="checkbox" id="${box}c${i}"> ${l[0]}</label>`).join('');
+ $(btn).onclick=()=>{let ok=true;list.forEach((l,i)=>{const c=$(box+'c'+i).checked,r=c===l[1];$(box+'l'+i).className=c||l[1]?(r?'ok':'no'):'';if(!r)ok=false});const f=$(fb);f.className='fb on '+(ok?'ok':'no');f.innerHTML=`<strong>${ok?'Richtig!':'Noch nicht ganz.'}</strong>${msg}`;if(ok&&award(key,10,0,'+10'))$(card).classList.add('done')}};
+tickTask('fTick',[['Hystereseverluste (Ummagnetisierung)',true],['Wirbelstromverluste',true],['Kupferverluste',false],['Reibungsverluste',false]],'fChk','fFb','f','Im Eisenkern entstehen Hysterese- und Wirbelstromverluste (zusammen: Eisenverluste). Kupferverluste entstehen in den Wicklungen, Reibung gibt es im Trafo nicht.','c0f');
+tickTask('gTick',[['Es gilt dann U₂ = 5 · U₁',true],['Es gilt dann U₁ = 5 · U₂',false],['Es gilt dann I₂ = 5 · I₁',false],['Es gilt dann I₁ = 5 · I₂',true]],'gChk','gFb','g','Die Spannung steigt mit der Windungszahl: U₂ = 5 · U₁. Die Ströme verhalten sich umgekehrt: I₂ ist nur ein Fünftel von I₁, also I₁ = 5 · I₂.','c0g');
+
+/* ---------- Teil I: Nr. 1–8 ---------- */
+const EIGHT=[
+ {o:{N1:1200,N2:300,U1:230,ask:'U2',n1v:9,n2v:5},v:57.5,u:'V',s:'U₂ = U₁ · N₂ / N₁ = 230 V · 300 / 1200 = 57,5 V'},
+ {o:{N1:900,N2:450,U2:24,ask:'U1',n1v:8,n2v:6},v:48,u:'V',s:'U₁ = U₂ · N₁ / N₂ = 24 V · 900 / 450 = 48 V'},
+ {o:{I2:2,U1:230,U2:23,ask:'I1',showI:1,n1v:10,n2v:4},v:0.2,u:'A',s:'I₁ = I₂ · U₂ / U₁ = 2 A · 23 V / 230 V = 0,2 A'},
+ {o:{I1:5,U1:'10 kV',U2:400,ask:'I2',showI:1,u1u:'',n1v:10,n2v:4},v:125,u:'A',s:'I₂ = I₁ · U₁ / U₂ = 5 A · 10 000 V / 400 V = 125 A'},
+ {o:{N1:1800,N2:90,I1:0.5,ask:'I2',showI:1,showU:false,n1v:10,n2v:3},v:10,u:'A',s:'I₂ = I₁ · N₁ / N₂ = 0,5 A · 1800 / 90 = 10 A'},
+ {o:{N2:600,I1:4,I2:'200 mA',ask:'N1',showI:1,showU:false,i2u:'',n1v:4,n2v:9},v:30,u:'Windungen',s:'N₁ = N₂ · I₂ / I₁ = 600 · 0,2 A / 4 A = 30 Windungen'},
+ {o:{N1:1150,U1:230,U2:12,ask:'N2',n1v:9,n2v:4},v:60,u:'Windungen',s:'N₂ = N₁ · U₂ / U₁ = 1150 · 12 V / 230 V = 60 Windungen'},
+ {o:{N1:800,N2:200,I2:4,ask:'I1',showI:1,showU:false,n1v:9,n2v:4},v:1,u:'A',s:'I₁ = I₂ · N₂ / N₁ = 4 A · 200 / 800 = 1 A'}];
+const NAMES={U1:'U₁',U2:'U₂',I1:'I₁',I2:'I₂',N1:'N₁',N2:'N₂'};
+function tcard(t,id,nr){return `<div class="tc" id="tc${id}"><div class="pic"><span class="nr">Nr.: ${nr}</span>${trafo(t.o)}</div><div class="work"><b class="l">Lösung:</b><div class="inrow"><label>${NAMES[t.o.ask]} =<input type="text" inputmode="decimal" id="ti${id}" autocomplete="off"></label><span class="unit">${esc(t.u)}</span></div><div class="acts"><button class="btn" data-tc="${id}">Prüfen</button><button class="btn ghost" data-sol="ts${id}">Lösungsweg</button></div><div class="fb" id="tf${id}"></div><div class="sol" id="ts${id}"><span class="eq">${esc(t.s)}</span></div></div></div>`}
+const TC={};EIGHT.forEach((t,i)=>TC['e'+i]=t);
+$('eight').innerHTML=EIGHT.map((t,i)=>tcard(t,'e'+i,i+1)).join('');
+function bindTC(root){root.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const id=b.dataset.tc,t=TC[id],v=num($('ti'+id).value),inp=$('ti'+id);if(!Number.isFinite(v)){toast('Bitte eine Zahl eingeben.');return}
+ let ok=close(v,t.v,1.2);if(!ok&&t.u==='A'&&close(v/1000,t.v,1.2))ok='mA';const f=$('tf'+id);inp.classList.toggle('ok',!!ok);inp.classList.toggle('no',!ok);
+ if(ok==='mA'){f.className='fb on no';f.innerHTML='<strong>Fast!</strong>Ihr Wert passt in mA – gefragt ist die Angabe in A.';return}
+ f.className='fb on '+(ok?'ok':'no');f.innerHTML=ok?'<strong>Richtig!</strong>':'<strong>Noch nicht.</strong>Formel prüfen: Spannungen wie Windungen, Ströme umgekehrt.';if(ok&&award('tc'+id,10,0,'+10'))$('tc'+id).classList.add('done')})}
+bindTC($('eight'));
+let genN=9;
+function genOne(){const r=a=>a[Math.floor(Math.random()*a.length)];const type=r(['U2','U1','N2','N1','I1','I2','I2n','I1n']);
+ const N1=r([400,460,575,690,800,920,1000,1150,1380,1600,2300]),U1=r([230,230,230,400,120,24]);let N2=Math.max(10,Math.round(N1*r([3,5,6,8,9,12,15,18,24,42])/U1));const U2=Math.round(U1*N2/N1*100)/100;const I2=r([.5,1,1.5,2,2.5,4,5,8,10]);const I1=Math.round(I2*N2/N1*1e4)/1e4;
+ let t;switch(type){
+  case 'U2':t={o:{N1,N2,U1,ask:'U2'},v:U1*N2/N1,u:'V',s:`U₂ = U₁ · N₂ / N₁ = ${fmt(U1)} V · ${N2} / ${N1} = ${fmt(U1*N2/N1)} V`};break;
+  case 'U1':t={o:{N1,N2,U2,ask:'U1'},v:U2*N1/N2,u:'V',s:`U₁ = U₂ · N₁ / N₂ = ${fmt(U2)} V · ${N1} / ${N2} = ${fmt(U2*N1/N2)} V`};break;
+  case 'N2':t={o:{N1,U1,U2,ask:'N2'},v:N1*U2/U1,u:'Windungen',s:`N₂ = N₁ · U₂ / U₁ = ${N1} · ${fmt(U2)} V / ${fmt(U1)} V = ${fmt(N1*U2/U1,1)} Windungen`};break;
+  case 'N1':t={o:{N2,U1,U2,ask:'N1'},v:N2*U1/U2,u:'Windungen',s:`N₁ = N₂ · U₁ / U₂ = ${N2} · ${fmt(U1)} V / ${fmt(U2)} V = ${fmt(N2*U1/U2,1)} Windungen`};break;
+  case 'I1':t={o:{I2,U1,U2,ask:'I1',showI:1},v:I2*U2/U1,u:'A',s:`I₁ = I₂ · U₂ / U₁ = ${fmt(I2)} A · ${fmt(U2)} V / ${fmt(U1)} V = ${fmt(I2*U2/U1,4)} A`};break;
+  case 'I2':t={o:{I1,U1,U2,ask:'I2',showI:1},v:I1*U1/U2,u:'A',s:`I₂ = I₁ · U₁ / U₂ = ${fmt(I1,4)} A · ${fmt(U1)} V / ${fmt(U2)} V = ${fmt(I1*U1/U2,3)} A`};break;
+  case 'I2n':t={o:{N1,N2,I1,ask:'I2',showI:1,showU:false},v:I1*N1/N2,u:'A',s:`I₂ = I₁ · N₁ / N₂ = ${fmt(I1,4)} A · ${N1} / ${N2} = ${fmt(I1*N1/N2,3)} A`};break;
+  default:t={o:{N1,N2,I2,ask:'I1',showI:1,showU:false},v:I2*N2/N1,u:'A',s:`I₁ = I₂ · N₂ / N₁ = ${fmt(I2)} A · ${N2} / ${N1} = ${fmt(I2*N2/N1,4)} A`}}
+ t.o.n1v=8;t.o.n2v=N2<N1?4:9;return t}
+$('genMore').onclick=()=>{let h='';for(let k=0;k<3;k++){const t=genOne(),id='g'+genN;TC[id]=t;h+=tcard(t,id,genN);genN++}const d=document.createElement('div');d.style.display='contents';d.innerHTML=h;$('genBox').append(...d.children);bindTC($('genBox'))};
+
+/* ---------- Textaufgaben ---------- */
+// p: [Label, Ergebnis, Einheit, Toleranz%]
+const TEXT=[
+ {h:'Teil II · Aufgabe 1',t:'Ein Transformator mit der Eingangsspannung U₁ = 230 V hat primärseitig N₁ = 920 Windungen. Die Ausgangsspannung beträgt 12 V.',p:[['a) Windungszahl N₂',48,'Windungen'],['b) I₂ bei R = 60 Ω',0.2,'A'],['b) Primärstrom I₁',10.43,'mA',1.5]],s:['N₂ = N₁ · U₂ / U₁ = 920 · 12 V / 230 V = 48','I₂ = U₂ / R = 12 V / 60 Ω = 0,2 A','I₁ = I₂ · N₂ / N₁ = 0,2 A · 48 / 920 = 0,01043 A = 10,43 mA']},
+ {h:'Teil II · Aufgabe 2',t:'Die Sekundärwicklung eines idealen Transformators soll so unterteilt werden, dass Spannungen von 4 V, 6 V und 9 V erzeugt werden können. Bei wie vielen Windungen muss jeweils ein Abgriff erfolgen, wenn die Primärwicklung für 230 V ausgelegt ist und 690 Windungen besitzt?',p:[['Abgriff für 4 V',12,'Windungen',0],['Abgriff für 6 V',18,'Windungen',0],['Abgriff für 9 V',27,'Windungen',0]],s:['N₂ = N₁ · U₂ / U₁ = 690 · 4 V / 230 V = 12','N₂ = 690 · 6 V / 230 V = 18','N₂ = 690 · 9 V / 230 V = 27']},
+ {h:'Teil III · Aufgabe 1',t:'Die Ausgangswicklung eines Transformators hat N₂ = 60, die Eingangswicklung N₁ = 1380 Windungen. Die Ausgangsspannung beträgt U₂ = 10 V. Berechnen Sie a) die Eingangsspannung U₁ und b) das Übersetzungsverhältnis ü.',p:[['a) U₁',230,'V'],['b) ü (Zahl vor „: 1“)',23,': 1']],s:['U₁ = N₁ · U₂ / N₂ = 1380 · 10 V / 60 = 230 V','ü = U₁ / U₂ = 230 V / 10 V = 23 → ü = 23 : 1']},
+ {h:'Teil III · Aufgabe 2',t:'Ein Netztransformator mit der Eingangsspannung 230 V hat auf der Eingangsseite 1150, auf der Ausgangsseite 90 Windungen. Wie groß sind a) die Ausgangsspannung, b) das Übersetzungsverhältnis?',p:[['a) U₂',18,'V'],['b) ü',12.78,': 1']],s:['U₂ = U₁ · N₂ / N₁ = 230 V · 90 / 1150 = 18 V','ü = U₁ / U₂ = 230 V / 18 V = 12,78 → ü = 12,8 : 1']},
+ {h:'Teil III · Aufgabe 3',t:'Ein Trenntransformator 230/24 V hat auf der Ausgangsseite 144 Windungen. Welche Windungszahl hat die Eingangswicklung?',p:[['N₁',1380,'Windungen']],s:['N₁ = U₁ · N₂ / U₂ = 230 V · 144 / 24 V = 1380']},
+ {h:'Teil III · Aufgabe 4',t:'Ein Transformator mit der Eingangsspannung U₁ = 230 V hat die Eingangswindungszahl N₁ = 1035. Die Ausgangsspannung beträgt 6 V. Berechnen Sie die Windungszahl der Ausgangswicklung.',p:[['N₂',27,'Windungen']],s:['N₂ = U₂ · N₁ / U₁ = 6 V · 1035 / 230 V = 27']},
+ {h:'Teil III · Aufgabe 5',t:'Ein Transformator mit der Eingangsspannung U₁ = 230 V hat primärseitig N₁ = 2300 Windungen und das Übersetzungsverhältnis ü = 20. Berechnen Sie a) die Ausgangsspannung U₂ und b) die Windungszahl N₂ der Sekundärseite.',p:[['a) U₂',11.5,'V'],['b) N₂',115,'Windungen']],s:['U₂ = U₁ / ü = 230 V / 20 = 11,5 V','N₂ = N₁ / ü = 2300 / 20 = 115 Windungen']},
+ {h:'Teil III · Aufgabe 6',t:'Ein Transformator (Bild) hat die Eingangsspannung U₁ = 230 V. Die Spannung an jeder Windung (Windungsspannung) beträgt 0,25 V. Wicklung I = 40, II = 80, III = 200 Windungen. Berechnen Sie a) die Windungszahl der Eingangswicklung und b) die 6 möglichen Ausgangsspannungen.',img:'taps',p:[['a) N₁',920,'Windungen'],['2.1–2.3 (I)',10,'V'],['2.3–2.4 (II)',20,'V'],['2.4–2.2 (III)',50,'V'],['2.1–2.4 (I+II)',30,'V'],['2.1–2.2 (I+II+III)',80,'V'],['2.3–2.2 (II+III)',70,'V']],s:['N₁ = U₁ / U_W = 230 V / 0,25 V = 920','U_I = 40 · 0,25 V = 10 V · U_II = 80 · 0,25 V = 20 V · U_III = 200 · 0,25 V = 50 V','I + II = 30 V · I + II + III = 80 V · II + III = 70 V']},
+ {h:'Teil III · Aufgabe 7',t:'Ein Transformator für U₁ = 230 V hat eine Windungsspannung von 0,1 V und ein Übersetzungsverhältnis ü = 1 : 2. Berechnen Sie a) die Windungszahlen der Eingangs- und der Ausgangswicklung und b) die Ausgangsspannung.',p:[['a) N₁',2300,'Windungen'],['a) N₂',4600,'Windungen'],['b) U₂',460,'V']],s:['N₁ = U₁ / U_W = 230 V / 0,1 V = 2300','ü = N₁ / N₂ = 1 / 2 → N₂ = 2 · 2300 = 4600','U₂ = N₂ · U_W = 4600 · 0,1 V = 460 V']}];
+const tapsSVG=(I,II,III)=>`<svg viewBox="0 0 340 170" aria-hidden="true"><text x="40" y="16" font-size="12" fill="var(--ink)" font-weight="700">1.1</text><text x="40" y="164" font-size="12" fill="var(--ink)" font-weight="700">1.2</text>${Array.from({length:8},(_,i)=>`<path d="M60 ${28+i*15} a8 7.5 0 0 1 0 15" fill="none" stroke="var(--cu)" stroke-width="2.4"/>`).join('')}<path d="M60 20 V28 M60 148 V156" stroke="var(--ink)" stroke-width="2"/><path d="M86 24 V150 M92 24 V150" stroke="var(--ink)" stroke-width="2"/>
+ ${Array.from({length:8},(_,i)=>`<path d="M120 ${28+i*15} a8 7.5 0 0 0 0 15" fill="none" stroke="var(--cu)" stroke-width="2.4"/>`).join('')}${[[28,'2.1'],[58,'2.3'],[88,'2.4'],[148,'2.2']].map(([y,t])=>`<path d="M120 ${y} H200" stroke="var(--ink)" stroke-width="1.6"/><circle cx="200" cy="${y}" r="3.5" fill="var(--ink)"/><text x="208" y="${y+4}" font-size="12" font-weight="700" fill="var(--ink)">${t}</text>`).join('')}
+ <text x="140" y="47" font-size="12" fill="var(--grey)">I</text><text x="140" y="77" font-size="12" fill="var(--grey)">II</text><text x="140" y="122" font-size="12" fill="var(--grey)">III</text><text x="240" y="60" font-size="12" fill="var(--grey)">I = ${I} Wdg.</text><text x="240" y="78" font-size="12" fill="var(--grey)">II = ${II} Wdg.</text><text x="240" y="96" font-size="12" fill="var(--grey)">III = ${III} Wdg.</text></svg>`;
+const TK={};
+function taskHTML(t,id){TK[id]=t;return `<div class="task" id="tk${id}"><h3>${esc(t.h)}</h3><p>${esc(t.t)}</p>${t.img==='taps'?tapsSVG(40,80,200):t.img==='taps2'?tapsSVG(30,90,120):''}<div>${t.p.map((p,k)=>`<div class="inrow"><label>${esc(p[0])} =<input type="text" inputmode="decimal" id="tk${id}_${k}" autocomplete="off"></label><span class="unit">${esc(p[2])}</span></div>`).join('')}</div>
+ <div class="acts"><button class="btn" data-tk="${id}">Prüfen</button><button class="btn ghost" data-sol="tks${id}">Musterlösung</button></div><div class="fb" id="tkf${id}"></div><div class="sol" id="tks${id}">${t.s.map(x=>`<span class="eq">${esc(x)}</span>`).join('')}</div></div>`}
+$('textTasks').innerHTML=TEXT.map((t,i)=>taskHTML(t,'t'+i)).join('');
+const tries={};
+document.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{const id=b.dataset.tk,t=TK[id];tries[id]=(tries[id]||0)+1;let ok=0;
+ t.p.forEach((p,k)=>{const el=$(`tk${id}_${k}`),v=num(el.value),tol=p[3]===undefined?1:p[3];const r=tol===0?Math.round(v)===p[1]&&Number.isFinite(v):close(v,p[1],Math.max(tol,.05));el.classList.toggle('ok',r);el.classList.toggle('no',!r);if(r)ok++});
+ const all=ok===t.p.length,f=$('tkf'+id);f.className='fb on '+(all?'ok':'no');f.innerHTML=`<strong>${ok} von ${t.p.length} Ergebnissen richtig.</strong>${all?'Sehr gut!':'Rot markierte Felder prüfen – oder die Musterlösung ansehen.'}`;
+ if(all&&award('tk'+id,15,tries[id]===1?5:0,tries[id]===1?'+15 · +5 Bonus erster Versuch':'+15'))$('tk'+id).classList.add('done')});
+
+/* ---------- Ankreuzaufgaben ---------- */
+const Q=[
+["Woraus besteht der Kern eines Transformators?",["Aus massivem Kupfer","Aus dünnen, gegeneinander isolierten Eisenblechen","Aus Kunststoff","Aus Aluminiumguss"],1,"Der Kern ist aus isolierten Elektroblechen geschichtet, um Wirbelströme klein zu halten.","Was verringert Wirbelströme?"],
+["Wie sind Primär- und Sekundärwicklung miteinander verbunden?",["Leitend über Klemmen","Nur über den magnetischen Fluss im Eisenkern","Über einen Kondensator","Gar nicht – sie wirken unabhängig"],1,"Die Energie wird magnetisch übertragen – galvanische Trennung.","Elektrisch getrennt …"],
+["Warum funktioniert ein Transformator nicht mit Gleichspannung?",["Weil Gleichstrom zu schwach ist","Weil sich der magnetische Fluss nicht ändert und keine Spannung induziert wird","Weil der Eisenkern Gleichstrom sperrt","Er funktioniert auch mit DC"],1,"Induktion braucht eine Flussänderung. Konstanter Strom → konstanter Fluss → keine Spannung.","Was braucht Induktion?"],
+["Welche Größe bleibt beim Trafo unverändert?",["Spannung","Stromstärke","Frequenz","Windungszahl"],2,"Spannung und Strom werden übersetzt, die Frequenz bleibt gleich.","50 Hz rein …"],
+["Welche Verluste entstehen im Eisenkern?",["Kupferverluste","Hysterese- und Wirbelstromverluste","Reibungsverluste","Lüftungsverluste"],1,"Eisenverluste = Hysterese + Wirbelströme. Kupferverluste entstehen in den Wicklungen.","Im Kern, nicht in der Wicklung."],
+["N₂ ist das Fünffache von N₁. Was gilt?",["U₂ = U₁ / 5","U₂ = 5 · U₁","I₂ = 5 · I₁","U₂ = U₁"],1,"Die Spannung verhält sich wie die Windungszahlen: U₂ = 5 · U₁. Der Strom umgekehrt: I₂ = I₁ / 5.","Mehr Windungen …",1],
+["Wie verhalten sich die Ströme zu den Windungszahlen?",["Proportional: I₁/I₂ = N₁/N₂","Umgekehrt: I₁/I₂ = N₂/N₁","Gar nicht","Quadratisch"],1,"Die Seite mit weniger Windungen führt den größeren Strom.","Umgekehrt wie bei der Spannung."],
+["Was gilt beim idealen Transformator?",["P₁ > P₂","P₁ = P₂","P₁ < P₂","P₂ = 0"],1,"Ohne Verluste ist die abgegebene Leistung gleich der aufgenommenen.","Kein Verlust …"],
+["ü = U₁ / U₂ = 230 V / 23 V. Wie groß ist ü?",["0,1","1","10","23"],2,"230 V / 23 V = 10 → ü = 10 : 1.","Teilen."],
+["N₁ = 1150, U₁ = 230 V. Welche Windungsspannung ergibt sich?",["0,2 V","2 V","5 V","1150 V"],0,"U_W = U₁ / N₁ = 230 V / 1150 = 0,2 V je Windung.","Spannung pro Windung."],
+["Ein Trafo hat N₁ = 1000, N₂ = 100. Primär fließen 0,5 A. Wie groß ist I₂ (ideal)?",["0,05 A","0,5 A","5 A","50 A"],2,"I₂ = I₁ · N₁ / N₂ = 0,5 A · 10 = 5 A.","Weniger Windungen, mehr Strom.",1],
+["Wozu dient ein Trenntransformator 230/230 V?",["Er erhöht die Spannung","Er trennt den Stromkreis galvanisch vom Netz (Schutzmaßnahme)","Er richtet gleich","Er spart Energie"],1,"Bei ü = 1 bleibt die Spannung gleich – Zweck ist die galvanische Trennung, z. B. im Labor.","Schutz …"],
+["Welche Schreibweise für das Übersetzungsverhältnis ist üblich?",["ü = 19,2 V","ü = 19,2 : 1","ü = 19,2 A","ü = 19,2 %"],1,"ü ist ein Verhältnis ohne Einheit, z. B. 19,2 : 1.","Verhältnis …"],
+["Was passiert mit U₂, wenn man N₂ halbiert (U₁ und N₁ gleich)?",["U₂ verdoppelt sich","U₂ halbiert sich","U₂ bleibt gleich","U₂ wird null"],1,"U₂ = U₁ · N₂ / N₁ – halbe Windungszahl, halbe Spannung.","Proportional."],
+["Wie ändern sich die Kupferverluste, wenn der Laststrom steigt?",["Sie sinken","Sie bleiben gleich","Sie steigen","Sie verschwinden"],2,"Kupferverluste P = I² · R steigen mit dem Strom (quadratisch).","Wärme im Draht …"],
+["Ein Trafo ist für 230/12 V gebaut. Was passiert an 230 V Gleichspannung?",["Er liefert 12 V DC","Er liefert 12 V AC","Kein U₂, sehr hoher Primärstrom – Überhitzungsgefahr","Er liefert 230 V"],2,"Ohne Flussänderung wird nichts induziert; der Strom wird nur vom kleinen Drahtwiderstand begrenzt.","Siehe Teil 0 c).",1]];
+const st={i:0,streak:0,res:Array(Q.length).fill(null),tip:false,choice:null};const L='ABCD';
+function renderQ(){if(st.i>=Q.length)return renderEnd();const q=Q[st.i],r=st.res[st.i],done=st.res.filter(x=>x).length;st.tip=false;st.choice=null;
+ $('qbox').innerHTML=`<div class="meta"><span>Aufgabe ${st.i+1} von ${Q.length}</span>${q[5]?'<span class="tag">Bonusfrage</span>':''}<span>${done} beantwortet</span></div><div class="bar"><i style="width:${done/Q.length*100}%"></i></div><h2 class="q">${esc(q[0])}</h2><div class="opts">${q[1].map((o,k)=>`<button class="opt" data-k="${k}" ${r?'disabled':''}><span class="k">${L[k]}</span><span>${esc(o)}</span></button>`).join('')}</div><div class="fb" id="fbq"></div>
+ <div class="acts"><button class="btn" id="check" disabled>Antwort prüfen</button><button class="btn ghost" id="tip" ${r?'disabled':''}>Tipp anzeigen</button><button class="btn ghost" id="prev" ${st.i?'':'disabled'}>Zurück</button><button class="btn ghost" id="next">${st.i==Q.length-1?'Auswertung':'Weiter'}</button></div>`;
+ if(r)showFb(r.ok,r.pick);document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');st.choice=+b.dataset.k;$('check').disabled=false});
+ $('check').onclick=check;$('tip').onclick=()=>{st.tip=true;const f=$('fbq');f.className='fb on';f.innerHTML='<strong>Tipp</strong>'+esc(q[4])};$('prev').onclick=()=>{st.i--;renderQ()};$('next').onclick=()=>{st.i++;renderQ()};dots()}
+function showFb(ok,pick){const q=Q[st.i];document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(k===q[2])b.classList.add('ok');else if(k===pick)b.classList.add('no')});const f=$('fbq');f.className='fb on '+(ok?'ok':'no');f.innerHTML=`<strong>${ok?'Richtig!':'Leider falsch.'} Richtig ist ${L[q[2]]}.</strong>${esc(q[3])}`}
+function check(){const q=Q[st.i],ok=st.choice===q[2];st.res[st.i]={ok,pick:st.choice};let p=0,b=0,m=[];if(ok){p=10;m.push('+10');b+=3;m.push('+3 Bonus');mark('q'+st.i);st.streak++;if(q[5]){b+=10;m.push('+10 Bonusfrage')}if(!st.tip){b+=2;m.push('+2 ohne Tipp')}if(st.streak%5===0){b+=10;m.push('+10 Serie 5')}else if(st.streak%3===0){b+=5;m.push('+5 Serie 3')}}else st.streak=0;showFb(ok,st.choice);$('check').disabled=true;$('tip').disabled=true;add(p,b,ok?m.join(' · '):'');dots()}
+function dots(){$('dots').innerHTML=Q.map((_,k)=>{const r=st.res[k];return `<button data-k="${k}" class="${r?(r.ok?'ok':'no'):''} ${k===st.i?'cur':''}" aria-label="Aufgabe ${k+1}">${k+1}</button>`}).join('');document.querySelectorAll('#dots button').forEach(b=>b.onclick=()=>{st.i=+b.dataset.k;renderQ()})}
+function renderEnd(){const ok=st.res.filter(r=>r&&r.ok).length,open=st.res.filter(r=>!r).length,pct=Math.round(ok/Q.length*100);const g=pct>=92?'sehr gut (1)':pct>=81?'gut (2)':pct>=67?'befriedigend (3)':pct>=50?'ausreichend (4)':pct>=30?'mangelhaft (5)':'ungenügend (6)';
+ $('qbox').innerHTML=`<div class="end"><div class="meta">Auswertung</div><div class="big">${pct} %</div><p>${ok} von ${Q.length} richtig${open?` · ${open} noch offen`:''} – nach IHK-Schlüssel <b>${g}</b>.</p><div class="acts"><button class="btn" id="again">Neu starten</button><button class="btn ghost" id="wrong">Falsche wiederholen</button></div></div>`;
+ $('again').onclick=()=>{st.res=Array(Q.length).fill(null);st.i=0;st.streak=0;renderQ()};$('wrong').onclick=()=>{st.res=st.res.map(r=>r&&!r.ok?null:r);const n=st.res.findIndex(r=>!r);st.i=n<0?0:n;renderQ()};dots()}
+renderQ();
+
+/* ---------- Probeklausur ---------- */
+const RK=a=>a[Math.floor(Math.random()*a.length)];
+const ETAG={inv:'Verhältnis umgedreht (z. B. N₁/N₂ statt N₂/N₁)',prop:'Strom proportional statt umgekehrt gerechnet',mA:'mA und A verwechselt',none:'Rechen- oder Formelfehler'};
+function kCalc(){const N1=RK([460,690,920,1150,1380]),U2=RK([6,8,12,23,24,46]),N2=N1*U2/230,I2=RK([1,2,4,5,10]),I1=I2*N2/N1;const tp=RK(['U2','N2','I2n','I1n','I1u']);let t;
+ if(tp==='U2')t={o:{N1,N2,U1:230,ask:'U2'},v:U2,u:'V',s:`U₂ = U₁ · N₂ / N₁ = 230 V · ${N2} / ${N1} = ${fmt(U2)} V`,alts:[[230*N1/N2,'inv']]};
+ if(tp==='N2')t={o:{N1,U1:230,U2,ask:'N2'},v:N2,u:'Windungen',s:`N₂ = N₁ · U₂ / U₁ = ${N1} · ${fmt(U2)} V / 230 V = ${N2}`,alts:[[N1*230/U2,'inv']]};
+ if(tp==='I2n')t={o:{N1,N2,I1:+I1.toFixed(4),ask:'I2',showI:1,showU:false},v:I2,u:'A',s:`I₂ = I₁ · N₁ / N₂ = ${fmt(I1,4)} A · ${N1} / ${N2} = ${fmt(I2)} A`,alts:[[I1*N2/N1,'prop']]};
+ if(tp==='I1n')t={o:{N1,N2,I2,ask:'I1',showI:1,showU:false},v:I1,u:'A',s:`I₁ = I₂ · N₂ / N₁ = ${fmt(I2)} A · ${N2} / ${N1} = ${fmt(I1,4)} A`,alts:[[I2*N1/N2,'prop']]};
+ if(tp==='I1u')t={o:{I2,U1:230,U2,ask:'I1',showI:1},v:I2*U2/230,u:'A',s:`I₁ = I₂ · U₂ / U₁ = ${fmt(I2)} A · ${fmt(U2)} V / 230 V = ${fmt(I2*U2/230,4)} A`,alts:[[I2*230/U2,'prop']]};
+ t.o.n1v=8;t.o.n2v=4;return {k:'calc',pts:4,q:`Berechnen Sie ${NAMES[t.o.ask]} (idealer Trafo).`,...t}}
+function kText(){const tp=RK(['A','B','C']);
+ if(tp==='A'){const N1=RK([460,690,920,1150]),U2=RK([6,8,12,24]),Rl=RK([20,40,60,80,100,120]),N2=N1*U2/230,I2=U2/Rl,I1=I2*N2/N1;return {k:'text',pts:6,q:`Ein Transformator mit U₁ = 230 V hat primärseitig N₁ = ${N1} Windungen. Die Ausgangsspannung beträgt ${U2} V. a) Berechnen Sie N₂. b) Berechnen Sie I₂ und I₁, wenn ein Lastwiderstand R = ${Rl} Ω angeschlossen ist.`,p:[['a) N₂',N2,'Windungen',[[N1*230/U2,'inv']]],['b) I₂',I2,'A',[]],['b) I₁',I1*1000,'mA',[[I2*N1/N2*1000,'prop']]]],s:[`N₂ = ${N1} · ${U2} V / 230 V = ${fmt(N2)}`,`I₂ = ${U2} V / ${Rl} Ω = ${fmt(I2,3)} A`,`I₁ = I₂ · N₂ / N₁ = ${fmt(I2,3)} A · ${fmt(N2)} / ${N1} = ${fmt(I1*1000,2)} mA`]}}
+ if(tp==='B'){const N1=RK([460,920,1150]),uw=230/N1,U2=RK([6,9,12,15,24]);return {k:'text',pts:4,q:`Ein Transformator für U₁ = 230 V hat N₁ = ${N1} Windungen. a) Berechnen Sie die Windungsspannung. b) Wie viele Windungen braucht die Sekundärwicklung für ${U2} V?`,p:[['a) U_W',uw,'V',[[N1/230,'inv']]],['b) N₂',U2/uw,'Windungen',[]]],s:[`U_W = U₁ / N₁ = 230 V / ${N1} = ${fmt(uw)} V`,`N₂ = U₂ / U_W = ${U2} V / ${fmt(uw)} V = ${fmt(U2/uw)}`]}}
+ const N1=RK([690,920,1150,1380]),pair=RK([[3,9],[6,12],[4,10],[6,15]]);return {k:'text',pts:4,q:`Die Sekundärwicklung eines Trafos (U₁ = 230 V, N₁ = ${N1}) soll Abgriffe für ${pair[0]} V und ${pair[1]} V bekommen. Bei wie vielen Windungen liegen die Abgriffe?`,p:pair.map(u=>[`Abgriff ${u} V`,N1*u/230,'Windungen',[[N1*230/u,'inv']]]),s:pair.map(u=>`N = ${N1} · ${u} V / 230 V = ${fmt(N1*u/230)}`)}}
+function kMulti(){const k=RK([2,3,4,5,10]),up=Math.random()<.5;const st=[[`U₂ = ${k} · U₁`,up],[`U₁ = ${k} · U₂`,!up],[`I₂ = ${k} · I₁`,!up],[`I₁ = ${k} · I₂`,up]];return {k:'multi',pts:3,q:`Die Windungszahl ${up?'N₂':'N₁'} ist das ${k}-Fache von ${up?'N₁':'N₂'}. Kreuzen Sie alle richtigen Aussagen an.`,st,s:[up?`Spannung wie Windungen: U₂ = ${k} · U₁. Ströme umgekehrt: I₁ = ${k} · I₂.`:`Spannung wie Windungen: U₁ = ${k} · U₂. Ströme umgekehrt: I₂ = ${k} · I₁.`]}}
+function kMC(q){return {k:'mc',pts:2,q:q[0],o:q[1],a:q[2],s:[q[3]]}}
+let K=null;
+function kIntro(){let nm='',kl='';try{nm=localStorage.getItem('trafo-kname')||'';kl=localStorage.getItem('trafo-kkl')||''}catch(e){}
+ $('kBox').innerHTML=`<div class="card" style="max-width:760px"><h2 style="font-size:28px;margin-bottom:8px">Probeklausur Einphasentransformator</h2><p>Wie in der echten Klassenarbeit: <b>45 Minuten</b>, 10 zufällige Aufgaben aus allen Bereichen, keine Tipps und keine Lösungen während der Bearbeitung. Taschenrechner erlaubt. Nach dem Abgeben gibt es Note, Fehleranalyse, Musterlösungen und einen <b>Ergebnis-Code</b> für die Lehrkraft.</p>
+ <div class="inrow"><label>Name<input type="text" id="kName" value="${esc(nm)}" style="width:220px"></label><label>Klasse<input type="text" id="kKl" value="${esc(kl)}" style="width:120px"></label></div><div class="acts"><button class="btn" id="kGo">Probeklausur starten</button></div></div>`;
+ $('kGo').onclick=()=>{const n=$('kName').value.trim(),k=$('kKl').value.trim();if(!n){toast('Bitte Ihren Namen eintragen.');return}try{localStorage.setItem('trafo-kname',n);localStorage.setItem('trafo-kkl',k)}catch(e){}kStart(n,k)}}
+function kStart(name,kl){const mcs=shuffle(Q).slice(0,2).map(kMC);const tasks=[...mcs,kMulti(),kCalc(),kCalc(),kCalc(),kCalc(),kText(),kText(),kText()];K={name,kl,tasks,t0:Date.now(),end:Date.now()+45*60000,done:false,timer:null};
+ $('kBox').innerHTML=`<div class="kbar"><span>Probeklausur · ${esc(name)}</span><span>Restzeit <b id="kTime">45:00</b></span><span>Max. ${tasks.reduce((a,t)=>a+t.pts,0)} Punkte</span><button class="btn ghost" id="kSubmit" style="margin-left:auto">Abgeben</button></div>`+tasks.map((t,i)=>kTaskHTML(t,i)).join('')+`<div class="acts"><button class="btn" id="kSubmit2">Abgeben</button></div>`;
+ const sub=b=>{b.onclick=()=>{if(b.dataset.c){kEval()}else{b.dataset.c=1;b.textContent='Wirklich abgeben?';setTimeout(()=>{if(!K.done){b.textContent='Abgeben';delete b.dataset.c}},3000)}}};sub($('kSubmit'));sub($('kSubmit2'));
+ clearInterval(K.timer);K.timer=setInterval(()=>{const r=Math.max(0,K.end-Date.now()),m=Math.floor(r/60000),s_=Math.floor(r%60000/1000);const el=$('kTime');if(el){el.textContent=`${m}:${String(s_).padStart(2,'0')}`;el.classList.toggle('low',r<5*60000)}if(r<=0)kEval()},500)}
+function kTaskHTML(t,i){const H=`<h3>Aufgabe ${i+1}<span>${t.pts} Punkte</span></h3>`;
+ if(t.k==='mc')return `<div class="ktask" id="kt${i}">${H}<p>${esc(t.q)}</p><div class="opts2">${t.o.map((o,k)=>`<label><input type="radio" name="kr${i}" value="${k}"> ${'ABCD'[k]}) ${esc(o)}</label>`).join('')}</div><div class="sol" id="ks${i}"></div></div>`;
+ if(t.k==='multi')return `<div class="ktask" id="kt${i}">${H}<p>${esc(t.q)}</p><div class="opts2">${t.st.map((o,k)=>`<label><input type="checkbox" id="kc${i}_${k}"> Es gilt dann ${esc(o[0])}</label>`).join('')}</div><div class="sol" id="ks${i}"></div></div>`;
+ if(t.k==='calc')return `<div class="ktask" id="kt${i}">${H}<div class="g2" style="gap:12px;align-items:center"><div class="pic">${trafo(t.o)}</div><div><p>${esc(t.q)}</p><div class="inrow"><label>${NAMES[t.o.ask]} =<input type="text" inputmode="decimal" id="kv${i}_0" autocomplete="off"></label><span class="unit">${esc(t.u)}</span></div></div></div><div class="sol" id="ks${i}"></div></div>`;
+ return `<div class="ktask" id="kt${i}">${H}<p>${esc(t.q)}</p>${t.p.map((p,k)=>`<div class="inrow"><label>${esc(p[0])} =<input type="text" inputmode="decimal" id="kv${i}_${k}" autocomplete="off"></label><span class="unit">${esc(p[2])}</span></div>`).join('')}<div class="sol" id="ks${i}"></div></div>`}
+function chkNum(v,t,unit,alts,errs){if(close(v,t,1.2)||(unit==='Windungen'&&Number.isFinite(v)&&Math.abs(v-t)<.51))return true;if(!Number.isFinite(v))return false;
+ let tag='none';if(unit==='A'&&close(v,t*1000,1.5))tag='mA';else if(unit==='mA'&&close(v,t/1000,1.5))tag='mA';else for(const a of alts||[])if(close(v,a[0],1.5)||(unit==='mA'&&close(v,a[0]/1000,1.5)))tag=a[1];errs[tag]=(errs[tag]||0)+1;return false}
+function kEval(){if(!K||K.done)return;K.done=true;clearInterval(K.timer);let got=0,max=0;const errs={};
+ K.tasks.forEach((t,i)=>{max+=t.pts;let p=0;const box=$('kt'+i);
+  if(t.k==='mc'){const c=document.querySelector(`input[name=kr${i}]:checked`);if(c&&+c.value===t.a)p=t.pts}
+  else if(t.k==='multi'){p=t.st.every((o,k)=>$(`kc${i}_${k}`).checked===o[1])?t.pts:0}
+  else if(t.k==='calc'){if(chkNum(num($(`kv${i}_0`).value),t.v,t.u,t.alts,errs))p=t.pts}
+  else{let ok=0;t.p.forEach((pp,k)=>{if(chkNum(num($(`kv${i}_${k}`).value),pp[1],pp[2],pp[3],errs))ok++});p=Math.round(t.pts*ok/t.p.length*10)/10}
+  got+=p;box.classList.add(p===t.pts?'ok':p>0?'part':'no');box.querySelectorAll('input').forEach(x=>x.disabled=true);
+  const sol=t.k==='calc'?[t.s]:t.k==='mc'?[`Richtig: ${'ABCD'[t.a]}) ${t.o[t.a]}`,...t.s]:t.s;$('ks'+i).innerHTML=`<b>${fmt(p,1)} / ${t.pts} Punkte.</b> ${sol.map(x=>`<span class="eq">${esc(x)}</span>`).join('')}`;$('ks'+i).classList.add('on')});
+ const pct=got/max*100,g=pct>=92?'sehr gut (1)':pct>=81?'gut (2)':pct>=67?'befriedigend (3)':pct>=50?'ausreichend (4)':pct>=30?'mangelhaft (5)':'ungenügend (6)';const mins=Math.round((Date.now()-K.t0)/60000);
+ const data={n:K.name,k:K.kl,d:new Date().toLocaleString('de-DE'),p:Math.round(got*10)/10,m:max,pct:Math.round(pct),g,min:mins,e:errs};mark('kbest',Math.max(prog.kbest||0,Math.round(pct)));const code=mkCode(data);
+ const eList=Object.entries(errs).filter(([k])=>k!=='none').map(([k,c])=>`<li><b>${c}×</b> ${esc(ETAG[k])}</li>`).join('');
+ $('kBox').querySelector('.kbar').innerHTML=`<span>Abgegeben · ${fmt(got,1)} / ${max} Punkte · <b>${fmt(pct,0)} %</b></span>`;
+ const res=document.createElement('div');res.className='kres';res.innerHTML=`<div class="meta" style="color:var(--grey)">Ergebnis Probeklausur · ${esc(K.name)}${K.kl?' · '+esc(K.kl):''}</div><div class="big">${fmt(pct,0)} %</div><p style="font-size:20px;margin:4px 0 12px">${fmt(got,1)} von ${max} Punkten – Note nach IHK-Schlüssel: <b>${g}</b> · Bearbeitungszeit ${mins} min</p>
+ <h3 style="font-size:18px">Fehleranalyse</h3>${eList?`<ul class="errs">${eList}</ul><p style="font-size:14px;color:var(--grey)">Diese typischen Fehler übt der Reiter „Fehler-Detektiv“.</p>`:'<p>Keine typischen Fehlermuster gefunden – sehr gut!</p>'}
+ <h3 style="font-size:18px;margin-top:12px">Ergebnis-Code für die Lehrkraft</h3><div class="code" id="kCode">${esc(code)}</div><div class="acts"><button class="btn" id="kCopy">Code kopieren</button><button class="btn ghost" id="kAgain">Neue Probeklausur</button></div>`;
+ $('kBox').insertBefore(res,$('kBox').children[1]);res.scrollIntoView({behavior:'smooth'});
+ $('kCopy').onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Code kopiert'),()=>toast('Code markieren und mit Strg+C kopieren.'));$('kAgain').onclick=kIntro;
+ award('klausur'+K.t0,0,Math.max(3,Math.round(pct/5)),'')}
+const hsh=s_=>{let h=2166136261;for(const ch of s_+'|bornfelder-trafo'){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+const mkCode=d=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(d))));return 'TRK-'+b+'-'+hsh(b)};
+$('kCodeChk').onclick=()=>{const o=$('kCodeOut'),c=$('kCodeIn').value.trim().replace(/\s/g,'');const m=c.match(/^TRK-([A-Za-z0-9+/=]+)-([a-z0-9]+)$/);if(!m){o.innerHTML='<p style="color:var(--bad);font-weight:700">Kein gültiger Ergebnis-Code.</p>';return}
+ let d;try{d=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(e){o.innerHTML='<p style="color:var(--bad);font-weight:700">Code beschädigt.</p>';return}const ok=hsh(m[1])===m[2];
+ o.innerHTML=`<div class="card" style="margin-top:10px;border-color:${ok?'var(--ok)':'var(--bad)'}"><p style="margin:0 0 6px;font-weight:800;color:${ok?'var(--ok)':'var(--bad)'}">${ok?'Prüfsumme in Ordnung':'Achtung: Prüfsumme stimmt nicht – Code wurde verändert!'}</p><p style="margin:0"><b>${esc(d.n)}</b>${d.k?' · '+esc(d.k):''} · ${esc(d.d)}<br>${esc(d.p)} von ${esc(d.m)} Punkten · <b>${esc(d.pct??Math.round(d.p/d.m*100))} %</b> · Note ${esc(d.g)} · ${esc(d.min)} min</p>${d.e&&Object.keys(d.e).length?`<p style="margin:6px 0 0;font-size:14px">Fehlermuster: ${Object.entries(d.e).map(([k,v])=>esc((ETAG[k]||k)+': '+v+'×')).join(' · ')}</p>`:''}</div>`};
+kIntro();
+const showTeach=()=>{$('teach').hidden=false};if(location.hash==='#lehrkraft')showTeach();window.addEventListener('hashchange',()=>{if(location.hash==='#lehrkraft')showTeach()});
+(async()=>{try{if(window.claude&&window.claude.use){const u=await window.claude.use('user');if(u&&await u.isOwner())showTeach()}}catch(e){}})();
+
+/* ---------- Fehler-Detektiv ---------- */
+const FD=[
+ {h:'Ausgangsspannung',g:'N₁ = 1150, N₂ = 60, U₁ = 230 V. Gesucht: U₂',l:['Formel: U₁ / U₂ = N₁ / N₂','Umstellen: U₂ = U₁ · N₁ / N₂','Einsetzen: U₂ = 230 V · 1150 / 60','Ergebnis: U₂ = 4408 V'],w:1,v:12,u:'V',e:'Beim Umstellen wurde das Verhältnis umgedreht. Richtig: U₂ = U₁ · N₂ / N₁ = 230 V · 60 / 1150 = 12 V. Kontrolle: weniger Windungen → kleinere Spannung!'},
+ {h:'Sekundärstrom',g:'N₁ = 1000, N₂ = 100, I₁ = 0,5 A. Gesucht: I₂',l:['Ströme verhalten sich wie die Windungszahlen: I₁ / I₂ = N₁ / N₂','Umstellen: I₂ = I₁ · N₂ / N₁','Einsetzen: I₂ = 0,5 A · 100 / 1000','Ergebnis: I₂ = 0,05 A'],w:0,v:5,u:'A',e:'Ströme verhalten sich UMGEKEHRT wie die Windungszahlen: I₁ / I₂ = N₂ / N₁ → I₂ = I₁ · N₁ / N₂ = 0,5 A · 10 = 5 A. Die Seite mit weniger Windungen führt mehr Strom.'},
+ {h:'Primärstrom in A',g:'I₂ = 1 A, U₁ = 230 V, U₂ = 12 V. Gesucht: I₁ in A',l:['I₁ / I₂ = U₂ / U₁','I₁ = I₂ · U₂ / U₁','I₁ = 1 A · 12 V / 230 V','I₁ = 52,2 A'],w:3,v:0.0522,u:'A',e:'Die Rechnung stimmt, aber die Einheit nicht: 12 / 230 = 0,0522 → I₁ = 0,0522 A = 52,2 mA. A und mA verwechselt!'},
+ {h:'Windungsspannung',g:'U₁ = 230 V, N₁ = 1150. Gesucht: Windungsspannung U_W',l:['Die Windungsspannung ist die Spannung je Windung','U_W = N₁ / U₁','U_W = 1150 / 230 V','U_W = 5 V'],w:1,v:0.2,u:'V',e:'Spannung je Windung heißt: Spannung geteilt durch Windungen. U_W = U₁ / N₁ = 230 V / 1150 = 0,2 V.'},
+ {h:'Primärstrom über die Leistung',g:'Idealer Trafo 230/24 V, Last P = 60 W. Gesucht: I₁',l:['Idealer Trafo: P₁ = P₂ = 60 W','Primärseite: P₁ = U₁ · I₁','I₁ = P / U₂ = 60 W / 24 V','I₁ = 2,5 A'],w:2,v:0.261,u:'A',e:'Für den Primärstrom muss die Primärspannung eingesetzt werden: I₁ = P / U₁ = 60 W / 230 V = 0,261 A. 2,5 A wäre der Sekundärstrom.'},
+ {h:'Übersetzungsverhältnis',g:'U₁ = 230 V, U₂ = 12 V. Gesucht: ü',l:['ü = U₂ / U₁','ü = 12 V / 230 V','ü = 0,052','Angabe: ü = 0,052 : 1'],w:0,v:19.17,u:': 1',e:'Das Übersetzungsverhältnis ist ü = U₁ / U₂ = N₁ / N₂ = 230 V / 12 V = 19,17 → ü = 19,2 : 1.'},
+ {h:'Anzapfungen',g:'Windungsspannung 0,25 V, Teilwicklungen I = 40, II = 80. Gesucht: U an I + II',l:['U_I = 40 · 0,25 V = 10 V','U_II = 80 · 0,25 V = 20 V','In Reihe geschaltete Teilwicklungen: U_I+II = U_I · U_II','U_I+II = 200 V'],w:2,v:30,u:'V',e:'Teilwicklungen in Reihe: Die Spannungen werden ADDIERT. U_I+II = 10 V + 20 V = 30 V (oder 120 · 0,25 V = 30 V).'},
+ {h:'Windungszahl aus Strömen',g:'N₂ = 800, I₁ = 10 A, I₂ = 500 mA. Gesucht: N₁',l:['N₁ / N₂ = I₂ / I₁','N₁ = N₂ · I₂ / I₁','N₁ = 800 · 500 / 10','N₁ = 40 000'],w:2,v:40,u:'Windungen',e:'500 mA müssen erst in Ampere umgerechnet werden: 500 mA = 0,5 A. N₁ = 800 · 0,5 A / 10 A = 40 Windungen.'}];
+const fdSel={},fdTry={};
+$('fdBox').innerHTML=FD.map((f,i)=>`<div class="card" id="fd${i}"><h3>${i+1}. ${esc(f.h)}</h3><p style="margin:0;color:var(--grey);font-size:14px">${esc(f.g)}</p><ol class="lines">${f.l.map((x,k)=>`<li><button data-fd="${i}" data-l="${k}">${esc(x)}</button></li>`).join('')}</ol><div class="inrow"><label>Richtiges Ergebnis<input type="text" inputmode="decimal" id="fdv${i}" autocomplete="off"></label><span class="unit">${esc(f.u)}</span></div><div class="acts"><button class="btn" data-fdc="${i}">Prüfen</button><button class="btn ghost" data-sol="fds${i}">Auflösung</button></div><div class="fb" id="fdf${i}"></div><div class="sol" id="fds${i}">Fehler in Zeile ${f.w+1}. ${esc(f.e)}</div></div>`).join('');
+document.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fd;fdSel[i]=+b.dataset.l;document.querySelectorAll(`[data-fd="${i}"]`).forEach(x=>x.classList.toggle('sel',x===b))});
+document.querySelectorAll('[data-fdc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fdc,f=FD[i];if(fdSel[i]===undefined){toast('Erst die falsche Zeile anklicken.');return}fdTry[i]=(fdTry[i]||0)+1;
+ const lineOk=fdSel[i]===f.w,valOk=close(num($('fdv'+i).value),f.v,1.2);document.querySelectorAll(`[data-fd="${i}"]`).forEach((x,k)=>{x.classList.remove('ok','no');if(k===fdSel[i])x.classList.add(lineOk?'ok':'no')});
+ const fb=$('fdf'+i);fb.className='fb on '+(lineOk&&valOk?'ok':'no');fb.innerHTML=lineOk&&valOk?`<strong>Fehler gefunden und berichtigt!</strong>${esc(f.e)}`:lineOk?'<strong>Richtige Zeile!</strong>Jetzt noch das richtige Ergebnis eintragen.':'<strong>Diese Zeile stimmt.</strong>Suchen Sie weiter.';
+ if(lineOk&&valOk&&award('fd'+i,10,fdTry[i]===1?5:0,fdTry[i]===1?'+10 · +5 Bonus':'+10'))$('fd'+i).classList.add('done')});
+
+/* ---------- Spiel: Wickelmeister ---------- */
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const ORDERS=[[1150,8,'Klingeltrafo'],[1150,12,'Halogenleuchte'],[1150,24,'Ladegerät'],[920,6,'Modelleisenbahn'],[920,9,'Radio'],[920,12,'LED-Streifen'],[460,24,'Steuerung'],[575,4,'Kleingerät'],[690,18,'Gartenpumpe'],[1380,12,'Türsprechanlage'],[2300,15,'Messgerät'],[1150,42,'Schutzkleinspannung'],[460,48,'Telefonanlage'],[1150,6,'Spielzeug']];
+const KUNDE=['Elektro Meyer','Stadtwerke','Hausmeister Schulz','Modellbau Klein','Bühnentechnik','Fahrradladen','Imkerei Bienenstich','Gärtnerei Grün'];
+const w={on:false,lvl:1,round:0,pts:0,streak:0,n:0,cur:null,hold:false,holdT:0,acc:0,t:60,timer:null,best:0,best2:0,anim:0,raf:null};
+try{w.best=+localStorage.getItem('trafo-wick')||0;w.best2=+localStorage.getItem('trafo-wick2')||0}catch(e){}
+const TITLES=[[0,'Lehrling'],[120,'Geselle'],[180,'Meister'],[240,'Wickelmeister']];
+const titleOf=p=>TITLES.filter(t=>p>=t[0]).pop()[1];
+const wh=()=>{$('wRound').textContent=w.on?w.round+'/8':'–';$('wPts').textContent=w.pts;$('wStreak').textContent=w.streak;$('wBest').textContent=w.best;$('wBest2').textContent=w.best2;$('wTitle').textContent=titleOf(Math.max(w.best,w.best2))};
+function mkOrder(lvl){const vU=(N1,n)=>230*n/N1;
+ if(lvl===1||Math.random()<.25){const o=R(ORDERS);return {txt:`<span class="hl">${esc(o[2])}</span> braucht <span class="hl">U₂ = ${fmt(o[1])} V</span>. Primär: U₁ = 230 V, N₁ = ${o[0]} Windungen.`,N1:o[0],pre:0,target:Math.round(o[0]*o[1]/230),goal:o[1],unit:'V',meas:n=>vU(o[0],n),sol:`N₂ = N₁ · U₂ / U₁ = ${o[0]} · ${fmt(o[1])} V / 230 V = ${fmt(o[0]*o[1]/230,1)}`,tip:'N₂ = N₁ · U₂ / U₁'}}
+ const k=R(['UW','I']);
+ if(k==='UW'){const N1=R([460,920,1150]),uw=230/N1,U2=R([6,9,12,15,18,24]);return {txt:`<span class="hl">${esc(R(KUNDE))}</span>: Die Windungsspannung beträgt <span class="hl">${fmt(uw)} V</span> je Windung. Gebraucht werden <span class="hl">U₂ = ${U2} V</span>.`,N1,pre:0,target:Math.round(U2/uw),goal:U2,unit:'V',meas:n=>n*uw,sol:`N₂ = U₂ / U_W = ${U2} V / ${fmt(uw)} V = ${fmt(U2/uw,1)}`,tip:'N₂ = U₂ / U_W'}}
+ if(k==='I'){const N1=1000,N2=R([20,25,40,50,80,100,125,200]),I1=R([.1,.2,.5]),I2=I1*N1/N2;return {txt:`<span class="hl">${esc(R(KUNDE))}</span> braucht einen Sekundärstrom von <span class="hl">I₂ = ${fmt(I2)} A</span>. Primär: N₁ = ${N1} Windungen, I₁ = ${fmt(I1)} A.`,N1,pre:0,target:N2,goal:I2,unit:'A',meas:n=>n?I1*N1/n:0,sol:`N₂ = N₁ · I₁ / I₂ = ${N1} · ${fmt(I1)} A / ${fmt(I2)} A = ${N2}`,tip:'Ströme umgekehrt: N₂ = N₁ · I₁ / I₂'}}
+ const N1=R([920,1150]),uw=230/N1,Ua=R([6,8,12]),Ub=Ua+R([3,4,6,9,12]),pre=Math.round(Ua/uw),tgt=Math.round((Ub-Ua)/uw);
+ return {txt:`<span class="hl">Anzapfung:</span> Die erste Teilwicklung für ${Ua} V ist fertig (${pre} Windungen, U_W = ${fmt(uw)} V). Wickeln Sie die <span class="hl">Zusatzwicklung</span>, damit am Ende insgesamt <span class="hl">${Ub} V</span> anliegen.`,N1,pre,target:tgt,goal:Ub,unit:'V',meas:n=>(pre+n)*uw,sol:`zusätzlich N = (${Ub} V − ${Ua} V) / ${fmt(uw)} V = ${fmt((Ub-Ua)/uw,1)}`,tip:'Zusatzwindungen = Spannungsdifferenz / U_W'}}
+function wIntro(msg){clearInterval(w.timer);cancelAnimationFrame(w.raf);w.on=false;wh();$('wArea').innerHTML=`<div class="gstart">${msg||''}<p>Sie sind Wickelmeister in der Trafo-Werkstatt. Die Primärwicklung ist fertig – berechnen Sie N₂ und wickeln Sie die Sekundärwicklung. Das Messgerät zeigt das Ergebnis erst nach „Fertig“!</p><div class="acts" style="margin-top:0"><button class="btn" id="wGo1">Level 1: Spannung</button><button class="btn ghost" id="wGo2">Level 2: Profi-Aufträge</button></div></div>`;$('wGo1').onclick=()=>wStart(1);$('wGo2').onclick=()=>wStart(2)}
+function wStart(l){Object.assign(w,{on:true,lvl:l,round:0,pts:0,streak:0});wNext()}
+function wNext(){w.round++;if(w.round>8)return wEnd();w.cur=mkOrder(w.lvl);w.n=0;w.T=w.lvl===2?90:60;w.t=w.T;w.done=false;wh();
+ $('wArea').innerHTML=`<p class="order">Auftrag ${w.round}${w.lvl===2?' · Level 2':''}: ${w.cur.txt}</p><div class="clock" id="wClock"><i id="wBar" style="width:100%"></i></div><svg id="wick" viewBox="0 0 600 300" aria-label="Wickelmaschine mit Trafo und Messgerät"></svg>
+ <div class="wctl"><button class="small" id="wMinus" aria-label="eine Windung abwickeln">−1</button><button class="wind" id="wHold">Gedrückt halten: wickeln</button><button class="small" id="wPlus" aria-label="eine Windung mehr">+1</button><button class="btn" id="wDone">Fertig</button></div><div class="gres" id="wRes">${w.lvl===2?'<b>Formel:</b> ':'Tipp: '}${esc(w.cur.tip)}</div>`;
+ const hb=$('wHold');const st_=e=>{e.preventDefault();if(w.done)return;w.hold=true;w.holdT=0;hb.classList.add('on')},sp=()=>{w.hold=false;hb.classList.remove('on')};hb.addEventListener('pointerdown',st_);['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,sp));
+ $('wPlus').onclick=()=>{if(!w.done){w.n++;draw()}};$('wMinus').onclick=()=>{if(!w.done){w.n=Math.max(0,w.n-1);draw()}};$('wDone').onclick=wFinish;
+ clearInterval(w.timer);w.timer=setInterval(()=>{if(w.done)return;w.t-=.2;$('wBar').style.width=Math.max(0,w.t/w.T*100)+'%';$('wClock').classList.toggle('low',w.t<10);if(w.t<=0)wFinish()},200);
+ let last=performance.now();cancelAnimationFrame(w.raf);const loop=now=>{const dt=(now-last)/1000;last=now;if(w.hold&&!w.done){w.holdT+=dt;const rate=w.holdT<.6?6:w.holdT<1.5?15:w.holdT<3?35:70;w.acc+=rate*dt;const k=Math.floor(w.acc);if(k>0){w.n+=k;w.acc-=k}w.anim+=dt*rate*.5}draw();w.raf=requestAnimationFrame(loop)};w.raf=requestAnimationFrame(loop);draw()}
+function draw(){const sv=$('wick');if(!sv)return;const c=w.cur,n=w.n,tot=c.pre+n;const shown=tot?Math.min(26,Math.max(2,Math.round(26*Math.min(1,tot/Math.max(60,(c.pre+c.target)*1.6))))):0,preShown=c.pre?Math.max(1,Math.round(shown*c.pre/Math.max(1,tot))):0;
+ let coil='';for(let i=0;i<shown;i++){const y=72+i*(156/26);coil+=`<ellipse cx="352" cy="${y+3}" rx="${40+(i>=preShown?Math.sin(w.anim+i)*.6:0)}" ry="3.2" fill="none" stroke="${i<preShown?'#8a8f98':'var(--cu)'}" stroke-width="3"/>`}
+ let prim='';for(let i=0;i<20;i++)prim+=`<ellipse cx="168" cy="${78+i*7.4}" rx="40" ry="3.2" fill="none" stroke="var(--cu)" stroke-width="2.6"/>`;
+ const V=w.done?c.meas(n):null,ang=w.done?Math.max(-60,Math.min(60,(V/(c.goal*2)-.5)*120)):-60;
+ sv.innerHTML=`<rect x="120" y="50" width="280" height="200" rx="6" fill="var(--core)" opacity=".55"/><rect x="200" y="96" width="120" height="108" fill="var(--bg)"/><rect x="120" y="50" width="280" height="200" rx="6" fill="none" stroke="var(--ink)" stroke-width="2"/>${prim}${coil}
+ <text x="168" y="40" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">N₁ = ${c.N1}</text><text x="352" y="40" text-anchor="middle" font-size="14" font-weight="800" fill="var(--cu)">${c.pre?`${c.pre} + ${n}`:`N₂ = ${n}`}</text>
+ <path d="M40 120 H128 M40 180 H128" stroke="var(--cu)" stroke-width="2.4"/><text x="40" y="160" font-size="14" font-weight="700" fill="var(--ink)">230 V ~</text>
+ <path d="M392 120 H476 M392 180 H476" stroke="var(--cu)" stroke-width="2.4"/>
+ <g transform="translate(520 150)"><circle r="58" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path d="M-44 0 A44 44 0 0 1 44 0" fill="none" stroke="var(--line)" stroke-width="8"/><path d="M-6 -44 A44 44 0 0 1 6 -44" stroke="var(--ok)" stroke-width="10"/><text y="30" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">${w.done?fmt(V,2)+' '+c.unit:'? '+c.unit}</text><text y="-66" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ok)">Ziel ${fmt(c.goal)} ${c.unit}</text><line x1="0" y1="0" x2="0" y2="-46" stroke="var(--red)" stroke-width="3" transform="rotate(${ang})"/><circle r="5" fill="var(--ink)"/></g>`}
+function wFinish(){if(w.done)return;w.done=true;w.hold=false;clearInterval(w.timer);const c=w.cur,d=Math.abs(w.n-c.target),V=c.meas(w.n);let p=0,msg;
+ if(d===0){p=30;w.streak++;msg='Volltreffer! Exakt '+c.target+' Windungen.';add(0,5,'+5 Bonus: Volltreffer')}else if(d===1){p=15;w.streak=0;msg='Knapp daneben (±1).';add(0,2,'+2 Bonus')}else if(Math.abs(V-c.goal)/c.goal<=.03){p=5;w.streak=0;msg='Innerhalb 3 %.'}else{w.streak=0;msg='Leider daneben.'}
+ const tb=p?Math.round(Math.max(0,w.t)/w.T*10):0;p+=tb;w.pts+=p;draw();wh();
+ $('wRes').innerHTML=`${esc(msg)} Richtig: ${esc(c.sol)} → <b>${c.target}</b>. Ihre ${w.n} Windungen liefern ${fmt(V,2)} ${c.unit}. <b>+${p}</b>${tb?` (inkl. ${tb} Zeitbonus)`:''}`;
+ $('wDone').textContent=w.round<8?'Nächster Auftrag':'Auswertung';$('wDone').onclick=wNext}
+function wEnd(){cancelAnimationFrame(w.raf);const key=w.lvl===2?'best2':'best';if(w.pts>w[key]){w[key]=w.pts;try{localStorage.setItem(w.lvl===2?'trafo-wick2':'trafo-wick',w.pts)}catch(e){}}const b=Math.max(3,Math.floor(w.pts/50)*2);add(0,b,`+${b} Bonus aus dem Spiel`);
+ const lvl=w.lvl,pts=w.pts;mark('w'+lvl,Math.max(prog['w'+lvl]||0,pts));wIntro(`<h2 style="font-size:30px">Feierabend! ${pts} Spielpunkte</h2><p style="font-size:20px;margin:0">Ihr Titel: <b>${titleOf(pts)}</b></p>`)}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&w.on&&!w.done&&$('v-spiel').classList.contains('on')&&$('wHold')){e.preventDefault();if(!e.repeat){w.hold=true;w.holdT=0;$('wHold').classList.add('on')}}});
+document.addEventListener('keyup',e=>{if(e.code==='Space'&&w.on){w.hold=false;const h=$('wHold');if(h)h.classList.remove('on')}});
+wIntro();
+
+/* ---------- Spiel: Hoch oder runter? ---------- */
+const H={on:false,t:60,pts:0,combo:1,hits:0,n:0,timer:null,cur:null,lock:false,best:0};
+try{H.best=+localStorage.getItem('trafo-hr')||0}catch(e){}
+const hrH=()=>{$('hrTime').textContent=Math.ceil(H.t);$('hrPts').textContent=H.pts;$('hrCombo').textContent='x'+H.combo;$('hrLvl').textContent=H.n<6?1:H.n<12?2:3;$('hrBest').textContent=H.best;$('hrBar').style.width=Math.max(0,H.t/60*100)+'%'};
+function hrIntro(msg){clearInterval(H.timer);H.on=false;hrH();$('hrArea').innerHTML=`<div class="gstart">${msg||''}<p>Ein Trafo erscheint. Entscheiden Sie blitzschnell: Wird die Spannung bzw. der Strom größer oder kleiner? Ab Stufe 3 schätzen Sie U₂. 60 Sekunden – wie viele schaffen Sie?</p><button class="btn" id="hrGo">Start</button></div>`;$('hrGo').onclick=hrStart}
+function hrStart(){Object.assign(H,{on:true,t:60,pts:0,combo:1,hits:0,n:0});clearInterval(H.timer);H.timer=setInterval(()=>{H.t-=.1;hrH();if(H.t<=0)hrEnd()},100);hrNext()}
+function hrNext(){H.lock=false;const lvl=H.n<6?1:H.n<12?2:3;let N1,N2;do{N1=RK([50,100,200,400,500,1000,1150,2000]);N2=RK([10,20,50,100,200,500,1000,2300,4600])}while(N1===N2||N1/N2>60||N2/N1>60);
+ let q,opts,a,ex;if(lvl===1){q='Die Spannung U₂ ist …';opts=['▲ größer als U₁','▼ kleiner als U₁'];a=N2>N1?0:1;ex=N2>N1?'Mehr Windungen sekundär → höhere Spannung.':'Weniger Windungen sekundär → kleinere Spannung.'}
+ else if(lvl===2){q='Der Strom I₂ ist …';opts=['▲ größer als I₁','▼ kleiner als I₁'];a=N2<N1?0:1;ex=N2<N1?'Weniger Windungen → größerer Strom (umgekehrt!).':'Mehr Windungen → kleinerer Strom (umgekehrt!).'}
+ else{const U2=230*N2/N1,v=[U2,U2*10,U2/10];const order=shuffle([0,1,2]);q='U₁ = 230 V. Wie groß ist U₂ ungefähr?';opts=order.map(k=>'≈ '+fmt(v[k],v[k]<1?2:v[k]<10?1:0)+' V');a=order.indexOf(0);ex=`U₂ = 230 V · ${N2} / ${N1} = ${fmt(U2,2)} V`}
+ H.cur={a,ex};const T={N1,N2,ask:null,n1v:Math.max(3,Math.min(10,Math.round(Math.log10(N1)*3))),n2v:Math.max(3,Math.min(10,Math.round(Math.log10(N2)*3))),showU:lvl!==2,showI:lvl===2};if(lvl===3)T.U1=230;
+ $('hrArea').innerHTML=`<div class="hrcard" id="hrCard"><div>${trafo(T)}</div><div><p class="hrq">${esc(q)}</p><div class="hrbtn">${opts.map((o,k)=>`<button data-h="${k}">${esc(o)}</button>`).join('')}</div><p class="gres" id="hrMsg" style="text-align:left"></p></div></div>`;
+ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>hrAns(+b.dataset.h));hrH()}
+function hrAns(k){if(!H.on||H.lock)return;H.lock=true;const btn=document.querySelectorAll('[data-h]');const ok=k===H.cur.a;btn.forEach((b,i)=>{b.disabled=true;if(i===H.cur.a)b.classList.add('ok');else if(i===k)b.classList.add('no')});
+ if(ok){H.hits++;H.pts+=10*H.combo;if(H.hits%3===0&&H.combo<4)H.combo++;$('hrMsg').textContent='Richtig! '+H.cur.ex}else{H.pts=Math.max(0,H.pts-5);H.combo=1;H.hits=0;$('hrMsg').textContent='Falsch. '+H.cur.ex}
+ H.n++;hrH();setTimeout(()=>{if(H.on)hrNext()},ok?700:1500)}
+function hrEnd(){clearInterval(H.timer);H.on=false;if(H.pts>H.best){H.best=H.pts;try{localStorage.setItem('trafo-hr',H.best)}catch(e){}}const b=Math.max(3,Math.floor(H.pts/50)*3);add(0,b,`+${b} Bonus aus dem Spiel`);mark('hr',Math.max(prog.hr||0,H.pts));hrIntro(`<h2 style="font-size:30px">Zeit um! ${H.pts} Spielpunkte</h2>`)}
+document.addEventListener('keydown',e=>{if(!H.on||!$('v-hr').classList.contains('on'))return;const m={ArrowUp:0,ArrowDown:1,Digit1:0,Digit2:1,Digit3:2,Numpad1:0,Numpad2:1,Numpad3:2}[e.code];if(m!==undefined){e.preventDefault();if(document.querySelector(`[data-h="${m}"]`))hrAns(m)}});
+hrIntro();
+
+/* ---------- Spiel: Anzapfungs-Puzzle ---------- */
+const A={on:false,lvl:0,pts:0,tries:0,cur:null,sel:[],best:0,done:false};
+try{A.best=+localStorage.getItem('trafo-ap')||0}catch(e){}
+const apH=()=>{$('apLvl').textContent=A.on?A.lvl+'/8':'–';$('apPts').textContent=A.pts;$('apTry').textContent=A.tries;$('apBest').textContent=A.best};
+function apIntro(msg){A.on=false;apH();$('apArea').innerHTML=`<div class="gstart">${msg||''}<p>Ein Kunde braucht eine bestimmte Spannung. Die Sekundärwicklung hat mehrere Anzapfungen. Finden Sie die zwei Klemmen, zwischen denen genau diese Spannung liegt – ganz ohne Probieren, mit Köpfchen!</p><button class="btn" id="apGo">Start</button></div>`;$('apGo').onclick=apStart}
+function apStart(){Object.assign(A,{on:true,lvl:0,pts:0});apNext()}
+function apNext(){A.lvl++;if(A.lvl>8)return apEnd();A.tries=0;A.sel=[];A.done=false;A.meas=false;let segs,uw,N1,goal,pair,ok=false;
+ while(!ok){const n=A.lvl<3?3:4;uw=RK([.25,.5,.2,.1]);N1=230/uw;segs=Array.from({length:n},()=>RK([10,20,30,40,50,60,80,100,120]));const sums={};for(let i=0;i<=n;i++)for(let j=i+1;j<=n;j++){const v=segs.slice(i,j).reduce((a,b)=>a+b,0);(sums[v]=sums[v]||[]).push([i,j])}const uniq=Object.entries(sums).filter(([,p])=>p.length===1);if(uniq.length<3)continue;const pick=RK(uniq.filter(([v,p])=>A.lvl<3||p[0][1]-p[0][0]>1||Math.random()<.3));goal=+pick[0]*uw;pair=pick[1][0];ok=true}
+ A.cur={segs,uw,N1,goal,pair,hide:A.lvl>=5};apH();apDraw();}
+function apDraw(msg){const c=A.cur,n=c.segs.length,tot=c.segs.reduce((a,b)=>a+b,0),top=40,H_=230,ys=[top];const wv=c.segs.map(s_=>Math.max(s_,tot/(n*1.6))),wt=wv.reduce((a,b)=>a+b,0);let acc=0;wv.forEach(s_=>{acc+=s_;ys.push(top+H_*acc/wt)});
+ const lab=i=>'2.'+(i+1);let coil='';c.segs.forEach((s_,k)=>{const y0=ys[k],y1=ys[k+1],m=Math.max(2,Math.round((y1-y0)/9));for(let i=0;i<m;i++){const yy=y0+(y1-y0)*(i+.5)/m;coil+=`<ellipse cx="250" cy="${yy}" rx="26" ry="${(y1-y0)/m/2}" fill="none" stroke="${['#c2410c','#b45309','#9a3412','#ea580c'][k%4]}" stroke-width="3"/>`}
+  coil+=`<text x="300" y="${(y0+y1)/2+5}" text-anchor="start" font-size="14" font-weight="800" fill="var(--ink)">${s_} Wdg.</text>`});
+ let terms='';ys.forEach((y,i)=>{const on=A.sel.includes(i);terms+=`<path d="M276 ${y} H284 M376 ${y} H430" stroke="var(--ink)" stroke-width="2"/><path d="M284 ${y} H376" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 4"/><g class="term" data-t="${i}" tabindex="0" role="button" aria-label="Klemme ${lab(i)}"><circle cx="440" cy="${y}" r="16" fill="${on?'var(--mark)':'var(--bg)'}" stroke="var(--ink)" stroke-width="3"/><text x="440" y="${y+5}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">${lab(i)}</text></g>`});
+ let wire='',V=null;if(A.sel.length===2&&A.meas){const [i,j]=[...A.sel].sort((a,b)=>a-b);V=c.segs.slice(i,j).reduce((a,b)=>a+b,0)*c.uw;wire=`<path d="M456 ${ys[i]} C520 ${ys[i]},520 ${ys[i]},560 140 M456 ${ys[j]} C520 ${ys[j]},520 ${ys[j]},560 190" stroke="var(--red)" stroke-width="3.5" fill="none"/>`}
+ const sv=`<svg viewBox="0 0 680 310" aria-label="Trafo mit Anzapfungen"><rect x="150" y="30" width="100" height="250" fill="none"/>${Array.from({length:12},(_,i)=>`<ellipse cx="110" cy="${52+i*19}" rx="26" ry="9.5" fill="none" stroke="var(--cu)" stroke-width="3"/>`).join('')}<path d="M172 30 V290 M182 30 V290" stroke="var(--ink)" stroke-width="3"/><text x="110" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">${c.hide?`N₁ = ${fmt(c.N1)}`:''}</text><text x="20" y="300" font-size="13" font-weight="700" fill="var(--ink)">U₁ = 230 V</text>${coil}${terms}${wire}
+ <g transform="translate(600 165)"><rect x="-56" y="-54" width="112" height="108" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><text y="-24" text-anchor="middle" font-size="12" fill="var(--grey)">Voltmeter</text><text y="12" text-anchor="middle" font-size="22" font-weight="800" fill="${V===null?'var(--grey)':Math.abs(V-c.goal)<1e-9?'var(--ok)':'var(--red)'}">${V===null?'– V':fmt(V,2)+' V'}</text><circle cx="-36" cy="-30" r="5" fill="var(--red)"/><circle cx="36" cy="-30" r="5" fill="var(--ink)"/></g></svg>`;
+ $('apArea').innerHTML=`<p class="order">Auftrag ${A.lvl}: Der Kunde braucht <span class="hl">${fmt(c.goal,2)} V</span>. ${c.hide?`Gegeben: U₁ = 230 V, N₁ = ${fmt(c.N1)} Windungen – Windungsspannung selbst berechnen!`:`Windungsspannung U_W = <span class="hl">${fmt(c.uw,2)} V</span> je Windung.`}</p>${sv}<div class="acts" style="justify-content:center"><button class="btn ghost" id="apClr">Auswahl löschen</button><button class="btn" id="apOk" ${A.sel.length===2&&!A.done?'':'disabled'}>Anschließen &amp; messen</button>${A.done?'<button class="btn" id="apNx">'+(A.lvl<8?'Nächster Auftrag':'Auswertung')+'</button>':''}</div><p class="gres" id="apMsg">${msg||'<span class="aphint">Erst rechnen: Wie viele Windungen brauchen Sie? Dann zwei Klemmen anklicken.</span>'}</p>`;
+ document.querySelectorAll('.term').forEach(g=>{const f=()=>{if(A.done)return;A.meas=false;const t=+g.dataset.t;if(A.sel.includes(t))A.sel=A.sel.filter(x=>x!==t);else{if(A.sel.length>=2)A.sel.shift();A.sel.push(t)}apDraw()};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
+ $('apClr').onclick=()=>{if(!A.done){A.sel=[];A.meas=false;apDraw()}};if($('apOk'))$('apOk').onclick=apCheck;if($('apNx'))$('apNx').onclick=apNext}
+function apCheck(){const c=A.cur;const [i,j]=[...A.sel].sort((a,b)=>a-b);const N=c.segs.slice(i,j).reduce((a,b)=>a+b,0),V=N*c.uw;A.tries++;A.meas=true;const ok=Math.abs(V-c.goal)<1e-9;
+ const need=Math.round(c.goal/c.uw),how=c.hide?`U_W = 230 V / ${fmt(c.N1)} = ${fmt(c.uw,2)} V → `:'';
+ if(ok){const p=A.tries===1?20:A.tries===2?10:5;A.pts+=p;A.done=true;add(0,3,'+3 Bonus');apH();apDraw(`<b>Richtig!</b> ${how}N = ${fmt(c.goal,2)} V / ${fmt(c.uw,2)} V = ${need} Windungen = Klemmen 2.${c.pair[0]+1} und 2.${c.pair[1]+1}. <b>+${p}</b>`)}
+ else if(A.tries>=3){A.done=true;apH();apDraw(`Leider nicht. ${how}Gebraucht werden ${need} Windungen: Klemmen <b>2.${c.pair[0]+1} und 2.${c.pair[1]+1}</b>.`)}
+ else{apH();apDraw(`Gemessen: ${fmt(V,2)} V (${N} Windungen) – das passt nicht. Noch ${3-A.tries} Versuch${3-A.tries>1?'e':''}.`)}}
+function apEnd(){if(A.pts>A.best){A.best=A.pts;try{localStorage.setItem('trafo-ap',A.best)}catch(e){}}const b=Math.max(3,Math.floor(A.pts/40)*3);add(0,b,`+${b} Bonus aus dem Spiel`);mark('ap',Math.max(prog.ap||0,A.pts));apIntro(`<h2 style="font-size:30px">Geschafft! ${A.pts} Spielpunkte</h2>`)}
+apIntro();
+
+/* ---------- Lernlandkarte ---------- */
+const LK=[
+ {v:'grund',t:'Teil 0 · Grundlagen',k:['lab','sort','openc','opend','e','f','g']},
+ {v:'acht',t:'Trafo Nr. 1–8',k:[0,1,2,3,4,5,6,7].map(i=>'tce'+i)},
+ {v:'text',t:'Textaufgaben II/III',k:[0,1,2,3,4,5,6,7,8].map(i=>'tkt'+i)},
+ {v:'quiz',t:'Ankreuzaufgaben',k:Q.map((_,i)=>'q'+i)},
+ {v:'fehler',t:'Fehler-Detektiv',k:FD.map((_,i)=>'fd'+i)},
+ {v:'klausur',t:'Probeklausur',f:()=>Math.min(100,(prog.kbest||0)/67*100),sub:()=>prog.kbest!==undefined?`Bestes Ergebnis: ${prog.kbest} %`:'noch nicht geschrieben'},
+ {v:'spiel',t:'Spiele',f:()=>((prog.w1?25:0)+(prog.w2?25:0)+(prog.hr?25:0)+(prog.ap?25:0)),sub:()=>`Wickelmeister ${prog.w1||0}/${prog.w2||0} · Hoch oder runter ${prog.hr||0} · Puzzle ${prog.ap||0}`}];
+const lkPct=s=>Math.round(s.f?s.f():s.k.filter(k=>prog[k]).length/s.k.length*100);
+function drawMap(){const P=[[80,200],[220,110],[360,200],[500,110],[640,200],[780,110],[920,200]];let d=`M${P[0][0]} ${P[0][1]}`;for(let i=1;i<P.length;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i];d+=` C${x0+60} ${y0},${x1-60} ${y1},${x1} ${y1}`}
+ const cols=['#1d2b64','#c2410c','#7c3aed','#0e7490','#d7263d','#0a7a3d','#b45309'];
+ $('lkMap').innerHTML=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/><text x="24" y="44" font-size="28" fill="var(--ink)" font-family="Caveat,cursive" font-weight="700">Start</text><text x="976" y="44" text-anchor="end" font-size="28" fill="var(--red)" font-family="Caveat,cursive" font-weight="700">Ziel: Klassenarbeit!</text>`+LK.map((s,i)=>{const [x,y]=P[i],p=lkPct(s),r=36,C=2*Math.PI*r;return `<g data-go="${s.v}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r+7}" fill="var(--bg)" stroke="${cols[i]}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${cols[i]}" stroke-width="9" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 ${x} ${y})"/><text x="${x}" y="${y+8}" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">${p===100?'✓':i+1}</text><text x="${x}" y="${y+66}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">${esc(s.t)}</text><text x="${x}" y="${y+84}" text-anchor="middle" font-size="12" fill="var(--grey)">${p} %</text></g>`}).join('');
+ $('lkMap').querySelectorAll('[data-go]').forEach(g=>g.addEventListener('click',()=>goTab(g.dataset.go)));
+ const tot=Math.round(LK.reduce((a,s)=>a+lkPct(s),0)/LK.length);$('lkTot').textContent=tot+' %';
+ $('lkCards').innerHTML=LK.map((s,i)=>{const p=lkPct(s);return `<button data-gc="${s.v}"><b>${i+1}. ${esc(s.t)}</b><span class="pb"><i style="width:${p}%"></i></span><small>${s.sub?esc(s.sub()):`${s.k.filter(k=>prog[k]).length} von ${s.k.length} gelöst`} · ${p} %</small></button>`}).join('');
+ $('lkCards').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>goTab(b.dataset.gc))}
+$('lkReset').onclick=e=>{const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich zurücksetzen?';setTimeout(()=>{b.textContent='Lernstand zurücksetzen';delete b.dataset.c},3000);return}prog={};try{localStorage.removeItem('trafo-prog')}catch(x){}b.textContent='Lernstand zurücksetzen';delete b.dataset.c;drawMap()};
+function goTab(v){document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));window.scrollTo({top:0,behavior:'smooth'})}
+drawMap();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='karte')drawMap();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));window.scrollTo({top:0,behavior:'smooth'})});
+paint();
+}
+</script>
+</body>
+</html>
