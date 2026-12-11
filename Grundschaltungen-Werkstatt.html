@@ -1,5 +1,6 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-ND 4.0 · Alexander Machleid">
-<meta name="version" content="1.8">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
+<meta name="version" content="1.9">
+<!-- Version 1.9: Lizenz auf CC BY-NC-SA 4.0 umgestellt (Weitergabe und Bearbeitung unter gleichen Bedingungen) -->
 <!-- Version 1.8: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
 <!-- Version 1.7: dynamische Anpassung an die Bildschirmgröße (Einpassen mit Mindestzoom, bei großen Bildschirmen mehr Zoom, Neu-Einpassen beim Drehen/Größenändern) -->
 <!-- Version 1.6: Lizenz- und Haftungshinweis (Link „Lizenz & Hinweise“ in der Kopfzeile) ergänzt -->
@@ -102,7 +103,7 @@ table.help { border-collapse: collapse; width: 100%; font-size: 12.5px; } table.
 @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } aside { position: static; max-height: none; } }
 </style>
 </head><body>
-<header class="top"><h1>Grundschaltungen-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.8 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small><p>Einfacher Stromkreis, Reihen- und Parallelschaltung mit Netzgerät und Multimeter messen</p><div class="modes"><button class="btn" id="modeP" aria-pressed="true">Übungsmodus</button><button class="btn" id="modeT" aria-pressed="false">Testmodus</button></div></header>
+<header class="top"><h1>Grundschaltungen-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.9 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small><p>Einfacher Stromkreis, Reihen- und Parallelschaltung mit Netzgerät und Multimeter messen</p><div class="modes"><button class="btn" id="modeP" aria-pressed="true">Übungsmodus</button><button class="btn" id="modeT" aria-pressed="false">Testmodus</button></div></header>
 <div class="app">
   <main>
     <div class="psu" id="psu">
@@ -1110,7 +1111,7 @@ window.GW = { refreshNodes, T, setMode, buildTest, gradeTest, S, TASKS, solve, a
 </style>
 <div id="licbox" role="dialog" aria-modal="true" aria-labelledby="lic-h"><div class="lic-card"><h2 id="lic-h">Lizenz &amp; Hinweise</h2>
 <p><b>Grundschaltungen-Werkstatt</b> · Autor: Alexander Machleid</p>
-<p>Frei nutzbar für Unterricht und Ausbildung. Weitergabe nur unverändert, mit Nennung des Autors und nicht gegen Entgelt (CC BY-NC-ND 4.0). Eine kommerzielle Nutzung ist nicht erlaubt.</p>
+<p>Frei nutzbar für Unterricht und Ausbildung. Weitergabe und Bearbeitung mit Nennung des Autors, nicht kommerziell und unter gleichen Bedingungen (CC BY-NC-SA 4.0). Eine kommerzielle Nutzung ist nicht erlaubt.</p>
 <p>Lernhilfe für die Ausbildung. Sie ersetzt keine Fachkraft und ist keine Anleitung für echte Anlagen. Für Fehler und Folgen der Nutzung wird nicht gehaftet.</p>
 <p>Genannte Produkt- und Markennamen (z. B. Siemens LOGO!) gehören ihren Inhabern. Es besteht keine Verbindung zu den Herstellern. Die Werkstatt sammelt keine Daten und speichert Fortschritte nur lokal im Browser.</p>
 <button type="button" id="lic-x">Schließen</button></div></div>
