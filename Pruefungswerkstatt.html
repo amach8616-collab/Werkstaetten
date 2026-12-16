@@ -1,10 +1,7 @@
-<!doctype html>
-<meta charset="utf-8">
-<script src="gate.js"></script>
-<title>Prüfungswerkstatt</title>
-<meta name="author" content="Alexander Machleid"><meta name="version" content="1.26">
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Prüfungswerkstatt</title>
+<meta name="author" content="Alexander Machleid"><meta name="version" content="1.28">
 <!-- Änderungsprotokoll:
-  1.26 Zugangscode (gate.js) für die gehostete Fassung; Zeichensatz UTF-8 festgelegt.
+  1.28 Zusammenführung: Fassung 1.27 (prüfungsnaher Randomiser, Aufgabensatz R, WiSo W7 und W8) und Reiter Fachgespräch Fragen (Übungsfall Pumpenantrieb mit 15 Fachfragen und 5 Berechnungen, Selbsteinschätzung, Filter, Fortschritt) in einer Datei; ohne Zugangscode.
   1.0 Erste Fassung: Übungsaufgaben Gesellenprüfung Teil 2 in zwei Aufgabensätzen. Üben, Prüfungssimulation, Formeln, Fortschritt.
   1.1 Zufällige Übungsprüfung: Aufgaben werden bei jedem Aufruf neu gezogen und gewürfelt; Download als Aufgaben- und Lösungs-PDF mit gemeinsamer Kennung; online bearbeitbar.
   1.2 Aufgabensätze einheitlich benannt.
@@ -23,7 +20,9 @@
   1.22 Alle Aufgaben in eigene Szenarien umgeschrieben (andere Anlagen, Geräte und Zahlenwerte), Abbildungen angepasst, erfundene Herstellernamen, Quellenangaben an Normtabellen, Hinweis „Übungsaufgaben im Stil der Prüfung“ mit Bezug zum Prüfungsbereich der ElekAusbV, Lizenz CC BY-NC-SA 4.0, Ausgangswerte werden je Aufgabe fest ausgewürfelt.
   1.23 PDF: Abbildungen, Tabellen und Leistungsschilder in Datenblatt-Kästen wurden im PDF überdeckt – behoben.
   1.24 AP 1: keine Ankreuzaufgaben mehr (wie in den Original-Prüfungen) – Auswahlfragen sind jetzt offene Fragen mit Musterlösung; Ja/Nein-Fragen verlangen eine Begründung.
-  1.25 Neuer Reiter Fachgespräch Fragen: Übungsfall Pumpenantrieb mit 15 Fachfragen und 5 Berechnungen, Musterlösung per Knopfdruck, Selbsteinschätzung „Konnte ich / Nochmal üben“, Filter und Fortschritt.
+  1.27 Aufgabensatz R im Aufbau der HWK-Prüfung: Kundenauftrag und Funktions- und Systemanalyse zu einer gemeinsamen Anlage (Pumpenanlage einer Gärtnerei, Werte aus Leistungsschildern, Datenblatt und Tabelle), Systementwurf aus unabhängigen Einzelaufgaben; ersetzt die Sammlungen R und S aus 1.26.
+  1.26 Sätze R und S mit Aufgaben nach Vorbild der PAL-Prüfungen der Industrie-Elektroberufe; neue WiSo-Sätze W7 und W8; Fehler „undefined“ über WiSo-Aufgaben behoben.
+  1.25 Randomiser prüfungsnah: AP 1 und AP 2 (Kundenauftrag, Funktions- und Systemanalyse) ziehen einen zusammenhängenden Aufgabensatz zu einer Anlage in Prüfungsreihenfolge; Systementwurf aus unabhängigen Einzelaufgaben. AP-1-Sätze in Originalreihenfolge (Installationsplan, Anordnungsplan, Stromlaufplan, Materialliste, Fachfragen, Berechnungen).
   1.20 PDF-Ausgabe: Leistungs- und Typenschilder werden als Bild gezeichnet, alle Werte sind im PDF lesbar.
   1.19 PDF-Ausgabe: Leistungs- und Typenschilder werden schlicht schwarz auf weiß gedruckt (keine Schatten, Verläufe oder Skalierung), Druckfarben unabhängig vom dunklen Design.
   1.18 Alle Aufgaben fachlich geprüft und überarbeitet. Neuer Modus WiSo mit vier Aufgabensätzen Wirtschafts- und Sozialkunde.
@@ -395,7 +394,7 @@ b.xp-ok { color: var(--ok); } b.xp-warn { color: var(--warn); } b.xp-bad { color
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>Prüfungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.25 · Lizenz <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></small>
+      <h1>Prüfungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.28 · Lizenz <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></small>
       <p>Gesellenprüfung Teil 1 und Teil 2 · WiSo · Elektroniker/in Energie- und Gebäudetechnik</p>
     </div>
     <div class="modesw" id="modesw" role="radiogroup" aria-label="Prüfungsteil">
@@ -3700,9 +3699,415 @@ const WISO_X = {
   w6m13: 'Einheitliche Mindestlöhne in allen Staaten', w6m14: 'Russland', w6m15: 'Im Bergbau', w6m16: 'Die Zahl der Erwerbstätigen',
 };
 const wisoOpts5 = t => [...t.parts[0].options, wl(WISO_X[t.key])].filter(Boolean);
+/* Gemeinsame Aufgabenbibliothek – Wirtschafts- und Sozialkunde, Sätze W7 und W8
+   Situationen nach Vorbild der IHK-Abschlussprüfungen der Elektroberufe, Rechtsstand 2026. */
+
+/* ---------------- WiSo-Satz W7: Arbeitsverhältnis, Arbeitszeit, Kündigung ---------------- */
+WISO_SET('W7', [
+  WIM('w7m1', 'Unzulässige Frage im Vorstellungsgespräch', ['Arbeitsrecht'], 'Welche Frage darf ein Arbeitgeber im Vorstellungsgespräch in der Regel nicht stellen?',
+    ['Planen Sie, in nächster Zeit zu heiraten oder Kinder zu bekommen?', 'Welche Abschlussnote haben Sie in der Prüfung erreicht?', 'Welche Erfahrungen haben Sie mit Schützsteuerungen?', 'Ab wann könnten Sie die Stelle antreten?']),
+  WIM('w7m2', 'Unterlagen bei Arbeitsbeginn', ['Arbeitsrecht', 'Entgelt und Steuern'], 'Welche Angabe benötigt der Arbeitgeber zu Beginn eines Arbeitsverhältnisses für die Lohnabrechnung?',
+    ['Die steuerliche Identifikationsnummer und die Sozialversicherungsnummer', 'Das Abschlusszeugnis der Grundschule', 'Den Kontostand des Beschäftigten', 'Die Mitgliedschaft in einer Partei']),
+  WIM('w7m3', 'Zustimmung zur Einstellung', ['Betriebsverfassung'], 'Der Betriebsrat verweigert form- und fristgerecht seine Zustimmung zu einer Einstellung. Der Arbeitgeber will trotzdem einstellen. Wer entscheidet?',
+    ['Das Arbeitsgericht auf Antrag des Arbeitgebers', 'Die Einigungsstelle', 'Die Gewerkschaft', 'Der Arbeitgeber allein, die Verweigerung ist unbeachtlich']),
+  WIM('w7m4', 'Höchstarbeitszeit nach ArbZG', ['Arbeitsschutz'], 'Unter welcher Voraussetzung darf die werktägliche Arbeitszeit eines Erwachsenen auf 10 Stunden verlängert werden?',
+    ['Wenn innerhalb von sechs Kalendermonaten oder 24 Wochen im Durchschnitt 8 Stunden werktäglich nicht überschritten werden', 'Wenn der Beschäftigte schriftlich zustimmt, ohne weiteren Ausgleich', 'Nur an Sonn- und Feiertagen', 'Grundsätzlich nie']),
+  WIM('w7m5', 'Ruhepausen Erwachsener', ['Arbeitsschutz'], 'Ein erwachsener Arbeitnehmer arbeitet an einem Tag 8 Stunden. Welche Ruhepause steht ihm mindestens zu?',
+    ['30 Minuten', '15 Minuten', '45 Minuten', '60 Minuten']),
+  WIM('w7m6', 'Überwachung des Arbeitszeitgesetzes', ['Arbeitsschutz'], 'Wer überwacht die Einhaltung des Arbeitszeitgesetzes?',
+    ['Die staatliche Arbeitsschutzbehörde (z. B. Gewerbeaufsichtsamt)', 'Die Berufsgenossenschaft', 'Die Agentur für Arbeit', 'Die {KAMMER}']),
+  WIM('w7m7', 'Mitbestimmung bei der Arbeitszeit', ['Betriebsverfassung'], 'Der Arbeitgeber will Beginn und Ende der täglichen Arbeitszeit neu festlegen. Welches Recht hat der Betriebsrat?',
+    ['Ein Mitbestimmungsrecht; ohne Einigung entscheidet die Einigungsstelle', 'Nur ein Informationsrecht', 'Nur ein Anhörungsrecht', 'Kein Recht, das entscheidet allein der Arbeitgeber']),
+  WIM('w7m8', 'Wahlalter Betriebsrat', ['Betriebsverfassung'], 'Ab welchem Alter dürfen Beschäftigte den Betriebsrat wählen?',
+    ['Ab 16 Jahren', 'Ab 14 Jahren', 'Ab 18 Jahren', 'Ab 21 Jahren']),
+  WIM('w7m9', 'Allgemeiner Kündigungsschutz', ['Arbeitsrecht'], 'Wann gilt für einen Arbeitnehmer das Kündigungsschutzgesetz?',
+    ['Wenn das Arbeitsverhältnis länger als sechs Monate besteht und im Betrieb mehr als zehn Arbeitnehmer beschäftigt sind', 'Ab dem ersten Arbeitstag in jedem Betrieb', 'Nur für Mitglieder einer Gewerkschaft', 'Nur für Beschäftigte über 50 Jahre']),
+  WIM('w7m10', 'Sozialauswahl', ['Arbeitsrecht'], 'Welches Kriterium ist bei einer betriebsbedingten Kündigung im Rahmen der Sozialauswahl zu berücksichtigen?',
+    ['Unterhaltspflichten des Arbeitnehmers', 'Die Höhe des Gehalts', 'Die Zahl der Krankheitstage im Vorjahr', 'Die Mitgliedschaft in einer Gewerkschaft']),
+  WIM('w7m11', 'Frist für die Kündigungsschutzklage', ['Arbeitsrecht'], 'Innerhalb welcher Frist muss eine Kündigungsschutzklage nach Zugang der Kündigung erhoben werden?',
+    ['Drei Wochen', 'Eine Woche', 'Drei Monate', 'Ein Jahr']),
+  WIM('w7m12', 'Sozialplan', ['Betriebsverfassung'], 'Was wird in einem Sozialplan geregelt?',
+    ['Der Ausgleich oder die Milderung wirtschaftlicher Nachteile bei einer Betriebsänderung, z. B. Abfindungen', 'Die Höhe der Tariflöhne', 'Die Wahl des Betriebsrats', 'Die Prüfungsanforderungen der Auszubildenden']),
+  WIM('w7m13', 'Anspruch auf Arbeitslosengeld', ['Sozialversicherung'], 'Wie lange muss ein Arbeitnehmer in der Regel innerhalb der Rahmenfrist von 30 Monaten versicherungspflichtig beschäftigt gewesen sein, um Arbeitslosengeld zu erhalten?',
+    ['Mindestens zwölf Monate', 'Mindestens sechs Monate', 'Mindestens 24 Monate', 'Mindestens fünf Jahre']),
+  WIM('w7m14', 'Höhe des Arbeitslosengelds', ['Sozialversicherung'], 'Wonach richtet sich die Höhe des Arbeitslosengelds?',
+    ['Nach dem durchschnittlichen pauschalierten Nettoentgelt der letzten Beschäftigung', 'Nach dem Vermögen des Arbeitslosen', 'Nach der Zahl der Bewerbungen', 'Es ist für alle gleich hoch.']),
+  WIM('w7m15', 'Elternzeit', ['Arbeitsrecht'], 'Welche Aussage zur Elternzeit ist richtig?',
+    ['Jeder Elternteil kann bis zu drei Jahre Elternzeit je Kind nehmen und dabei in Teilzeit arbeiten.', 'Elternzeit steht nur der Mutter zu.', 'Während der Elternzeit darf überhaupt nicht gearbeitet werden.', 'Elternzeit muss der Arbeitgeber nicht gewähren.']),
+  WIM('w7m16', 'Atypische Beschäftigung', ['Arbeitsrecht'], 'Welche Beschäftigungsform zählt zu den atypischen Beschäftigungsverhältnissen?',
+    ['Die Leiharbeit', 'Das unbefristete Vollzeitarbeitsverhältnis', 'Die Tätigkeit als Beamter', 'Die selbstständige Tätigkeit als Handwerksmeister']),
+  WIS('w7s1', 'Einstellung eines Facharbeiters', ['Arbeitsrecht', 'Betriebsverfassung'], 'Die {FIRMA} will Jan Weber als {FACHKRAFT_M} in der Instandhaltung einstellen. Im Betrieb besteht ein Betriebsrat.', [
+    WIT('a', 4, 'Welche Rechte hat der Betriebsrat bei der Einstellung? Beschreiben Sie das Verfahren.', 'Der Arbeitgeber muss den Betriebsrat vor der Einstellung unterrichten und seine Zustimmung einholen. Der Betriebsrat kann die Zustimmung innerhalb einer Woche schriftlich aus bestimmten Gründen verweigern (z. B. Verstoß gegen Gesetz oder Tarifvertrag, Benachteiligung anderer Beschäftigter). Dann kann der Arbeitgeber beim Arbeitsgericht beantragen, die Zustimmung zu ersetzen.'),
+    WIT('b', 3, 'Nennen Sie drei Angaben, die der Arbeitgeber nach dem Nachweisgesetz schriftlich festhalten muss.', '– Name und Anschrift der Vertragsparteien<br>– Beginn (und ggf. Dauer) des Arbeitsverhältnisses<br>– Arbeitsort und Tätigkeitsbeschreibung<br>– Zusammensetzung und Höhe des Arbeitsentgelts<br>– Arbeitszeit, Urlaub, Kündigungsfristen', 'a'),
+    WIT('c', 3, 'Herr Weber wird mit einer Probezeit von sechs Monaten eingestellt. Mit welcher Frist kann während der Probezeit gekündigt werden?', 'Während einer vereinbarten Probezeit von höchstens sechs Monaten kann das Arbeitsverhältnis mit einer Frist von zwei Wochen gekündigt werden.'),
+  ]),
+  WIS('w7s2', 'Mehrarbeit in der Instandhaltung', ['Arbeitsschutz'], 'Wegen eines großen Auftrags ordnet die {FIRMA} für die Instandhaltung an, dass von Montag bis Samstag täglich 10 Stunden gearbeitet wird.', [
+    WIT('a', 4, 'Ist diese Anordnung nach dem Arbeitszeitgesetz zulässig? Begründen Sie.', 'Werktags sind 8 Stunden zulässig, eine Verlängerung auf bis zu 10 Stunden nur, wenn innerhalb von sechs Kalendermonaten oder 24 Wochen im Durchschnitt 8 Stunden werktäglich nicht überschritten werden. Vorübergehend ist die Anordnung also zulässig, wenn später ein Ausgleich erfolgt; dauerhaft 60 Stunden pro Woche sind unzulässig.'),
+    WIT('b', 3, 'Welche Ruhezeit muss zwischen zwei Arbeitstagen eingehalten werden?', 'Nach Beendigung der täglichen Arbeitszeit ist eine ununterbrochene Ruhezeit von mindestens elf Stunden einzuhalten.'),
+    WIT('c', 3, 'Welches Recht hat der Betriebsrat bei der Anordnung von Überstunden?', 'Der Betriebsrat hat ein Mitbestimmungsrecht bei der vorübergehenden Verlängerung der betriebsüblichen Arbeitszeit. Kommt keine Einigung zustande, entscheidet die Einigungsstelle.'),
+  ]),
+  WIS('w7s3', 'Betriebsbedingte Kündigung', ['Arbeitsrecht'], 'Wegen eines Auftragsrückgangs muss die {FIRMA} zwei Stellen in der Fertigung abbauen. Der Betrieb hat 85 Beschäftigte und einen Betriebsrat.', [
+    WIT('a', 4, 'Welche vier Gesichtspunkte sind bei der Sozialauswahl zu berücksichtigen?', '– Dauer der Betriebszugehörigkeit<br>– Lebensalter<br>– Unterhaltspflichten<br>– Schwerbehinderung', 'a'),
+    WIT('b', 3, 'Was muss der Arbeitgeber vor jeder Kündigung gegenüber dem Betriebsrat tun?', 'Er muss den Betriebsrat vor jeder Kündigung anhören und ihm die Gründe mitteilen. Eine ohne Anhörung ausgesprochene Kündigung ist unwirksam.'),
+    WIT('c', 3, 'Ein Betroffener hält die Kündigung für sozial ungerechtfertigt. Was kann er tun?', 'Er kann innerhalb von drei Wochen nach Zugang der Kündigung Kündigungsschutzklage beim Arbeitsgericht erheben. Zusätzlich kann er innerhalb einer Woche Einspruch beim Betriebsrat einlegen.'),
+  ]),
+  WIS('w7s4', 'Arbeitslos nach der Kündigung', ['Sozialversicherung'], 'Herr Munzert hat seine Stelle verloren und will Arbeitslosengeld beantragen.', [
+    WIT('a', 3, 'Wann muss er sich bei der Agentur für Arbeit melden?', 'Er muss sich spätestens drei Monate vor Ende des Arbeitsverhältnisses arbeitsuchend melden. Liegen zwischen Kenntnis und Ende weniger als drei Monate, muss er sich innerhalb von drei Tagen melden. Andernfalls droht eine Sperrzeit.'),
+    WIT('b', 4, 'Nennen Sie zwei Voraussetzungen für den Anspruch auf Arbeitslosengeld.', '– Arbeitslosigkeit und persönliche Arbeitslosmeldung<br>– Erfüllung der Anwartschaftszeit: mindestens zwölf Monate versicherungspflichtige Beschäftigung in den letzten 30 Monaten<br>– Verfügbarkeit für die Arbeitsvermittlung', 'a'),
+    WIT('c', 3, 'Wovon hängt die Dauer des Anspruchs ab?', 'Die Dauer hängt von der Dauer der versicherungspflichtigen Beschäftigung in den letzten fünf Jahren und vom Lebensalter bei Entstehen des Anspruchs ab.'),
+  ]),
+  WIS('w7s5', 'Elternzeit in Teilzeit', ['Arbeitsrecht'], 'Frau Schulz, {FACHKRAFT_W} bei der {FIRMA}, erwartet ein Kind. Nach dem Mutterschutz möchte sie Elternzeit nehmen und später in Teilzeit arbeiten.', [
+    WIT('a', 3, 'Welches Gesetz regelt die Elternzeit?', 'Das Bundeselterngeld- und Elternzeitgesetz (BEEG).'),
+    WIT('b', 4, 'Wie lange kann Frau Schulz höchstens Elternzeit nehmen, und wie viele Stunden darf sie dabei arbeiten?', 'Bis zu drei Jahre je Kind (bis zum vollendeten 8. Lebensjahr, davon bis zu 24 Monate ab dem 3. Geburtstag). Während der Elternzeit ist eine Teilzeitarbeit von bis zu 32 Wochenstunden im Monatsdurchschnitt zulässig.'),
+    WIT('c', 3, 'Welcher Schutz besteht während der Elternzeit?', 'Ab der Anmeldung (frühestens acht Wochen vor Beginn) und während der Elternzeit besteht ein besonderer Kündigungsschutz; der Arbeitgeber darf nur in Ausnahmefällen mit Zustimmung der Behörde kündigen.'),
+  ]),
+  WIS('w7s6', 'Kauf im Internet', ['Rechtsgeschäfte'], 'Ein Auszubildender der {FIRMA} bestellt in einem Onlineshop ein Multimeter. Die Lieferung erfolgt „frei Haus“.', [
+    WIT('a', 3, 'Um welche besondere Art von Vertrag handelt es sich, und welches Recht hat der Käufer?', 'Es handelt sich um einen Fernabsatzvertrag. Der Verbraucher kann den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen.'),
+    WIT('b', 3, 'Was bedeutet „frei Haus“?', 'Der Verkäufer trägt die Versandkosten bis zum Haus des Käufers.'),
+    WIT('c', 4, 'Das Gerät ist nach drei Monaten defekt. Welche Rechte hat der Käufer?', 'Er hat Gewährleistungsrechte (zwei Jahre): zuerst Nacherfüllung (Reparatur oder Ersatzlieferung), wenn diese scheitert, Rücktritt vom Vertrag oder Minderung des Kaufpreises, ggf. Schadensersatz.'),
+  ]),
+]);
+
+/* ---------------- WiSo-Satz W8: Arbeitsschutz, Entgelt und Unternehmen ---------------- */
+WISO_SET('W8', [
+  WIM('w8m1', 'Aufgaben der Unfallversicherung', ['Sozialversicherung', 'Arbeitsschutz'], 'Welche Aufgabe hat die gesetzliche Unfallversicherung?',
+    ['Unfallverhütung sowie Heilbehandlung, Rehabilitation und Rente nach Arbeitsunfällen', 'Zahlung von Arbeitslosengeld', 'Zahlung von Krankengeld bei jeder Erkrankung', 'Finanzierung der Altersrente']),
+  WIM('w8m2', 'Sicherheitsbeauftragte', ['Arbeitsschutz'], 'Wie unterstützen Sicherheitsbeauftragte den Unternehmer?',
+    ['Sie achten auf Gefahren und Mängel, weisen Kolleginnen und Kollegen darauf hin und melden sie.', 'Sie tragen die alleinige Verantwortung für den Arbeitsschutz.', 'Sie verhängen Bußgelder bei Verstößen.', 'Sie erstellen die Lohnabrechnung.']),
+  WIM('w8m3', 'Verantwortung im Arbeitsschutz', ['Arbeitsschutz'], 'Wer trägt die Verantwortung für die Einhaltung der Arbeitsschutzvorschriften im Betrieb?',
+    ['Der Arbeitgeber', 'Der Betriebsrat', 'Die Fachkraft für Arbeitssicherheit', 'Die Berufsgenossenschaft']),
+  WIM('w8m4', 'Unfallquelle erkannt', ['Arbeitsschutz'], 'Sie erkennen in der Werkstatt eine Unfallquelle, die Sie nicht selbst beseitigen können. Wie verhalten Sie sich?',
+    ['Ich melde die Gefahr sofort meinem Vorgesetzten.', 'Ich ignoriere sie, weil ich nicht zuständig bin.', 'Ich warte auf die nächste Betriebsbegehung.', 'Ich informiere die Presse.']),
+  WIM('w8m5', 'Zeitlohn', ['Entgelt und Steuern'], 'Welche Aussage zum Zeitlohn ist richtig?',
+    ['Das Entgelt richtet sich nach der Arbeitszeit, unabhängig von der erbrachten Menge.', 'Das Entgelt richtet sich nur nach der erbrachten Stückzahl.', 'Zeitlohn ist nur für Auszubildende zulässig.', 'Beim Zeitlohn gibt es keine Mindestlohnregelung.']),
+  WIM('w8m6', 'Akkordlohn', ['Entgelt und Steuern'], 'Was bedeutet Akkordlohn für den Beschäftigten?',
+    ['Sein Verdienst hängt von seiner Arbeitsleistung (Menge) ab.', 'Er erhält immer denselben Monatslohn.', 'Er erhält eine Beteiligung am Unternehmensgewinn.', 'Er wird nur bei Überstunden bezahlt.']),
+  WIM('w8m7', 'Beiträge nur vom Arbeitgeber', ['Sozialversicherung'], 'Für welchen Zweig der Sozialversicherung zahlt der Arbeitgeber die Beiträge allein?',
+    ['Gesetzliche Unfallversicherung', 'Gesetzliche Krankenversicherung', 'Gesetzliche Rentenversicherung', 'Arbeitslosenversicherung']),
+  WIM('w8m8', 'Gesetzliche Leistung des Arbeitgebers', ['Entgelt und Steuern', 'Arbeitsrecht'], 'Welche Leistung des Arbeitgebers ist gesetzlich vorgeschrieben?',
+    ['Entgeltfortzahlung im Krankheitsfall bis zu sechs Wochen', 'Weihnachtsgeld', 'Ein Firmenwagen', 'Eine Gewinnbeteiligung']),
+  WIM('w8m9', 'Lohnsteuerklasse', ['Entgelt und Steuern'], 'Welche Lohnsteuerklasse hat ein lediger Arbeitnehmer ohne Kinder?',
+    ['Steuerklasse I', 'Steuerklasse II', 'Steuerklasse III', 'Steuerklasse V']),
+  WIM('w8m10', 'Arbeitsproduktivität', ['Unternehmen'], 'Durch neue Maschinen werden in derselben Arbeitszeit doppelt so viele Teile hergestellt. Was hat sich verdoppelt?',
+    ['Die Arbeitsproduktivität', 'Die Wirtschaftlichkeit in jedem Fall', 'Die Rentabilität des Eigenkapitals', 'Der Lohn je Stunde']),
+  WIM('w8m11', '„Schwarze Zahlen“', ['Unternehmen'], 'Was ist gemeint, wenn ein Unternehmen „schwarze Zahlen“ schreibt?',
+    ['Es erzielt einen Gewinn.', 'Es macht Verlust.', 'Es ist zahlungsunfähig.', 'Es hat keine Schulden.']),
+  WIM('w8m12', 'Leasing', ['Rechtsgeschäfte'], 'Mit welchem Vertrag ist ein Leasingvertrag am ehesten vergleichbar?',
+    ['Mit einem Mietvertrag', 'Mit einem Kaufvertrag', 'Mit einem Werkvertrag', 'Mit einem Arbeitsvertrag']),
+  WIM('w8m13', 'Zustandekommen eines Vertrags', ['Rechtsgeschäfte'], 'Wodurch kommt ein Vertrag zustande?',
+    ['Durch zwei übereinstimmende Willenserklärungen (Antrag und Annahme)', 'Durch die Lieferung der Ware', 'Nur durch eine notarielle Beurkundung', 'Durch die Zahlung des Kaufpreises']),
+  WIM('w8m14', 'Kosten beim Sozialgericht', ['Sozialversicherung'], 'Welche Regelung gilt für Versicherte bei Klagen vor dem Sozialgericht?',
+    ['Für Versicherte ist das Verfahren grundsätzlich gerichtskostenfrei.', 'Der Kläger muss immer einen Anwalt bezahlen.', 'Die Gerichtskosten trägt immer der Verlierer.', 'Eine Klage ist erst ab einem Streitwert von 1 000 € möglich.']),
+  WIM('w8m15', 'Berufliche Fortbildung', ['Berufsausbildung'], 'Welche Maßnahme ist eine berufliche Fortbildung?',
+    ['Ein Lehrgang zum Industriemeister nach der Ausbildung', 'Die Ausbildung in einem zweiten Beruf nach einer Krankheit (Umschulung)', 'Die Teilnahme am Berufsschulunterricht', 'Ein Schulpraktikum']),
+  WIM('w8m16', 'Gründungsvoraussetzung', ['Unternehmen'], 'Welche persönliche Voraussetzung ist für eine Existenzgründung besonders wichtig?',
+    ['Fachliche und kaufmännische Kenntnisse sowie Belastbarkeit', 'Die Mitgliedschaft in einer Gewerkschaft', 'Ein Alter von mindestens 30 Jahren', 'Ein Hochschulabschluss in jedem Fall']),
+  WIS('w8s1', 'Arbeitsunfall in der Werkstatt', ['Arbeitsschutz', 'Sozialversicherung'], 'Ein Auszubildender der {FIRMA} verletzt sich beim Entgraten eines Kabelkanals an der Hand und muss ärztlich behandelt werden.', [
+    WIT('a', 3, 'Welcher Versicherungsträger ist zuständig?', 'Die gesetzliche Unfallversicherung, also die zuständige Berufsgenossenschaft.'),
+    WIT('b', 4, 'Welche Leistungen kann der Auszubildende erhalten? Nennen Sie zwei.', '– Heilbehandlung durch einen Durchgangsarzt<br>– Verletztengeld nach Ende der Entgeltfortzahlung<br>– Rehabilitation und Hilfen zur Teilhabe am Arbeitsleben<br>– Verletztenrente bei dauerhafter Minderung der Erwerbsfähigkeit', 'a'),
+    WIT('c', 3, 'Wann muss der Arbeitgeber den Unfall melden?', 'Wenn der Versicherte durch den Unfall mehr als drei Kalendertage arbeitsunfähig ist (oder getötet wird), muss der Unternehmer den Unfall innerhalb von drei Tagen dem Unfallversicherungsträger anzeigen.'),
+  ]),
+  WIS('w8s2', 'Sicherheitszeichen und Unterweisung', ['Arbeitsschutz'], 'In der Fertigungshalle der {FIRMA} werden neue Sicherheitszeichen angebracht. Alle Beschäftigten werden unterwiesen.', [
+    WIT('a', 4, 'Nennen Sie die vier Gruppen von Sicherheitszeichen und ihre Grundfarben.', '– Verbotszeichen: rot (rund)<br>– Gebotszeichen: blau (rund)<br>– Warnzeichen: gelb (Dreieck)<br>– Rettungszeichen: grün (rechteckig)', 'a'),
+    WIT('b', 3, 'Wie oft muss eine Unterweisung im Arbeitsschutz mindestens stattfinden?', 'Vor Aufnahme der Tätigkeit und danach mindestens einmal jährlich; bei Jugendlichen mindestens halbjährlich.'),
+    WIT('c', 3, 'Wer kontrolliert die Unternehmen von außen auf die Einhaltung der Arbeitsschutzvorschriften?', 'Die staatliche Arbeitsschutzbehörde (Gewerbeaufsicht) und die Aufsichtspersonen der Berufsgenossenschaft (duales Arbeitsschutzsystem).'),
+  ]),
+  WIS('w8s3', 'Entgeltabrechnung', ['Entgelt und Steuern', 'Sozialversicherung'], 'Lukas Bauer hat seine Ausbildung bestanden und erhält seine erste Entgeltabrechnung als {FACHKRAFT_M}.', [
+    WIT('a', 4, 'Welche Abzüge werden vom Bruttoentgelt einbehalten? Nennen Sie vier.', '– Lohnsteuer<br>– ggf. Kirchensteuer und Solidaritätszuschlag<br>– Beitrag zur Krankenversicherung<br>– Beitrag zur Pflegeversicherung<br>– Beitrag zur Rentenversicherung<br>– Beitrag zur Arbeitslosenversicherung', 'a'),
+    WIT('b', 3, 'Erklären Sie den Unterschied zwischen Brutto- und Nettoentgelt.', 'Das Bruttoentgelt ist das vereinbarte Entgelt einschließlich Zulagen vor allen Abzügen. Das Nettoentgelt ist der ausgezahlte Betrag nach Abzug von Steuern und Sozialversicherungsbeiträgen.'),
+    WIT('c', 3, 'Was ist der Unterschied zwischen Nominallohn und Reallohn?', 'Der Nominallohn ist der Geldbetrag. Der Reallohn gibt an, wie viele Güter man dafür kaufen kann; er berücksichtigt die Preisentwicklung (Inflation).'),
+  ]),
+  WIS('w8s4', 'Tarifvertrag', ['Tarifrecht'], 'Die Beschäftigten der {FIRMA} diskutieren in der Pause über die laufenden Tarifverhandlungen {BRANCHE}.', [
+    WIT('a', 3, 'Wer sind die Tarifvertragsparteien?', 'Auf Arbeitnehmerseite die Gewerkschaften, auf Arbeitgeberseite die Arbeitgeberverbände oder einzelne Arbeitgeber (Haustarifvertrag).'),
+    WIT('b', 3, 'Was versteht man unter Tarifautonomie?', 'Die Tarifvertragsparteien handeln Löhne und Arbeitsbedingungen eigenverantwortlich ohne staatliche Einmischung aus (Art. 9 Abs. 3 GG).'),
+    WIT('c', 4, 'Muss die {FIRMA} ihren Beschäftigten Tariflohn zahlen? Begründen Sie.', 'Nur wenn sie tarifgebunden ist (Mitglied im Arbeitgeberverband oder Haustarifvertrag), der Arbeitsvertrag auf den Tarifvertrag verweist oder der Tarifvertrag für allgemeinverbindlich erklärt wurde. Anspruch haben dann tarifgebundene Gewerkschaftsmitglieder; in der Praxis wird meist allen Beschäftigten Tariflohn gezahlt. Der gesetzliche Mindestlohn gilt in jedem Fall.'),
+  ]),
+  WIS('w8s5', 'Existenzgründung', ['Unternehmen'], 'Drei Beschäftigte der {FIRMA} wollen sich gemeinsam mit einem Betrieb für Industrieservice selbstständig machen.', [
+    WIT('a', 4, 'Welche Fragen müssen sie vor der Gründung klären? Nennen Sie vier.', '– Geschäftsidee und Markt (Kunden, Konkurrenz)<br>– Rechtsform<br>– Finanzierung und Kapitalbedarf<br>– Standort<br>– Anmeldungen (Gewerbeamt, Finanzamt, Kammer, Berufsgenossenschaft)<br>– Versicherungen', 'a'),
+    WIT('b', 3, 'Sie wählen die Rechtsform GmbH. Nennen Sie einen Vorteil und einen Nachteil.', 'Vorteil: Die Haftung ist auf das Gesellschaftsvermögen beschränkt. Nachteil: Ein Stammkapital von 25 000 € ist erforderlich (mindestens die Hälfte bei Gründung einzuzahlen); Gründung und Buchführung sind aufwendiger.'),
+    WIT('c', 3, 'Warum fördert der Staat Existenzgründungen?', 'Gründungen schaffen Arbeits- und Ausbildungsplätze, fördern Wettbewerb und Innovation und stärken den Mittelstand und das Steueraufkommen.'),
+  ]),
+  WIS('w8s6', 'Lebenslanges Lernen', ['Berufsausbildung'], 'Nach der Prüfung überlegt Lea Brandt, sich weiterzubilden. Die {FIRMA} unterstützt Fortbildungen ihrer Beschäftigten.', [
+    WIT('a', 3, 'Warum ist lebenslanges Lernen im Beruf notwendig? Nennen Sie zwei Gründe.', '– Technischer Wandel (Digitalisierung, neue Verfahren)<br>– Sicherung des Arbeitsplatzes und der Beschäftigungsfähigkeit<br>– Aufstiegsmöglichkeiten und höheres Einkommen', 'a'),
+    WIT('b', 4, 'Welche Vorteile hat der Arbeitgeber, wenn er Fortbildungen fördert?', 'Er erhält qualifizierte und motivierte Fachkräfte, kann Führungspositionen aus dem eigenen Haus besetzen, bindet Beschäftigte an den Betrieb und bleibt wettbewerbsfähig.'),
+    WIT('c', 3, 'Nennen Sie eine Aufstiegsfortbildung für ihren Beruf.', '{MEISTER}; außerdem z. B. staatlich geprüfte Technikerin.'),
+  ]),
+]);
+
+Object.assign(WISO_X, {
+  w7m1: 'Welche Schulungen haben Sie bereits besucht?', w7m2: 'Die Lohnsteuerklasse des Ehepartners des Vorgesetzten', w7m3: 'Die {KAMMER}', w7m4: 'Wenn der Betriebsrat es wünscht', w7m5: '20 Minuten',
+  w7m6: 'Das Arbeitsgericht', w7m7: 'Ein Vetorecht ohne Einigungsstelle', w7m8: 'Ab 25 Jahren', w7m9: 'Erst nach zwei Jahren Betriebszugehörigkeit', w7m10: 'Die Nationalität',
+  w7m11: 'Sechs Wochen', w7m12: 'Die Arbeitszeit der Jugendlichen', w7m13: 'Mindestens 36 Monate', w7m14: 'Nach dem Alter allein', w7m15: 'Elternzeit verkürzt den Urlaubsanspruch nie.', w7m16: 'Die Ausbildung',
+  w8m1: 'Zahlung von Kindergeld', w8m2: 'Sie ersetzen die Fachkraft für Arbeitssicherheit.', w8m3: 'Jeder Beschäftigte allein', w8m4: 'Ich beseitige sie in jedem Fall selbst, auch ohne Fachkunde.', w8m5: 'Zeitlohn wird nur jährlich gezahlt.',
+  w8m6: 'Er erhält eine feste Monatspauschale.', w8m7: 'Pflegeversicherung', w8m8: 'Urlaubsgeld', w8m9: 'Steuerklasse VI', w8m10: 'Die Zahl der Beschäftigten',
+  w8m11: 'Es hat seine Bilanz noch nicht veröffentlicht.', w8m12: 'Mit einem Schenkungsvertrag', w8m13: 'Nur durch Handschlag unter Zeugen', w8m14: 'Klagen sind nur über die Gewerkschaft möglich.', w8m15: 'Die Grundausbildung im ersten Lehrjahr', w8m16: 'Der Besitz einer Immobilie',
+});
+/* Gemeinsame Aufgabenbibliothek – ungebundene Aufgaben nach Vorbild der PAL-Abschlussprüfungen
+   Elektroniker/-in für Automatisierungstechnik (Teil 1: LIB.ATA, Teil 2: LIB.ATB).
+   Nur Aufgaben, die auch für Industrieelektriker und EGT passen; Werte und Situationen neu gefasst. */
+const ATK = 56; /* Leitfähigkeit Kupfer in m/(Ω·mm²) */
+LIB.ATA = [
+{ key: 'ata-netzteil', titel: 'Netzteil für die Steuerspannung', themen: ['Schutzmaßnahmen', 'Leistung und Energie'],
+  vars: { orig: { I1: 0.49, I2: 3.7 }, gen: r => { const I1 = r.pick([0.42, 0.45, 0.49, 0.52]); return { I1, I2: Math.round(I1 * 230 * 0.92 * r.pick([0.8, 0.83, 0.86, 0.88]) / 24 * 100) / 100 }; } },
+  intro: v => '<p>Für die Steuerspannung einer Transportanlage wird ein Netzteil 230 V AC / 24 V DC (PELV) eingesetzt. Bei der Inbetriebnahme messen Sie die Werte in der Tabelle. Der Leistungsfaktor auf der Netzseite beträgt cos φ = 0,92.</p>',
+  fig: v => LF.blocks(LF.tab(['Messstelle', 'Spannung', 'Strom'], [['Eingang (Netzseite)', '230 V AC', `${fz(v.I1, 2)} A`], ['Ausgang (Steuerseite)', '24 V DC', `${fz(v.I2, 2)} A`]], 'Tabelle: Messwerte am Netzteil')),
+  parts: [
+    { id: '1', type: 'text', pts: 3, q: 'Was bedeutet die Abkürzung PELV, und wodurch unterscheidet sich PELV von SELV?', model: '<p>PELV: Protective Extra Low Voltage, Schutzkleinspannung mit sicherer Trennung, deren Stromkreis geerdet sein darf (z. B. 0 V an PE). Bei SELV ist der Stromkreis nicht geerdet.</p>' },
+    { id: '2', type: 'num', pts: 4, unit: '%', q: 'Berechnen Sie den Wirkungsgrad η des Netzteils bei dieser Belastung.', tol: 0.02,
+      ans: v => 24 * v.I2 / (230 * v.I1 * 0.92) * 100,
+      sol: v => `<p class="eq">P<sub>zu</sub> = 230 V · ${f(v.I1, 2)} A · 0,92 = ${f(230 * v.I1 * 0.92, 1)} W; P<sub>ab</sub> = 24 V · ${f(v.I2, 2)} A = ${f(24 * v.I2, 1)} W</p><p class="eq">η = ${F('P<sub>ab</sub>', 'P<sub>zu</sub>')} = <b>${f(24 * v.I2 / (230 * v.I1 * 0.92) * 100, 1)} %</b></p>` },
+    { id: '3', type: 'mc', pts: 3, q: 'Wo bleibt die Differenz zwischen aufgenommener und abgegebener Leistung?', options: ['Sie wird im Netzteil in Wärme umgesetzt.', 'Sie wird ins Netz zurückgespeist.', 'Sie wird im Ausgangskondensator gespeichert.', 'Sie fließt über den Schutzleiter ab.'] },
+  ] },
+{ key: 'ata-schleife', titel: 'Schleifenimpedanz und Abschaltbedingung', themen: ['Schutzmaßnahmen', 'Schutzorgane'],
+  vars: { orig: { Z: 1.21, In: 16 }, gen: r => ({ Z: r.pick([0.95, 1.21, 1.6, 2.4, 2.9]), In: r.pick([10, 16, 20]) }) },
+  intro: v => `<p>Ein Motor der Anlage ist am Netz 3/N/PE 400/230 V 50 Hz (TN-C-S-System) angeschlossen. Die Zuleitung ist mit drei Schmelzsicherungen gG ${v.In} A abgesichert. An der Motorklemme messen Sie eine Schleifenimpedanz Z<sub>S</sub> = <b>${fz(v.Z, 2)} Ω</b>. Die Abschaltzeit darf 0,4 s nicht überschreiten.</p>`,
+  fig: () => LF.blocks(LF.tab(['Bemessungsstrom gG', '6 A', '10 A', '16 A', '20 A', '25 A', '32 A'], [['Abschaltstrom I<sub>a</sub> für 0,4 s', '47 A', '82 A', '110 A', '147 A', '183 A', '275 A'], ['Abschaltstrom I<sub>a</sub> für 5 s', '28 A', '47 A', '65 A', '85 A', '110 A', '150 A']], 'Tabelle: Abschaltströme von Schmelzsicherungen gG (Auszug aus der Zeit-Strom-Kennlinie)')),
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'A', q: 'Berechnen Sie den Kurzschlussstrom I<sub>k</sub> bei einem vollkommenen Körperschluss.', ans: v => 230 / v.Z, sol: v => `<p class="eq">I<sub>k</sub> = ${F('U<sub>0</sub>', 'Z<sub>S</sub>')} = ${F('230 V', `${f(v.Z, 2)} Ω`)} = <b>${f(230 / v.Z, 0)} A</b></p>` },
+    { id: '2', type: 'num', pts: 3, unit: 'A', q: 'Lesen Sie den mindestens erforderlichen Abschaltstrom I<sub>a</sub> für 0,4 s aus der Tabelle ab.', ans: v => ({ 10: 82, 16: 110, 20: 147 })[v.In], tol: 0.001, sol: v => `<p>Tabelle, Spalte ${v.In} A, Zeile 0,4 s: <b>I<sub>a</sub> = ${({ 10: 82, 16: 110, 20: 147 })[v.In]} A</b></p>` },
+    { id: '3', type: 'mc', pts: 4, q: 'Ist die gemessene Schleifenimpedanz zulässig?', options: v => { const ok = 230 / v.Z >= ({ 10: 82, 16: 110, 20: 147 })[v.In]; return ok ? ['Ja, weil I<sub>k</sub> ≥ I<sub>a</sub> ist; die Sicherung schaltet rechtzeitig ab.', 'Nein, weil I<sub>k</sub> < I<sub>a</sub> ist; die Sicherung schaltet zu spät ab.', 'Ja, weil die Schleifenimpedanz kleiner als 5 Ω ist.', 'Nein, weil die Schleifenimpedanz größer als 0,5 Ω ist.'] : ['Nein, weil I<sub>k</sub> < I<sub>a</sub> ist; die Sicherung schaltet zu spät ab.', 'Ja, weil I<sub>k</sub> ≥ I<sub>a</sub> ist; die Sicherung schaltet rechtzeitig ab.', 'Ja, weil die Schleifenimpedanz kleiner als 5 Ω ist.', 'Nein, weil die Schleifenimpedanz größer als 0,5 Ω ist.']; },
+      sol: v => { const Ia = ({ 10: 82, 16: 110, 20: 147 })[v.In]; return `<p>Z<sub>S,max</sub> = 230 V / ${Ia} A = ${f(230 / Ia, 2)} Ω; gemessen ${f(v.Z, 2)} Ω → <b>${v.Z <= 230 / Ia ? 'zulässig' : 'nicht zulässig'}</b>.</p>`; } },
+  ] },
+{ key: 'ata-erstpruefung', titel: 'Erstprüfung nach DIN VDE 0100-600', themen: ['Prüfen nach VDE 0100-600'],
+  intro: () => '<p>Nach dem Umbau einer Anlage im TN-C-S-System muss vor der Übergabe die Erstprüfung durchgeführt werden.</p>',
+  parts: [
+    { id: '1', type: 'order', pts: 3, q: 'Bringen Sie die drei Bestandteile der Prüfung in die richtige Reihenfolge.', items: ['Besichtigen', 'Erproben und Messen', 'Dokumentieren (Prüfprotokoll)'] },
+    { id: '2', type: 'multi', pts: 4, q: 'Welche Messungen sind im TN-C-S-System durchzuführen?', options: [{ t: 'Durchgängigkeit der Schutzleiter und Schutzpotentialausgleichsleiter', ok: true }, { t: 'Isolationswiderstand', ok: true }, { t: 'Schleifenimpedanz bzw. Kurzschlussstrom', ok: true }, { t: 'Auslösen der RCD (Auslösestrom und -zeit)', ok: true }, { t: 'Ableitstrom jedes Verbrauchers nach DIN VDE 0701', ok: false }, { t: 'Drehmoment der Motoren', ok: false }] },
+    { id: '3', type: 'multi', pts: 3, q: 'Was prüfen Sie beim Besichtigen?', options: [{ t: 'Betriebsmittel unbeschädigt', ok: true }, { t: 'Schutzart für den Einsatzort ausreichend', ok: true }, { t: 'Schutzleiter durchgehend grün-gelb gekennzeichnet', ok: true }, { t: 'Höhe des Isolationswiderstands', ok: false }, { t: 'Auslösezeit der RCD', ok: false }] },
+  ] },
+{ key: 'ata-sps-vps', titel: 'SPS statt Schützsteuerung', themen: ['Steuerungstechnik'],
+  intro: () => '<p>Eine verbindungsprogrammierte Steuerung (Schützsteuerung) soll durch eine speicherprogrammierbare Steuerung ersetzt werden.</p>',
+  parts: [
+    { id: '1', type: 'multi', pts: 6, q: 'Welche Vorteile hat die SPS gegenüber der VPS?', options: [{ t: 'Funktionsänderungen durch Programmänderung ohne Umverdrahtung', ok: true }, { t: 'Zeit- und Zählfunktionen ohne zusätzliche Geräte', ok: true }, { t: 'Das Programm dient zugleich als Dokumentation und lässt sich vervielfältigen', ok: true }, { t: 'Analoge Größen können verarbeitet werden', ok: true }, { t: 'Hauptschütze für die Motoren entfallen', ok: false }, { t: 'Not-Halt kann ausschließlich im Programm realisiert werden', ok: false }] },
+    { id: '2', type: 'match', pts: 4, q: 'Ordnen Sie die Teile der SPS dem EVA-Prinzip zu.', rows: [{ l: 'Eingabe', a: 'Eingangsbaugruppe mit Tastern und Sensoren' }, { l: 'Verarbeitung', a: 'CPU mit Anwenderprogramm' }, { l: 'Ausgabe', a: 'Ausgangsbaugruppe mit Schützen und Meldeleuchten' }], extra: ['Netzteil der Steuerung'] },
+  ] },
+{ key: 'ata-rcd-pruef', titel: 'Prüftaste der RCD', themen: ['Schutzorgane', 'Gleichstromtechnik'],
+  vars: { orig: { dn: 30 }, gen: r => ({ dn: r.pick([10, 30, 100, 300]) }) },
+  intro: v => `<p>Beim Betätigen der Prüftaste einer RCD (I<sub>Δn</sub> = <b>${v.dn} mA</b>) wird ein Prüfstrom über einen eingebauten Widerstand R an dem Summenstromwandler vorbeigeführt. Die Prüftaste liegt zwischen Außenleiter und Neutralleiter an 230 V.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 5, unit: 'Ω', q: 'Wie groß müsste der Prüfwiderstand R sein, damit genau der Bemessungsdifferenzstrom fließt?', tol: 0.02, ans: v => 230 / (v.dn / 1000), sol: v => `<p class="eq">R = ${F('230 V', `${v.dn} mA`)} = <b>${f(230 / (v.dn / 1000), 0)} Ω</b></p>` },
+    { id: '2', type: 'mc', pts: 3, q: 'Was prüfen Sie mit der Prüftaste?', options: ['Nur die mechanische Funktion des Auslösers', 'Den Auslösestrom und die Auslösezeit', 'Die Wirksamkeit des Schutzleiters', 'Den Isolationswiderstand der Anlage'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Wie oft soll die Prüftaste nach Herstellerangabe betätigt werden?', options: ['Regelmäßig, z. B. halbjährlich bzw. nach Herstellerangabe', 'Nur bei der Erstprüfung', 'Nur nach einer Auslösung', 'Täglich vor Arbeitsbeginn'] },
+  ] },
+{ key: 'ata-meldelampe', titel: 'Meldelampe an langer Leitung', themen: ['Gleichstromtechnik', 'Leitungsdimensionierung'],
+  vars: { orig: { U0: 16, Ri: 0.2, l: 16, A: 0.5, RL: 2.2 }, gen: r => ({ U0: r.pick([12, 16, 24]), Ri: r.pick([0.1, 0.2, 0.3]), l: r.pick([10, 16, 20, 25]), A: r.pick([0.5, 0.75]), RL: r.pick([2.2, 3.3, 4.7]) }) },
+  intro: v => `<p>Eine Meldelampe hat im Betrieb einen Widerstand von <b>${fz(v.RL, 1)} Ω</b>. Sie wird von einem Netzteil mit der Quellenspannung U<sub>0</sub> = <b>${v.U0} V</b> und dem Innenwiderstand R<sub>i</sub> = <b>${fz(v.Ri, 1)} Ω</b> gespeist. Die zweiadrige Kupferleitung ist <b>${v.l} m</b> lang und hat einen Querschnitt von <b>${fz(v.A, 2)} mm²</b> (κ = 56 m/(Ω·mm²)).</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'Ω', q: 'Berechnen Sie den Leitungswiderstand R<sub>Ltg</sub> (Hin- und Rückleiter).', ans: v => 2 * v.l / (ATK * v.A), sol: v => `<p class="eq">R<sub>Ltg</sub> = ${F('2 · l', 'κ · A')} = ${F(`2 · ${v.l} m`, `56 · ${f(v.A, 2)} mm²`)} = <b>${f(2 * v.l / (ATK * v.A), 3)} Ω</b></p>` },
+    { id: '2', type: 'num', pts: 3, unit: 'A', q: 'Berechnen Sie den Strom I im Stromkreis.', ans: v => v.U0 / (v.Ri + 2 * v.l / (ATK * v.A) + v.RL), sol: v => `<p class="eq">I = ${F('U<sub>0</sub>', 'R<sub>i</sub> + R<sub>Ltg</sub> + R<sub>L</sub>')} = <b>${f(v.U0 / (v.Ri + 2 * v.l / (ATK * v.A) + v.RL), 2)} A</b></p>` },
+    { id: '3', type: 'num', pts: 4, unit: 'V', q: 'Berechnen Sie die Klemmenspannung U<sub>L</sub> an der Meldelampe.', ans: v => v.RL * v.U0 / (v.Ri + 2 * v.l / (ATK * v.A) + v.RL), sol: v => `<p class="eq">U<sub>L</sub> = I · R<sub>L</sub> = <b>${f(v.RL * v.U0 / (v.Ri + 2 * v.l / (ATK * v.A) + v.RL), 2)} V</b></p>` },
+  ] },
+{ key: 'ata-spannungsfall', titel: 'Spannungsfall bis zur Steckdose', themen: ['Leitungsdimensionierung'],
+  vars: { orig: { l: 50, A: 2.5, I: 16 }, gen: r => ({ l: r.pick([25, 30, 40, 50]), A: r.pick([1.5, 2.5]), I: r.pick([10, 13, 16]) }) },
+  intro: v => `<p>Eine Wechselstromsteckdose ist <b>${v.l} m</b> von der Unterverteilung entfernt. Bei Volllast fließt der Bemessungsstrom I = <b>${v.I} A</b> bei cos φ = 1. Die Zuleitung ist eine Mantelleitung NYM-J 3 × <b>${fz(v.A, 1)} mm²</b> (κ = 56 m/(Ω·mm²)). Der Spannungsfall von der Unterverteilung bis zur Steckdose soll 3 % nicht überschreiten.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 4, unit: 'V', q: 'Berechnen Sie den Spannungsfall ΔU auf der Leitung.', ans: v => 2 * v.l * v.I / (ATK * v.A), sol: v => `<p class="eq">ΔU = ${F('2 · l · I · cos φ', 'κ · A')} = ${F(`2 · ${v.l} m · ${v.I} A`, `56 · ${f(v.A, 1)} mm²`)} = <b>${f(2 * v.l * v.I / (ATK * v.A), 2)} V</b></p>` },
+    { id: '2', type: 'num', pts: 3, unit: '%', q: 'Geben Sie den Spannungsfall in Prozent der Netzspannung 230 V an.', ans: v => 2 * v.l * v.I / (ATK * v.A) / 230 * 100, sol: v => `<p class="eq">Δu = ${F(`${f(2 * v.l * v.I / (ATK * v.A), 2)} V`, '230 V')} · 100 % = <b>${f(2 * v.l * v.I / (ATK * v.A) / 2.3, 2)} %</b></p>` },
+    { id: '3', type: 'mc', pts: 3, q: 'Wird die Vorgabe eingehalten?', options: v => (2 * v.l * v.I / (ATK * v.A) / 2.3 <= 3) ? ['Ja, der Spannungsfall liegt unter 3 %.', 'Nein, der Spannungsfall liegt über 3 %.'] : ['Nein, der Spannungsfall liegt über 3 %; ein größerer Querschnitt ist nötig.', 'Ja, der Spannungsfall liegt unter 3 %.'] },
+  ] },
+{ key: 'ata-ls', titel: 'Leitungsschutzschalter B und K', themen: ['Schutzorgane'],
+  intro: () => '<p>In einer Unterverteilung werden Schmelzsicherungen gegen Leitungsschutzschalter ausgetauscht.</p>',
+  parts: [
+    { id: '1', type: 'multi', pts: 4, q: 'Welche Vorteile haben Leitungsschutzschalter gegenüber Schmelzsicherungen?', options: [{ t: 'Nach dem Auslösen sofort wieder einschaltbar, kein Ersatzteil nötig', ok: true }, { t: 'Können als Schalter zum Freischalten verwendet werden', ok: true }, { t: 'Mehrpolige Ausführungen schalten alle Außenleiter gemeinsam ab', ok: true }, { t: 'Höheres Schaltvermögen als NH-Sicherungen', ok: false }, { t: 'Schützen zusätzlich bei Fehlerströmen gegen Erde ab 30 mA', ok: false }] },
+    { id: '2', type: 'match', pts: 6, q: 'Ordnen Sie zu.', rows: [{ l: 'Charakteristik B: Auslösung (magnetisch)', a: '3 bis 5 × I<sub>n</sub>' }, { l: 'Charakteristik K: Auslösung (magnetisch)', a: '8 bis 14 × I<sub>n</sub>' }, { l: 'Typische Anwendung B', a: 'Licht- und Steckdosenstromkreise' }, { l: 'Typische Anwendung K', a: 'Motoren und Transformatoren mit hohem Einschaltstrom' }], extra: ['1,13 bis 1,45 × I<sub>n</sub>'] },
+  ] },
+{ key: 'ata-motor', titel: 'Motor nach Leistungsschild anschließen', themen: ['Motoren', 'Schutzorgane'],
+  vars: { orig: { I: 6.9, P: 3, c: 0.82 }, gen: r => r.pick([{ I: 6.9, P: 3, c: 0.82 }, { I: 8.8, P: 4, c: 0.83 }, { I: 4.8, P: 2.2, c: 0.81 }, { I: 11.6, P: 5.5, c: 0.84 }]) },
+  intro: () => '<p>Zum Antrieb eines Sortierbands wird ein Drehstrom-Asynchronmotor mit dem abgebildeten Leistungsschild am Netz 3/N/PE 400/230 V 50 Hz angeschlossen. Der Motorschutz erfolgt mit einem Motorschutzschalter.</p>',
+  fig: v => LF.blocks(LF.mplate({ U: 'Δ/Y 230/400 V', I: `${fz(v.I * Math.sqrt(3), 1)}/${fz(v.I, 1)} A`, P: `${fz(v.P, 1)} kW`, c: fz(v.c, 2), n: '1430 min⁻¹', ip: 44, nr: '3311-07' }, 'Leistungsschild Sortierbandmotor')),
+  parts: [
+    { id: '1', type: 'mc', pts: 2, q: 'In welcher Schaltung muss der Motor betrieben werden?', options: ['Sternschaltung', 'Dreieckschaltung', 'Stern-Dreieck-Anlauf', 'Dahlanderschaltung'] },
+    { id: '2', type: 'num', pts: 3, unit: 'A', q: 'Auf welchen Strom stellen Sie den thermischen Auslöser des Motorschutzschalters ein?', tol: 0.01, ans: v => v.I, sol: v => `<p>Sternschaltung am 400-V-Netz: Bemessungsstrom für 400 V vom Leistungsschild: <b>${f(v.I, 1)} A</b>.</p>` },
+    { id: '3', type: 'match', pts: 3, q: 'Erläutern Sie die Angabe IP 44.', rows: [{ l: 'Erste Kennziffer 4', a: 'Schutz gegen Fremdkörper ab 1 mm Durchmesser (Drahtschutz)' }, { l: 'Zweite Kennziffer 4', a: 'Schutz gegen Spritzwasser aus allen Richtungen' }], extra: ['Schutz gegen Strahlwasser', 'Staubdicht'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Der Motor soll im Linkslauf laufen. Was ist zu tun?', options: ['Zwei Außenleiter an den Motorklemmen tauschen', 'Den Neutralleiter anschließen', 'Von Stern auf Dreieck umklemmen', 'Alle drei Außenleiter zyklisch tauschen'] },
+  ] },
+{ key: 'ata-cee', titel: 'CEE-Steckvorrichtung 5-polig', themen: ['Leitungen und Kennzeichnung', 'Drehstromtechnik'],
+  intro: () => '<p>Eine fahrbare Maschine wird über einen CEE-Stecker 16 A, 5-polig (rot, 400 V) angeschlossen. Die Kontaktstifte sind am Stecker mit L1, L2, L3, N und PE beschriftet.</p>',
+  parts: [
+    { id: '1', type: 'match', pts: 5, q: 'Ordnen Sie jedem Leiter die Aderfarbe der Anschlussleitung H07RN-F 5G2,5 zu.', rows: [{ l: 'L1', a: 'braun' }, { l: 'L2', a: 'schwarz' }, { l: 'L3', a: 'grau' }, { l: 'N', a: 'blau' }, { l: 'PE', a: 'grün-gelb' }], extra: ['rot', 'weiß'] },
+    { id: '2', type: 'mc', pts: 3, q: 'Woran erkennen Sie am Stecker die Lage des Schutzleiterkontakts?', options: ['Er ist dicker als die anderen Kontakte und liegt an der Nase bzw. Nut (6-h-Stellung).', 'Er ist kürzer als die anderen Kontakte.', 'Er liegt immer in der Mitte.', 'Er ist rot gekennzeichnet.'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Was zeigt die rote Farbe der CEE-Steckvorrichtung an?', options: ['Die Bemessungsspannung 400 V', 'Die Bemessungsspannung 230 V', 'Den Bemessungsstrom 32 A', 'Die Schutzart IP 67'] },
+  ] },
+{ key: 'ata-sensorwahl', titel: 'Sensoren für unterschiedliche Werkstoffe', themen: ['Sensorik'],
+  intro: () => '<p>Auf einem Förderband werden Werkstücke aus Stahl, Aluminium, Kunststoff und Holz befördert. Zur Verfügung stehen ein induktiver Sensor (Schaltabstand 2 bis 4 mm), ein kapazitiver Sensor (bis 8 mm) und eine Reflexions-Lichtschranke (bis 50 mm).</p>',
+  parts: [
+    { id: '1', type: 'match', pts: 4, q: 'Welcher Sensor erkennt welche Werkstücke?', rows: [{ l: 'Induktiver Sensor', a: 'Nur Metalle (Stahl, Aluminium)' }, { l: 'Kapazitiver Sensor', a: 'Metalle und Nichtmetalle' }, { l: 'Reflexions-Lichtschranke', a: 'Alle Werkstücke, die den Lichtstrahl unterbrechen' }], extra: ['Nur Kunststoff'] },
+    { id: '2', type: 'mc', pts: 3, q: 'Der Kunde legt sich weder auf Werkstoff noch auf Werkstückgröße fest. Welchen Sensor wählen Sie?', options: ['Die Reflexions-Lichtschranke', 'Den induktiven Sensor', 'Den kapazitiven Sensor', 'Einen Reedkontakt'] },
+    { id: '3', type: 'text', pts: 3, q: 'Nach einer Produktionsumstellung werden statt Metallgehäusen Kunststoffgehäuse befördert. Die Zählung mit dem induktiven Sensor funktioniert nicht mehr. Begründen Sie.', model: '<p>Ein induktiver Sensor reagiert nur auf Metalle, weil er auf Wirbelströme im Werkstück angewiesen ist. Kunststoff beeinflusst sein Wechselfeld nicht.</p>' },
+  ] },
+{ key: 'ata-multimeter', titel: 'Fehlergrenzen eines Digitalmultimeters', themen: ['Messtechnik'],
+  vars: { orig: { U: 146.88, b: 200 }, gen: r => r.pick([{ U: 146.88, b: 200 }, { U: 12.47, b: 20 }, { U: 231.4, b: 400 }]) },
+  intro: v => `<p>Mit einem Digitalmultimeter messen Sie im Messbereich <b>${v.b} V</b> die Spannung <b>${String(v.U).replace('.', ',')} V</b>. Das Datenblatt gibt die Genauigkeit an.</p>`,
+  fig: () => LF.blocks(LF.tab(['Messfunktion', 'Genauigkeit'], [['V DC', '±(0,5 % vom Messwert + 2 Digit)'], ['V AC (50 Hz)', '±(1,0 % vom Messwert + 3 Digit)']], 'Tabelle: Auszug aus dem Datenblatt (Messung: Gleichspannung)')),
+  parts: [
+    { id: '1', type: 'num', pts: 4, unit: 'V', q: 'Wie groß ist der größtmögliche Messfehler (Betrag)?', ans: v => { const dig = v.b === 20 ? 0.01 : v.b === 200 ? 0.01 : 0.1; return v.U * 0.005 + 2 * dig; }, sol: v => { const dig = v.b === 400 ? 0.1 : 0.01; return `<p>Auflösung (1 Digit) = ${f(dig, 2)} V</p><p class="eq">F = 0,5 % · ${f(v.U, 2)} V + 2 · ${f(dig, 2)} V = <b>${f(v.U * 0.005 + 2 * dig, 3)} V</b></p>`; } },
+    { id: '2', type: 'num', pts: 3, unit: 'V', q: 'Wie groß kann die tatsächliche Spannung höchstens sein?', ans: v => { const dig = v.b === 400 ? 0.1 : 0.01; return v.U * 1.005 + 2 * dig; }, sol: v => { const dig = v.b === 400 ? 0.1 : 0.01; return `<p class="eq">U<sub>max</sub> = <b>${f(v.U * 1.005 + 2 * dig, 2)} V</b></p>`; } },
+    { id: '3', type: 'num', pts: 3, unit: 'V', q: 'Wie groß kann die tatsächliche Spannung mindestens sein?', ans: v => { const dig = v.b === 400 ? 0.1 : 0.01; return v.U * 0.995 - 2 * dig; }, sol: v => { const dig = v.b === 400 ? 0.1 : 0.01; return `<p class="eq">U<sub>min</sub> = <b>${f(v.U * 0.995 - 2 * dig, 2)} V</b></p>`; } },
+  ] },
+{ key: 'ata-schuetzspule', titel: 'Falsche Spulenspannung am Schütz', themen: ['Steuerungstechnik', 'Wechselstromtechnik'],
+  intro: () => '<p>Bei Reparaturarbeiten hat ein Monteur ein Gleichstromschütz (Spule 24 V DC) versehentlich durch ein Wechselstromschütz (Spule 24 V AC) ersetzt. Das Schütz wird an 24 V DC betrieben.</p>',
+  parts: [
+    { id: '1', type: 'mc', pts: 3, q: 'Welche Folge hat der Austausch?', options: ['Die Spule nimmt einen zu großen Strom auf, erhitzt sich unzulässig und wird zerstört.', 'Das Schütz zieht nicht an, weil die Spannung zu klein ist.', 'Das Schütz brummt, funktioniert aber dauerhaft.', 'Das Schütz flattert mit 50 Hz.'] },
+    { id: '2', type: 'text', pts: 4, q: 'Begründen Sie Ihre Antwort.', model: '<p>Bei Gleichspannung wirkt nur der kleine Wicklungswiderstand der Spule. Der induktive Blindwiderstand X<sub>L</sub> = 2π·f·L, der bei 50 Hz den Strom begrenzt, ist bei f = 0 null. Der Strom ist deshalb viel größer als vorgesehen.</p>' },
+    { id: '3', type: 'mc', pts: 3, q: 'Was passiert umgekehrt, wenn ein Gleichstromschütz 230 V DC an 230 V AC betrieben wird?', options: ['Der Strom ist durch den zusätzlichen Blindwiderstand zu klein; das Schütz zieht nicht sicher an oder flattert.', 'Die Spule brennt sofort durch.', 'Das Schütz funktioniert normal.', 'Die Hauptkontakte verschweißen.'] },
+  ] },
+{ key: 'ata-lampen', titel: 'Lampen versehentlich in Reihe', themen: ['Gleichstromtechnik', 'Leistung und Energie'],
+  vars: { orig: { n: 3, P: 54 }, gen: r => ({ n: r.pick([2, 3, 4]), P: r.pick([36, 54, 72, 120]) }) },
+  intro: v => `<p>Durch einen Verdrahtungsfehler werden <b>${v.n}</b> gleiche Lampen nicht parallel, sondern in Reihe an die Netzspannung angeschlossen. In der richtigen Parallelschaltung nehmen sie zusammen <b>${v.P} W</b> auf. Der Widerstand der Lampen soll als konstant angenommen werden.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'W', q: 'Welche Leistung nimmt eine Lampe in der Parallelschaltung auf?', ans: v => v.P / v.n, sol: v => `<p class="eq">P<sub>1</sub> = ${v.P} W / ${v.n} = <b>${f(v.P / v.n, 1)} W</b></p>` },
+    { id: '2', type: 'num', pts: 5, unit: 'W', q: 'Wie groß ist die Gesamtleistung in der Reihenschaltung?', ans: v => v.P / v.n / v.n, sol: v => `<p>An jeder Lampe liegt nur noch 1/${v.n} der Spannung; wegen P = U²/R sinkt die Leistung je Lampe auf 1/${v.n * v.n}.</p><p class="eq">P<sub>ges</sub> = ${v.n} · ${f(v.P / v.n, 1)} W / ${v.n * v.n} = <b>${f(v.P / v.n / v.n, 2)} W</b></p>` },
+    { id: '3', type: 'mc', pts: 2, q: 'Warum ist die Annahme eines konstanten Widerstands bei Glühlampen nur näherungsweise richtig?', options: ['Der Glühfaden ist ein Kaltleiter; sein Widerstand sinkt bei geringerer Temperatur.', 'Der Glühfaden ist ein Heißleiter; sein Widerstand steigt bei geringerer Temperatur.', 'Der Widerstand hängt von der Frequenz ab.', 'Glühlampen haben keinen ohmschen Widerstand.'] },
+  ] },
+{ key: 'ata-transistorausgang', titel: 'Ventilspulen am Transistorausgang', themen: ['Steuerungstechnik', 'Elektronik'],
+  vars: { orig: { n: 3, P: 4.8 }, gen: r => ({ n: r.pick([2, 3]), P: r.pick([4, 4.8, 6]) }) },
+  intro: v => `<p>Eine Kleinsteuerung mit Relaisausgängen wird durch ein Gerät mit Transistorausgängen ersetzt. Jeder Ausgang darf mit 0,5 A bei 24 V DC belastet werden. An Ausgang Q3 sind <b>${v.n}</b> Magnetventilspulen mit je <b>${fz(v.P, 1)} W</b> parallel angeschlossen. Jede Spule hat eine Diode parallel.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'A', q: 'Welchen Strom muss Ausgang Q3 liefern?', ans: v => v.n * v.P / 24, sol: v => `<p class="eq">I = ${F(`${v.n} · ${f(v.P, 1)} W`, '24 V')} = <b>${f(v.n * v.P / 24, 2)} A</b></p>` },
+    { id: '2', type: 'mc', pts: 2, q: 'Kann der Ausgang die Last schalten?', options: v => v.n * v.P / 24 <= 0.5 ? ['Ja, der Strom liegt unter 0,5 A.', 'Nein, der Strom liegt über 0,5 A.'] : ['Nein, der Strom liegt über 0,5 A.', 'Ja, der Strom liegt unter 0,5 A.'] },
+    { id: '3', type: 'mc', pts: 3, q: 'Welchen Zweck haben die Dioden parallel zu den Spulen?', options: ['Sie begrenzen die Selbstinduktionsspannung beim Abschalten (Freilaufdioden).', 'Sie verhindern ein Verpolen der Spulen beim Einschalten.', 'Sie zeigen den Schaltzustand an.', 'Sie glätten die Versorgungsspannung.'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Was könnte ohne die Dioden passieren?', options: ['Die hohen Induktionsspannungsspitzen können die Schalttransistoren zerstören.', 'Die Ventile würden nicht anziehen.', 'Der Ausgang würde dauerhaft eingeschaltet bleiben.', 'Die Spulen würden mit Wechselstrom betrieben.'] },
+  ] },
+{ key: 'ata-bandtimer', titel: 'Laufzeit eines Transportbands', themen: ['Steuerungstechnik'],
+  vars: { orig: { v: 5, l: 70 }, gen: r => ({ v: r.pick([4, 5, 6, 8]), l: r.pick([60, 70, 90, 120]) }) },
+  intro: v => `<p>Ein Transportband ist <b>${v.l} cm</b> lang und läuft mit v = <b>${v.v} m/min</b>. Erkennt der Sensor am Bandanfang ein Werkstück, startet die SPS das Band. Es soll gestoppt werden, wenn das Werkstück das Bandende erreicht. Dafür wird ein Zeitglied verwendet.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 6, unit: 's', q: 'Auf welche Zeit t muss das Zeitglied eingestellt werden?', ans: v => v.l / 100 / (v.v / 60), sol: v => `<p class="eq">t = ${F('s', 'v')} = ${F(`${f(v.l / 100, 2)} m`, `${v.v} m / 60 s`)} = <b>${f(v.l / 100 / (v.v / 60), 1)} s</b></p>` },
+    { id: '2', type: 'mc', pts: 4, q: 'Welche Lösung ist betriebssicherer als ein Zeitglied?', options: ['Ein zweiter Sensor am Bandende stoppt das Band.', 'Ein Zeitglied mit längerer Zeit', 'Ein Zähler für die Bandumdrehungen ohne Rücksetzen', 'Das Band läuft dauernd.'] },
+  ] },
+{ key: 'ata-fehlerarten', titel: 'Fehlerarten in elektrischen Anlagen', themen: ['Schutzmaßnahmen'],
+  intro: () => '<p>In der Dokumentation einer Anlage sind verschiedene Isolationsfehler beschrieben.</p>',
+  parts: [
+    { id: '1', type: 'match', pts: 8, q: 'Ordnen Sie die Begriffe den Beschreibungen zu.', rows: [{ l: 'Kurzschluss', a: 'Leitende Verbindung zwischen aktiven Leitern ohne Nutzwiderstand im Fehlerstromkreis' }, { l: 'Leiterschluss', a: 'Leitende Verbindung zwischen aktiven Leitern mit Nutzwiderstand im Fehlerstromkreis' }, { l: 'Körperschluss', a: 'Leitende Verbindung zwischen einem aktiven Leiter und dem Körper eines Betriebsmittels' }, { l: 'Erdschluss', a: 'Leitende Verbindung zwischen einem aktiven Leiter und Erde' }], extra: ['Unterbrechung eines Leiters'] },
+    { id: '2', type: 'mc', pts: 2, q: 'Welcher Fehler ist besonders gefährlich, wenn der Schutzleiter des Motors gleichzeitig unterbrochen ist?', options: ['Der Körperschluss, weil am Gehäuse eine gefährliche Berührungsspannung bestehen bleibt.', 'Der Leiterschluss, weil der Motor stehen bleibt.', 'Der Kurzschluss, weil die Sicherung auslöst.', 'Keiner, weil der Motor isoliert aufgestellt ist.'] },
+  ] },
+{ key: 'ata-nothalt', titel: 'Not-Halt an einer Maschine', themen: ['Steuerungstechnik', 'Arbeitssicherheit'],
+  intro: () => '<p>Eine modernisierte Förderanlage erhält eine Not-Halt-Einrichtung nach DIN EN 60204-1 (VDE 0113-1).</p>',
+  parts: [
+    { id: '1', type: 'multi', pts: 6, q: 'Welche Anforderungen muss die Not-Halt-Einrichtung erfüllen?', options: [{ t: 'Jederzeit gut erreichbar und eindeutig gekennzeichnet (rot auf gelbem Grund)', ok: true }, { t: 'Rastet nach dem Betätigen ein', ok: true }, { t: 'Das Entriegeln allein darf keinen Wiederanlauf auslösen', ok: true }, { t: 'Hat Vorrang vor allen anderen Funktionen', ok: true }, { t: 'Darf nur von Elektrofachkräften betätigt werden', ok: false }, { t: 'Wird ausschließlich über das SPS-Programm ausgewertet', ok: false }] },
+    { id: '2', type: 'match', pts: 4, q: 'Ordnen Sie die Stopp-Kategorien zu.', rows: [{ l: 'Stopp-Kategorie 0', a: 'Sofortiges Abschalten der Energie (ungesteuertes Stillsetzen)' }, { l: 'Stopp-Kategorie 1', a: 'Gesteuertes Stillsetzen, danach Abschalten der Energie' }, { l: 'Stopp-Kategorie 2', a: 'Gesteuertes Stillsetzen, Energie bleibt erhalten' }], extra: ['Abschalten nur des Steuerstromkreises'] },
+  ] },
+];
+
+LIB.ATB = [
+{ key: 'atb-fu-uf', titel: 'Frequenzumrichter: U/f-Kennlinie', themen: ['Motoren', 'Leistungselektronik'],
+  vars: { orig: { fr: 35 }, gen: r => ({ fr: r.pick([20, 25, 30, 35, 40]) }) },
+  intro: v => `<p>Ein Drehstrom-Asynchronmotor (Δ 400 V, 50 Hz) wird über einen Frequenzumrichter betrieben. Er soll bei <b>${v.fr} Hz</b> mit seinem Bemessungsdrehmoment laufen. Der Umrichter arbeitet mit linearer U/f-Kennlinie.</p>`,
+  parts: [
+    { id: '1', type: 'mc', pts: 3, q: 'Welche Größe muss konstant bleiben, damit der Motor bei jeder Frequenz das Bemessungsmoment abgeben kann?', options: ['Der magnetische Fluss, also das Verhältnis U/f', 'Die Ausgangsspannung', 'Der Schlupf in Prozent', 'Die Taktfrequenz des Umrichters'] },
+    { id: '2', type: 'num', pts: 4, unit: 'V', q: 'Welche Ausgangsspannung stellt der Umrichter bei dieser Frequenz ein?', ans: v => 400 * v.fr / 50, sol: v => `<p class="eq">U = 400 V · ${F(`${v.fr} Hz`, '50 Hz')} = <b>${f(400 * v.fr / 50, 0)} V</b></p>` },
+    { id: '3', type: 'mc', pts: 3, q: 'Was gilt, wenn der Motor oberhalb von 50 Hz betrieben wird?', options: ['Die Spannung kann nicht weiter steigen; das verfügbare Drehmoment sinkt (Feldschwächung).', 'Das Drehmoment steigt proportional zur Frequenz.', 'Der Motor nimmt weniger Strom auf und wird kälter.', 'Die Drehzahl bleibt bei der Bemessungsdrehzahl stehen.'] },
+  ] },
+{ key: 'atb-fu-anschluss', titel: 'Motor am Frequenzumrichter verschalten', themen: ['Motoren', 'Drehstromtechnik'],
+  intro: () => '<p>Ein Motor mit der Angabe „Δ/Y 230/400 V“ soll mit Bemessungsleistung an verschiedenen Frequenzumrichtern betrieben werden.</p>',
+  parts: [
+    { id: '1', type: 'mc', pts: 3, q: 'Der Umrichter wird einphasig mit 230 V gespeist und liefert 3 × 230 V. Wie wird der Motor geschaltet?', options: ['Dreieckschaltung', 'Sternschaltung', 'Stern-Dreieck-Anlauf', 'Der Betrieb ist nicht möglich.'] },
+    { id: '1b', type: 'mc', pts: 3, q: 'Der Umrichter wird dreiphasig mit 400 V gespeist und liefert 3 × 400 V. Wie wird der Motor geschaltet?', options: ['Sternschaltung', 'Dreieckschaltung', 'Stern-Dreieck-Anlauf', 'Der Betrieb ist nicht möglich.'] },
+    { id: '2', type: 'multi', pts: 4, q: 'Welche Maßnahmen verbessern die EMV beim Betrieb mit Frequenzumrichter?', options: [{ t: 'Geschirmte Motorleitung, Schirm beidseitig großflächig aufgelegt', ok: true }, { t: 'Netzfilter bzw. EMV-Filter am Umrichtereingang', ok: true }, { t: 'Motorleitung möglichst kurz und getrennt von Signalleitungen verlegen', ok: true }, { t: 'Schirm nur an einem Ende auflegen und das andere Ende isolieren', ok: false }, { t: 'Motorleitung im selben Kanal wie die Busleitung bündeln', ok: false }] },
+  ] },
+{ key: 'atb-kompensation', titel: 'Blindleistungskompensation am Motor', themen: ['Kompensation', 'Drehstromtechnik'],
+  vars: { orig: { P: 21, c1: 0.87, c2: 0.95 }, gen: r => ({ P: r.pick([11, 15, 18.5, 21, 30]), c1: r.pick([0.8, 0.83, 0.85, 0.87]), c2: r.pick([0.95, 0.98]) }) },
+  intro: v => `<p>Ein Drehstrommotor nimmt bei Volllast die Wirkleistung P = <b>${fz(v.P, 1)} kW</b> bei cos φ<sub>1</sub> = <b>${fz(v.c1, 2)}</b> aus dem Netz 400 V/50 Hz auf. Der Leistungsfaktor soll durch drei in Dreieck geschaltete Kondensatoren auf cos φ<sub>2</sub> = <b>${fz(v.c2, 2)}</b> verbessert werden (Einzelkompensation).</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 4, unit: 'kvar', q: 'Welche Blindleistung Q<sub>C</sub> müssen die Kondensatoren liefern?', ans: v => v.P * (Math.tan(Math.acos(v.c1)) - Math.tan(Math.acos(v.c2))), sol: v => `<p class="eq">Q<sub>C</sub> = P · (tan φ<sub>1</sub> − tan φ<sub>2</sub>) = ${f(v.P, 1)} kW · (${f(Math.tan(Math.acos(v.c1)), 3)} − ${f(Math.tan(Math.acos(v.c2)), 3)}) = <b>${f(v.P * (Math.tan(Math.acos(v.c1)) - Math.tan(Math.acos(v.c2))), 2)} kvar</b></p>` },
+    { id: '2', type: 'num', pts: 4, unit: 'µF', q: 'Berechnen Sie die Kapazität C eines Kondensators.', tol: 0.03, ans: v => v.P * 1000 * (Math.tan(Math.acos(v.c1)) - Math.tan(Math.acos(v.c2))) / (3 * 400 * 400 * 2 * Math.PI * 50) * 1e6, sol: v => `<p class="eq">C = ${F('Q<sub>C</sub>', '3 · U² · 2π · f')} = <b>${f(v.P * 1000 * (Math.tan(Math.acos(v.c1)) - Math.tan(Math.acos(v.c2))) / (3 * 160000 * 2 * Math.PI * 50) * 1e6, 1)} µF</b> (je Kondensator an 400 V)</p>` },
+    { id: '3', type: 'mc', pts: 2, q: 'Welchen Vorteil hat die Kompensation für den Betreiber?', options: ['Kleinerer Strom in der Zuleitung, geringere Verluste und keine Blindarbeitskosten', 'Höhere Wirkleistung des Motors', 'Höhere Drehzahl des Motors', 'Kleinerer Anlaufstrom beim Einschalten'] },
+  ] },
+{ key: 'atb-drehmoment', titel: 'Drehmoment und Polzahl aus dem Leistungsschild', themen: ['Motoren'],
+  vars: { orig: { P: 7.5, n: 1455 }, gen: r => r.pick([{ P: 7.5, n: 1455 }, { P: 5.5, n: 960 }, { P: 11, n: 2930 }, { P: 4, n: 1440 }, { P: 15, n: 730 }]) },
+  intro: () => '<p>Für eine Pumpe wird ein Drehstrom-Asynchronmotor mit dem abgebildeten Leistungsschild eingesetzt.</p>',
+  fig: v => LF.blocks(LF.mplate({ U: 'Δ/Y 400/690 V', I: `${fz(v.P * 2, 1)}/${fz(v.P * 2 / Math.sqrt(3), 1)} A`, P: `${fz(v.P, 1)} kW`, c: '0,84', n: `${v.n} min⁻¹`, nr: '2208-14' }, 'Leistungsschild Pumpenmotor')),
+  parts: [
+    { id: '1', type: 'num', pts: 4, unit: 'N·m', q: 'Berechnen Sie das Bemessungsdrehmoment M<sub>N</sub>.', ans: v => 9550 * v.P / v.n, sol: v => `<p class="eq">M = ${F('9550 · P', 'n')} = ${F(`9550 · ${f(v.P, 1)}`, `${v.n}`)} N·m = <b>${f(9550 * v.P / v.n, 1)} N·m</b></p>` },
+    { id: '2', type: 'num', pts: 3, unit: '', q: 'Wie viele Pole hat der Motor?', tol: 0.001, ans: v => 2 * Math.round(3000 / v.n), sol: v => `<p>Synchrondrehzahl n<sub>s</sub> = ${3000 / Math.round(3000 / v.n)} min⁻¹ → p = ${Math.round(3000 / v.n)} Polpaare → <b>${2 * Math.round(3000 / v.n)} Pole</b></p>` },
+    { id: '3', type: 'num', pts: 3, unit: '%', q: 'Berechnen Sie den Schlupf s.', ans: v => { const ns = 3000 / Math.round(3000 / v.n); return (ns - v.n) / ns * 100; }, sol: v => { const ns = 3000 / Math.round(3000 / v.n); return `<p class="eq">s = ${F('n<sub>s</sub> − n', 'n<sub>s</sub>')} = ${F(`${ns} − ${v.n}`, `${ns}`)} = <b>${f((ns - v.n) / ns * 100, 2)} %</b></p>`; } },
+  ] },
+{ key: 'atb-motorstrom', titel: 'Stromaufnahme bei unleserlichem Leistungsschild', themen: ['Motoren', 'Drehstromtechnik'],
+  vars: { orig: { P: 5.5, c: 0.82, e: 0.86 }, gen: r => ({ P: r.pick([3, 4, 5.5, 7.5]), c: r.pick([0.8, 0.82, 0.85]), e: r.pick([0.84, 0.86, 0.88]) }) },
+  intro: v => `<p>Auf dem Leistungsschild eines Motors am Netz 400 V ist der Bemessungsstrom nicht mehr lesbar. Erkennbar sind P = <b>${fz(v.P, 1)} kW</b>, cos φ = <b>${fz(v.c, 2)}</b>. Laut Herstellerkatalog beträgt der Wirkungsgrad η = <b>${fz(v.e * 100, 0)} %</b>.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'kW', q: 'Welche elektrische Leistung P<sub>zu</sub> nimmt der Motor auf?', ans: v => v.P / v.e, sol: v => `<p class="eq">P<sub>zu</sub> = ${F('P<sub>ab</sub>', 'η')} = <b>${f(v.P / v.e, 2)} kW</b></p>` },
+    { id: '2', type: 'num', pts: 5, unit: 'A', q: 'Berechnen Sie den Bemessungsstrom I.', ans: v => v.P * 1000 / v.e / (Math.sqrt(3) * 400 * v.c), sol: v => `<p class="eq">I = ${F('P<sub>zu</sub>', '√3 · U · cos φ')} = <b>${f(v.P * 1000 / v.e / (Math.sqrt(3) * 400 * v.c), 2)} A</b></p>` },
+    { id: '3', type: 'mc', pts: 2, q: 'Welche Leistung ist auf dem Leistungsschild angegeben?', options: ['Die mechanische Leistung an der Welle', 'Die aufgenommene Wirkleistung', 'Die Scheinleistung', 'Die Blindleistung'] },
+  ] },
+{ key: 'atb-querschnitt', titel: 'Querschnitt der Motorzuleitung nach Spannungsfall', themen: ['Leitungsdimensionierung', 'Motoren'],
+  vars: { orig: { I: 15.2, c: 0.84, l: 35 }, gen: r => ({ I: r.pick([11.3, 15.2, 21.7, 28.5]), c: r.pick([0.82, 0.84, 0.86]), l: r.pick([35, 45, 60, 80]) }) },
+  intro: v => `<p>Die Zuleitung zu einem Motor (I<sub>N</sub> = <b>${fz(v.I, 1)} A</b>, cos φ = <b>${fz(v.c, 2)}</b>) ist <b>${v.l} m</b> lang (Kupfer, κ = 56 m/(Ω·mm²)). Der Spannungsfall darf höchstens 3 % von 400 V betragen. Normquerschnitte: 1,5 – 2,5 – 4 – 6 – 10 – 16 mm².</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'V', q: 'Wie groß darf der Spannungsfall ΔU höchstens sein?', ans: () => 12, sol: () => '<p class="eq">ΔU = 3 % · 400 V = <b>12 V</b></p>' },
+    { id: '2', type: 'num', pts: 4, unit: 'mm²', q: 'Berechnen Sie den Mindestquerschnitt A.', ans: v => Math.sqrt(3) * v.l * v.I * v.c / (ATK * 12), sol: v => `<p class="eq">A = ${F('√3 · l · I · cos φ', 'κ · ΔU')} = <b>${f(Math.sqrt(3) * v.l * v.I * v.c / (ATK * 12), 2)} mm²</b></p>` },
+    { id: '3', type: 'num', pts: 3, unit: 'mm²', q: 'Welchen Normquerschnitt wählen Sie?', tol: 0.001, ans: v => [1.5, 2.5, 4, 6, 10, 16].find(a => a >= Math.sqrt(3) * v.l * v.I * v.c / (ATK * 12) - 1e-9), sol: v => `<p>Nächstgrößerer Normquerschnitt: <b>${fz([1.5, 2.5, 4, 6, 10, 16].find(a => a >= Math.sqrt(3) * v.l * v.I * v.c / (ATK * 12) - 1e-9), 1)} mm²</b> (Strombelastbarkeit zusätzlich prüfen).</p>` },
+  ] },
+{ key: 'atb-sterndreieck', titel: 'Motorschutzrelais beim Stern-Dreieck-Anlauf', themen: ['Motoren', 'Schutzorgane'],
+  vars: { orig: { I: 28.5 }, gen: r => ({ I: r.pick([15.2, 21.7, 28.5, 35.9]) }) },
+  intro: v => `<p>Ein Motor (Δ 400 V, I<sub>N</sub> = <b>${fz(v.I, 1)} A</b>) wird mit einer automatischen Stern-Dreieck-Schaltung angelassen. Das Motorschutzrelais soll den Motor sowohl im Stern- als auch im Dreieckbetrieb schützen.</p>`,
+  parts: [
+    { id: '1', type: 'mc', pts: 3, q: 'Wo wird das Motorschutzrelais eingebaut?', options: ['Hinter dem Netzschütz in den Zuleitungen zu U1, V1, W1 (Strangströme)', 'Vor dem Netzschütz in der Netzzuleitung', 'Hinter dem Sternschütz', 'In der Zuleitung des Dreieckschützes zu U2, V2, W2'] },
+    { id: '2', type: 'num', pts: 4, unit: 'A', q: 'Auf welchen Strom wird es eingestellt?', ans: v => v.I / Math.sqrt(3), sol: v => `<p class="eq">I<sub>e</sub> = ${F('I<sub>N</sub>', '√3')} = <b>${f(v.I / Math.sqrt(3), 1)} A</b> (Strangstrom)</p>` },
+    { id: '3', type: 'mc', pts: 3, q: 'Welche Spitzenbelastung tritt beim Umschalten von Stern auf Dreieck auf?', options: ['Ein kurzzeitiger Stromstoß, weil der Motor in der stromlosen Pause langsamer wird und neu magnetisiert werden muss', 'Eine Überspannung von 690 V an den Wicklungen', 'Ein Kurzschluss zwischen Stern- und Dreieckschütz', 'Keine, die Umschaltung erfolgt stoßfrei'] },
+  ] },
+{ key: 'atb-sanftstarter', titel: 'Sanftstarter einstellen', themen: ['Motoren', 'Leistungselektronik'],
+  intro: () => '<p>Ein Förderbandantrieb erhält einen elektronischen Sanftstarter mit drei Einstellern. Der Hochlauf soll in 5 s ab 40 % der Netzspannung erfolgen, der Auslauf in 3 s.</p>',
+  parts: [
+    { id: '1', type: 'match', pts: 6, q: 'Ordnen Sie die Einsteller zu.', rows: [{ l: 'Startspannung', a: '40 % U<sub>N</sub>' }, { l: 'Hochlaufzeit (Rampe auf)', a: '5 s' }, { l: 'Auslaufzeit (Rampe ab)', a: '3 s' }], extra: ['100 % U<sub>N</sub>', '50 Hz'] },
+    { id: '2', type: 'multi', pts: 4, q: 'Welche Aussagen zum Sanftstarter treffen zu?', options: [{ t: 'Er verringert Anlaufstrom und Anlaufmoment durch Phasenanschnitt.', ok: true }, { t: 'Mechanische Stöße auf Getriebe und Fördergut werden vermieden.', ok: true }, { t: 'Er kann die Drehzahl dauerhaft verstellen wie ein Frequenzumrichter.', ok: false }, { t: 'Er ersetzt den Motorschutz grundsätzlich.', ok: false }] },
+  ] },
+{ key: 'atb-messumformer', titel: 'Messumformer 4 bis 20 mA', themen: ['Regelungstechnik', 'Sensorik'],
+  vars: { orig: { a: 20, b: 300, x: 120 }, gen: r => r.pick([{ a: 20, b: 300, x: 120 }, { a: 0, b: 300, x: 120 }, { a: 0, b: 250, x: 175 }, { a: 50, b: 450, x: 250 }]) },
+  intro: v => `<p>Ein Füllstandsmessumformer hat den Eingangsbereich <b>${v.a} cm</b> bis <b>${v.b} cm</b> und liefert ein Ausgangssignal von 4 mA bis 20 mA.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 4, unit: 'mA', q: v => `Welchen Strom liefert der Messumformer bei einem Füllstand von ${v.x} cm?`, ans: v => 4 + 16 * (v.x - v.a) / (v.b - v.a), sol: v => `<p>Füllstand ${v.x} cm:</p><p class="eq">I = 4 mA + 16 mA · ${F(`${v.x} − ${v.a}`, `${v.b} − ${v.a}`)} = <b>${f(4 + 16 * (v.x - v.a) / (v.b - v.a), 2)} mA</b></p>` },
+    { id: '2', type: 'num', pts: 3, unit: 'cm', q: 'Welcher Füllstand liegt bei 12 mA vor?', ans: v => v.a + (v.b - v.a) / 2, sol: v => `<p class="eq">h = ${v.a} cm + 0,5 · (${v.b} − ${v.a}) cm = <b>${f(v.a + (v.b - v.a) / 2, 0)} cm</b></p>` },
+    { id: '3', type: 'mc', pts: 3, q: 'Warum beginnt das Einheitssignal bei 4 mA und nicht bei 0 mA?', options: ['Ein Drahtbruch (0 mA) lässt sich vom Messbereichsanfang unterscheiden.', 'Weil 0 mA nicht messbar ist.', 'Damit der Sensor schneller reagiert.', 'Weil die Leitung sonst zu warm wird.'] },
+  ] },
+{ key: 'atb-ie3', titel: 'Verluste eines IE2- und eines IE3-Motors', themen: ['Motoren', 'Leistung und Energie'],
+  vars: { orig: { P: 11, e2: 89.8, e3: 91.4, h: 4000, k: 0.25 }, gen: r => ({ ...r.pick([{ P: 11, e2: 89.8, e3: 91.4 }, { P: 7.5, e2: 88.7, e3: 90.4 }, { P: 15, e2: 90.6, e3: 92.1 }]), h: r.pick([3000, 4000, 6000]), k: r.pick([0.22, 0.25, 0.28]) }) },
+  intro: v => `<p>Ein Motor der Effizienzklasse IE2 soll durch einen IE3-Motor gleicher Leistung ersetzt werden. Der Motor läuft im Jahr etwa <b>${v.h} h</b> mit Bemessungsleistung, der Strompreis beträgt <b>${fz(v.k, 2)} €/kWh</b>.</p>`,
+  fig: v => LF.blocks(LF.tab(['', 'P<sub>N</sub> in kW', 'η in %'], [['Motor IE2', fz(v.P, 1), fz(v.e2, 1)], ['Motor IE3', fz(v.P, 1), fz(v.e3, 1)]], 'Tabelle: Herstellerangaben bei Bemessungsbetrieb')),
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'kW', q: 'Berechnen Sie die Verlustleistung des IE2-Motors.', ans: v => v.P / (v.e2 / 100) - v.P, sol: v => `<p class="eq">P<sub>V</sub> = ${F('P', 'η')} − P = <b>${f(v.P / (v.e2 / 100) - v.P, 3)} kW</b></p>` },
+    { id: '2', type: 'num', pts: 3, unit: 'kW', q: 'Um wie viel verringert sich die Verlustleistung mit dem IE3-Motor?', ans: v => v.P / (v.e2 / 100) - v.P / (v.e3 / 100), sol: v => `<p class="eq">ΔP<sub>V</sub> = ${f(v.P / (v.e2 / 100) - v.P, 3)} kW − ${f(v.P / (v.e3 / 100) - v.P, 3)} kW = <b>${f(v.P / (v.e2 / 100) - v.P / (v.e3 / 100), 3)} kW</b></p>` },
+    { id: '3', type: 'num', pts: 4, unit: '€', q: 'Wie viel Energiekosten werden im Jahr eingespart?', tol: 0.03, ans: v => (v.P / (v.e2 / 100) - v.P / (v.e3 / 100)) * v.h * v.k, sol: v => `<p class="eq">K = ΔP<sub>V</sub> · t · k = <b>${f((v.P / (v.e2 / 100) - v.P / (v.e3 / 100)) * v.h * v.k, 2)} €</b></p>` },
+  ] },
+{ key: 'atb-isolation', titel: 'Isolationswiderstand messen', themen: ['Prüfen nach VDE 0100-600'],
+  intro: () => '<p>Im Rahmen der Erstprüfung messen Sie den Isolationswiderstand einer neu verlegten Leitung zwischen einer RCD und einer CEE-Steckdose (Netz 400/230 V).</p>',
+  parts: [
+    { id: '1', type: 'multi', pts: 4, q: 'Welche Tätigkeiten führen Sie vor der Messung aus?', options: [{ t: 'Anlage freischalten und gegen Wiedereinschalten sichern', ok: true }, { t: 'Spannungsfreiheit feststellen', ok: true }, { t: 'Verbraucher und empfindliche elektronische Betriebsmittel abklemmen', ok: true }, { t: 'Schalter im Stromkreis schließen, damit alle Leiterabschnitte erfasst werden', ok: true }, { t: 'Den Schutzleiter abklemmen', ok: false }] },
+    { id: '2', type: 'match', pts: 4, q: 'Ordnen Sie die Werte für einen Stromkreis bis 500 V zu.', rows: [{ l: 'Messgleichspannung', a: '500 V DC' }, { l: 'Mindestwert des Isolationswiderstands', a: '1 MΩ' }], extra: ['250 V AC', '0,5 MΩ'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Zwischen welchen Leitern messen Sie?', options: ['Zwischen den aktiven Leitern und dem Schutzleiter, zusätzlich zwischen den aktiven Leitern', 'Nur zwischen L1 und N', 'Nur zwischen PE und Erde', 'Zwischen Steckdose und RCD-Prüftaste'] },
+  ] },
+{ key: 'atb-schutzleiter', titel: 'Durchgängigkeit des Schutzleiters', themen: ['Prüfen nach VDE 0100-600', 'Schutzmaßnahmen'],
+  intro: () => '<p>Gemäß DIN VDE 0100-600 prüfen Sie die Durchgängigkeit der Schutzleiter zu den ortsfesten Betriebsmitteln einer Werkhalle.</p>',
+  parts: [
+    { id: '1', type: 'match', pts: 4, q: 'Welche Anforderungen gelten für das Messgerät?', rows: [{ l: 'Messstrom', a: 'mindestens 0,2 A' }, { l: 'Leerlaufspannung', a: '4 V bis 24 V (AC oder DC)' }], extra: ['mindestens 10 A', '500 V DC'] },
+    { id: '2', type: 'mc', pts: 3, q: 'Warum muss der Schutzleiterwiderstand niederohmig sein?', options: ['Damit im Fehlerfall ein großer Fehlerstrom fließt und das Schutzorgan rechtzeitig abschaltet', 'Damit der Betriebsstrom kleiner wird', 'Damit der Isolationswiderstand steigt', 'Damit die RCD nicht auslöst'] },
+    { id: '3', type: 'mc', pts: 3, q: 'Wie beurteilen Sie einen gemessenen Wert, für den es keinen festen Grenzwert gibt?', options: ['Vergleich mit dem aus Leiterlänge, Querschnitt und Werkstoff berechneten Widerstand', 'Er muss immer unter 0,1 Ω liegen.', 'Er muss immer über 1 MΩ liegen.', 'Eine Beurteilung ist nicht erforderlich.'] },
+  ] },
+{ key: 'atb-kleinspannung', titel: 'SELV und PELV im Steuerstromkreis', themen: ['Schutzmaßnahmen', 'Transformatoren'],
+  intro: () => '<p>Der Steuerstromkreis einer Anlage wird mit 24 V AC über einen Transformator versorgt.</p>',
+  parts: [
+    { id: '1', type: 'multi', pts: 5, q: 'Welche Bedingungen gelten für SELV?', options: [{ t: 'Spannung höchstens 50 V AC bzw. 120 V DC', ok: true }, { t: 'Speisung aus einem Sicherheitstransformator oder gleichwertiger Quelle', ok: true }, { t: 'Sichere Trennung von Stromkreisen höherer Spannung', ok: true }, { t: 'Keine Verbindung der aktiven Teile mit Erde oder Schutzleitern', ok: true }, { t: 'Speisung über einen Spartransformator ist zulässig', ok: false }] },
+    { id: '2', type: 'mc', pts: 3, q: 'Warum darf ein Spartransformator keine Schutzkleinspannung erzeugen?', options: ['Primär- und Sekundärseite sind galvanisch verbunden; bei einer Unterbrechung kann die volle Netzspannung an den Ausgang gelangen.', 'Er hat einen zu großen Wirkungsgrad.', 'Er kann nur Gleichspannung liefern.', 'Er ist nicht kurzschlussfest.'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Was unterscheidet PELV von SELV?', options: ['Bei PELV darf der Stromkreis geerdet sein.', 'PELV darf höhere Spannungen haben.', 'PELV benötigt keine sichere Trennung.', 'PELV ist nur bei Gleichspannung zulässig.'] },
+  ] },
+{ key: 'atb-it-system', titel: 'Fehlerschutz im IT-System', themen: ['Schutzmaßnahmen', 'Energieversorgung'],
+  intro: () => '<p>Ein Prozessbereich mit hoher Verfügbarkeit wird aus einem IT-System versorgt.</p>',
+  parts: [
+    { id: '1', type: 'multi', pts: 6, q: 'Welche Aussagen zum IT-System treffen zu?', options: [{ t: 'Die aktiven Teile sind gegen Erde isoliert oder hochohmig geerdet.', ok: true }, { t: 'Beim ersten Fehler gegen Erde muss nicht abgeschaltet werden.', ok: true }, { t: 'Eine Isolationsüberwachungseinrichtung meldet den ersten Fehler.', ok: true }, { t: 'Der erste Fehler muss möglichst schnell beseitigt werden.', ok: true }, { t: 'Beim ersten Körperschluss fließt ein hoher Kurzschlussstrom.', ok: false }, { t: 'Ein PEN-Leiter ist vorgeschrieben.', ok: false }] },
+    { id: '2', type: 'mc', pts: 4, q: 'Warum wird das IT-System hier gewählt?', options: ['Ein einzelner Isolationsfehler führt nicht zur Abschaltung; der Betrieb läuft weiter.', 'Es benötigt keine Schutzleiter.', 'Es ist das billigste Netzsystem.', 'Es verhindert Überspannungen vollständig.'] },
+  ] },
+{ key: 'atb-drehstromlast', titel: 'Heizwiderstände in Stern und Dreieck', themen: ['Drehstromtechnik', 'Elektrowärme'],
+  vars: { orig: { P: 18 }, gen: r => ({ P: r.pick([6, 9, 12, 18, 24]) }) },
+  intro: v => `<p>Drei gleiche Heizwiderstände eines Trockenofens liegen in Dreieckschaltung am Netz 400 V und nehmen zusammen <b>${v.P} kW</b> auf.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 4, unit: 'Ω', q: 'Wie groß ist jeder Widerstand R?', ans: v => 3 * 400 * 400 / (v.P * 1000), sol: v => `<p class="eq">R = ${F('U²', 'P<sub>Strang</sub>')} = ${F('(400 V)²', `${f(v.P / 3, 2)} kW`)} = <b>${f(3 * 160000 / (v.P * 1000), 2)} Ω</b></p>` },
+    { id: '2', type: 'num', pts: 4, unit: 'kW', q: 'Welche Leistung nimmt der Ofen in Sternschaltung auf?', ans: v => v.P / 3, sol: v => `<p>In Stern liegt an jedem Widerstand nur 400 V/√3; die Leistung sinkt auf ein Drittel: <b>${f(v.P / 3, 2)} kW</b></p>` },
+    { id: '3', type: 'mc', pts: 2, q: 'Was geschieht bei unsymmetrischer Sternlast, wenn der Neutralleiter unterbrochen ist?', options: ['Der Sternpunkt verschiebt sich; einzelne Stränge erhalten Über-, andere Unterspannung.', 'Alle Stränge bleiben bei 230 V.', 'Die Sicherungen lösen sofort aus.', 'Der Strom im Neutralleiter steigt an.'] },
+  ] },
+];
 /* Aufgabensätze I bis Q */
 (() => {
-const S = (pr, name) => { PRUEFUNGEN[pr] = { name: 'Aufgabensatz ' + name, kurz: 'Satz ' + name }; };
+const S = (pr, name) => { PRUEFUNGEN[pr] = { name: 'Aufgabensatz ' + name, kurz: 'Satz ' + name, lib: true }; }; /* lib: Themensammlung ohne durchgehende Ausgangssituation */
 const add = (pr, ber, list, min, info) => { AUFGABEN.push(...libTasks(list, { pr, ber, id: i => `${pr}-${ber}-${i + 1}` })); SAETZE.push({ id: `${pr}-${ber}`, pr, ber, min, ...(info ? { info } : {}) }); };
 const KAI = 'Fachfragen und Berechnungen zum Kundenauftrag';
 S('SI', 'I'); add('SI', 'FSA', LIB.ANTR.slice(0, 6), 120); add('SI', 'SE', LIB.ANT, 120);
@@ -3794,7 +4199,9 @@ A1.wrap = (svg, cap, w = 560) => LF.box(`<div style="width:${w}px;max-width:100%
 for (const k in PRUEFUNGEN) if (!PRUEFUNGEN[k].mode) PRUEFUNGEN[k].mode = 'AP2';
 BEREICHE.PKA = 'Planung der komplexen Arbeitsaufgabe';
 const AP1 = {
-  add(pr, name, list) { PRUEFUNGEN[pr] = { name: 'Aufgabensatz ' + name, kurz: 'Satz ' + name, mode: 'AP1' }; AUFGABEN.push(...libTasks(list, { pr, ber: 'PKA', id: i => `${pr}-PKA-${i + 1}` }).map(AP1.offen)); SAETZE.push({ id: `${pr}-PKA`, pr, ber: 'PKA', min: 120, info: 'Planung, Fachfragen und Berechnungen · 120 min' }); },
+  /* Reihenfolge wie in der Originalprüfung: 1 Installationsplan, 2 Anordnungsplan, 3 Stromlaufplan, 4 Materialliste, 5 Fachfragen, 6 Berechnungen */
+  rang(t) { const x = t.titel; return /Installationsplan|^Planung/.test(x) ? 1 : /Anordnungsplan/.test(x) ? 2 : /Stromlaufplan/.test(x) ? 3 : /Materialliste/.test(x) ? 4 : /Berechnung|Kalkulation|Anschlussleistung|Vorwiderstand/.test(x) ? 6 : 5; },
+  add(pr, name, list) { list = list.map((t, i) => [t, i]).sort((a, b) => AP1.rang(a[0]) - AP1.rang(b[0]) || a[1] - b[1]).map(x => x[0]); PRUEFUNGEN[pr] = { name: 'Aufgabensatz ' + name, kurz: 'Satz ' + name, mode: 'AP1' }; AUFGABEN.push(...libTasks(list, { pr, ber: 'PKA', id: i => `${pr}-PKA-${i + 1}` }).map(AP1.offen)); SAETZE.push({ id: `${pr}-PKA`, pr, ber: 'PKA', min: 120, info: 'Planung, Fachfragen und Berechnungen · 120 min' }); },
   /* In der AP 1 (Planung der komplexen Arbeitsaufgabe) gibt es keine Auswahlaufgaben:
      Ankreuzaufgaben werden zu offenen Aufgaben mit Musterlösung umgewandelt. */
   offen(t) {
@@ -4200,6 +4607,140 @@ AP1.add('TF', '1F', [
       { id: 'd', type: 'mc', pts: 3, q: 'Was bedeutet die Gebrauchskategorie AC-3?', options: ['Schalten von Käfigläufermotoren: Einschalten mit Anlaufstrom, Ausschalten während des Laufs', 'Schalten ohmscher Lasten', 'Schalten von Gleichstrommotoren', 'Tippbetrieb und Gegenstrombremsen'], correct: 0 },
     ] },
 ]);
+/* ===== Aufgabensatz R: Gesellenprüfung Teil 2 im Aufbau der HWK-Prüfung =====
+   Kundenauftrag und Funktions- und Systemanalyse beziehen sich auf dieselbe Anlage (Druckerhöhungs- und Brunnenpumpenanlage),
+   der Systementwurf besteht aus unabhängigen Einzelaufgaben.
+   Inhalte nach Vorbild der PAL-Prüfungen der Industrie-Elektroberufe, auf das Elektrohandwerk übertragen. */
+PRUEFUNGEN.SR = { name: 'Aufgabensatz R', kurz: 'Satz R' };
+SAETZE.push({ id: 'SR-KA', pr: 'SR', ber: 'KA', min: 90, info: 'Fachfragen und Berechnungen zum Kundenauftrag' }, { id: 'SR-FSA', pr: 'SR', ber: 'FSA', min: 120 }, { id: 'SR-SE', pr: 'SR', ber: 'SE', min: 120 });
+(() => {
+const P = 'SR';
+const PUMPE = `<p><b>Kundenauftrag: Pumpenanlage einer Gärtnerei.</b> Die Gärtnerei Lindenhof erneuert die Wasserversorgung ihrer Gewächshäuser. Im Pumpenhaus entsteht eine neue Unterverteilung UV-P. Sie wird aus der Hauptverteilung über eine <b>52 m</b> lange Leitung NYY-J 5 × 10 mm² versorgt (Netz 3/N/PE 400/230 V 50 Hz, TN-C-S-System).</p>
+<ul><li><b>-M1 Druckerhöhungspumpe:</b> läuft über einen Frequenzumrichter -T1 (Eingang und Ausgang 3 × 400 V). Ein Drucksensor -B1 (0 bis 10 bar → 4 bis 20 mA) meldet den Netzdruck, der FU regelt auf 4,5 bar.</li>
+<li><b>-M2 Brunnenpumpe:</b> füllt den Vorratsbehälter, Anlauf über eine automatische Stern-Dreieck-Schaltung (-Q1 Netz, -Q2 Stern, -Q3 Dreieck, Motorschutzrelais -F2).</li>
+<li>Steuerspannung 24 V DC aus einem Netzteil -T2 (PELV); dazu eine CEE-Steckdose 16 A und die Beleuchtung des Pumpenhauses.</li></ul>`;
+const M1 = () => LF.mplate({ firma: 'Rabenau Motorenbau', U: 'Δ/Y 400/690 V', I: '14,4/8,3 A', P: '7,5 kW', c: '0,84', n: '2920 min⁻¹', ip: 55, nr: '7531-02', extra: ['η 89,6 %', 'IE3'] }, 'Leistungsschild -M1 (Druckerhöhungspumpe)');
+const M2 = () => LF.mplate({ firma: 'Rabenau Motorenbau', U: 'Δ/Y 400/690 V', I: '20,8/12,0 A', P: '11 kW', c: '0,85', n: '2930 min⁻¹', ip: 55, nr: '1132-07', extra: ['η 90,0 %', 'IE3'] }, 'Leistungsschild -M2 (Brunnenpumpe)');
+const SENS = () => LF.tab(['Drucksensor -B1', ''], [['Messbereich', '0 … 10 bar'], ['Ausgang', '4 … 20 mA (Zweileiter)'], ['Versorgung', '24 V DC'], ['Schutzart', 'IP 67']], 'Datenblatt Drucksensor (Auszug)');
+const GG = () => LF.tab(['gG', '16 A', '20 A', '25 A', '32 A', '35 A', '50 A'], [['I<sub>a</sub> für 0,4 s', '110 A', '147 A', '183 A', '275 A', '320 A', '—'], ['I<sub>a</sub> für 5 s', '65 A', '85 A', '110 A', '150 A', '173 A', '260 A']], 'Abschaltströme von Schmelzsicherungen gG (Auszug)');
+const SIT = (...figs) => `${PUMPE}${figs.length ? LF.blocks(...figs.map(g => g())) : ''}`;
+const ns = (f, p) => 60 * f / p;
+
+AUFGABEN.push(
+/* ------------------------- Kundenauftrag: Fachfragen und Berechnungen ------------------------- */
+{ id: 'SR-KA-0', pr: P, ber: 'KA', nr: 0, titel: 'Pumpenanlage: Planung des Kundenauftrags', themen: ['Steuerungstechnik', 'Motoren'],
+  intro: () => SIT(M2),
+  parts: [
+    { id: '1', type: 'draw', pts: 8, q: 'Zeichnen Sie den Hauptstromkreis der Stern-Dreieck-Schaltung für die Brunnenpumpe -M2 mit Sicherungen -F1, Schützen -Q1, -Q2, -Q3 und Motorschutzrelais -F2.', model: '<ul><li>L1, L2, L3 → -F1 → -Q1 (Netzschütz) → -F2 → U1, V1, W1</li><li>-Q3 (Dreieck) verbindet U1–W2, V1–U2, W1–V2 (bzw. die Außenleiter hinter -F2 mit W2, U2, V2)</li><li>-Q2 (Stern) verbindet U2, V2 und W2 miteinander</li><li>-F2 liegt in den Strangleitungen und wird auf I<sub>N</sub>/√3 eingestellt; PE an das Motorgehäuse</li></ul>' },
+    { id: '2', type: 'draw', pts: 6, q: 'Stellen Sie die Materialliste für die Unterverteilung UV-P zusammen.', model: '<ul><li>Verteilergehäuse IP 54 mit Hutschienen, Klemmen (Durchgang, PE, N-Trenn)</li><li>Sicherungslasttrenner bzw. Sicherungen gG für -M1 und -M2, LS-Schalter für Licht, Steckdose und Steuerung</li><li>RCD Typ B (allstromsensitiv) für den FU-Abgang, RCD Typ A 30 mA für Steckdose/Licht</li><li>Frequenzumrichter -T1 mit EMV-Filter, geschirmte Motorleitung mit EMV-Verschraubungen</li><li>3 Schütze AC-3, Motorschutzrelais, Zeitrelais für die Umschaltung</li><li>Netzteil 230 V AC / 24 V DC, Taster, Meldeleuchten</li><li>NYY-J 5 × 10 mm², Motorleitungen, Steuerleitungen, Aderendhülsen</li></ul>' },
+  ] },
+{ id: 'SR-KA-1', pr: P, ber: 'KA', nr: 1, titel: 'Pumpenanlage: Prüfung vor der Übergabe', themen: ['Prüfen nach VDE 0100-600'],
+  intro: () => `${SIT()}<p>Bevor die Anlage der Gärtnerei übergeben wird, führen Sie die Erstprüfung nach DIN VDE 0100-600 durch.</p>`,
+  parts: [
+    { id: '1', type: 'order', pts: 3, q: 'Bringen Sie die Prüfschritte in eine sinnvolle Reihenfolge.', items: ['Besichtigen (Auswahl der Betriebsmittel, Schutzarten, Kennzeichnung)', 'Durchgängigkeit der Schutzleiter und des Schutzpotentialausgleichs messen', 'Isolationswiderstand messen', 'Schleifenimpedanz bzw. Kurzschlussstrom messen', 'RCD prüfen und Drehfeld kontrollieren', 'Funktionsprüfung, Prüfprotokoll und Übergabe'] },
+    { id: '2', type: 'multi', pts: 3, q: 'Was ist vor der Isolationsmessung im Abgang zum Frequenzumrichter zu beachten?', options: [{ t: 'Frequenzumrichter abklemmen bzw. nach Herstellerangabe vorgehen, damit die Elektronik nicht beschädigt wird', ok: true }, { t: 'Anlage freischalten, gegen Wiedereinschalten sichern, Spannungsfreiheit feststellen', ok: true }, { t: 'Nach dem Abschalten die Entladezeit der Zwischenkreiskondensatoren abwarten', ok: true }, { t: 'Den Schutzleiter am Motor abklemmen', ok: false }, { t: 'Mit 1000 V DC messen, damit Fehler sicher erkannt werden', ok: false }] },
+    { id: '3', type: 'match', pts: 2, q: 'Ordnen Sie die Grenzwerte für die Isolationsmessung zu.', rows: [{ l: 'Motorstromkreise 400 V', a: 'Messspannung 500 V DC, mindestens 1 MΩ' }, { l: 'Steuerstromkreis 24 V PELV', a: 'Messspannung 250 V DC, mindestens 0,5 MΩ' }], extra: ['Messspannung 1000 V DC, mindestens 1 kΩ'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Warum muss die Durchgängigkeit des Schutzleiters zu den Pumpenmotoren mit einem Messstrom von mindestens 0,2 A geprüft werden?', options: ['Damit auch schlechte Klemmstellen mit Übergangswiderstand erkannt werden', 'Damit der Motor dabei anläuft', 'Damit die RCD auslöst', 'Weil das Messgerät sonst nicht anzeigt'] },
+  ] },
+{ id: 'SR-KA-2', pr: P, ber: 'KA', nr: 2, titel: 'Fachfragen Brunnenpumpe', themen: ['Motoren', 'Schutzorgane'],
+  intro: () => SIT(M2),
+  parts: [
+    { id: '1', type: 'mc', pts: 2, q: 'Warum kann die Brunnenpumpe -M2 am Netz 400/230 V mit Stern-Dreieck angelassen werden?', options: ['Ihre Wicklungen sind für 400 V ausgelegt; im Betrieb läuft sie in Dreieck.', 'Sie hat eine Bemessungsleistung über 10 kW.', 'Ihre Wicklungen sind für 230 V ausgelegt.', 'Weil sie mit 2930 min⁻¹ läuft.'] },
+    { id: '2', type: 'mc', pts: 2, q: 'Wo wird das Motorschutzrelais -F2 eingebaut?', options: ['In den Strangleitungen hinter dem Netzschütz -Q1 (zu U1, V1, W1)', 'Vor dem Netzschütz in der Zuleitung', 'In der Brücke des Sternschützes', 'Im Steuerstromkreis anstelle der Steuersicherung'] },
+    { id: '3', type: 'num', pts: 2, unit: 'A', q: 'Auf welchen Strom stellen Sie -F2 ein?', ans: () => 20.8 / Math.sqrt(3), sol: () => `<p class="eq">I<sub>e</sub> = ${F('20,8 A', '√3')} = <b>12,0 A</b> (Strangstrom in Dreieck)</p>` },
+    { id: '4', type: 'mc', pts: 2, q: 'Welche Aufgabe hat die Verriegelung zwischen -Q2 und -Q3?', options: ['Sie verhindert, dass Stern- und Dreieckschütz gleichzeitig anziehen (Kurzschluss).', 'Sie verhindert das Anlaufen bei zu niedrigem Wasserstand.', 'Sie schaltet den Motor bei Überlast ab.', 'Sie verlängert die Umschaltzeit.'] },
+    { id: '5', type: 'mc', pts: 2, q: 'Der Kunde fragt nach einer Alternative zur Stern-Dreieck-Schaltung, die Druckstöße in der Leitung beim Anlauf und Auslauf vermeidet. Was empfehlen Sie?', options: ['Einen Sanftstarter mit einstellbarer Hochlauf- und Auslauframpe', 'Einen größeren Motor', 'Eine Sicherung mit K-Charakteristik', 'Einen Spartransformator'] },
+  ] },
+{ id: 'SR-KA-3', pr: P, ber: 'KA', nr: 3, titel: 'Fachfragen Frequenzumrichter und Drucksensor', themen: ['Motoren', 'Leistungselektronik', 'Sensorik'],
+  intro: () => SIT(M1, SENS),
+  parts: [
+    { id: '1', type: 'mc', pts: 2, q: 'In welcher Schaltung wird -M1 an den FU (Ausgang 3 × 400 V) angeschlossen?', options: ['Dreieck', 'Stern', 'Stern-Dreieck', 'Dahlander'] },
+    { id: '2', type: 'mc', pts: 2, q: 'Welche Fehlerstrom-Schutzeinrichtung ist für den FU-Abgang zu wählen?', options: ['RCD Typ B (allstromsensitiv), weil im Fehlerfall glatte Gleichfehlerströme auftreten können', 'RCD Typ AC', 'RCD Typ A mit 300 mA', 'Keine, ein FU darf nie über RCD betrieben werden'] },
+    { id: '3', type: 'multi', pts: 3, q: 'Welche Maßnahmen dienen der EMV beim Frequenzumrichter?', options: [{ t: 'Geschirmte Motorleitung, Schirm beidseitig großflächig aufgelegt', ok: true }, { t: 'Netzfilter am FU-Eingang', ok: true }, { t: 'Motorleitung getrennt von Sensorleitungen verlegen', ok: true }, { t: 'Sensorleitung -B1 im selben Kabel wie die Motorleitung führen', ok: false }] },
+    { id: '4', type: 'mc', pts: 1, q: 'Warum liefert der Drucksensor 4 mA und nicht 0 mA bei 0 bar?', options: ['Ein Drahtbruch (0 mA) ist vom Druck 0 bar unterscheidbar.', 'Damit der Sensor schneller reagiert.', 'Weil 0 mA nicht übertragen werden können.', 'Damit der FU schneller hochläuft.'] },
+    { id: '5', type: 'match', pts: 2, q: 'Ordnen Sie die Größen des Druckregelkreises zu.', rows: [{ l: 'Regelgröße', a: 'Netzdruck' }, { l: 'Stellgröße', a: 'Ausgangsfrequenz des FU' }, { l: 'Störgröße', a: 'Wasserentnahme in den Gewächshäusern' }], extra: ['Stromaufnahme der Brunnenpumpe'] },
+  ] },
+{ id: 'SR-KA-4', pr: P, ber: 'KA', nr: 4, titel: 'Fachfragen Steuerspannung und Schutzorgane', themen: ['Schutzmaßnahmen', 'Schutzorgane'],
+  intro: () => SIT(),
+  parts: [
+    { id: '1', type: 'mc', pts: 2, q: 'Die Steuerspannung 24 V DC wird als PELV ausgeführt. Was unterscheidet PELV von SELV?', options: ['Der PELV-Stromkreis darf geerdet sein (z. B. 0 V an PE).', 'PELV darf mit einem Spartransformator erzeugt werden.', 'PELV ist nur bis 12 V zulässig.', 'PELV benötigt keine sichere Trennung.'] },
+    { id: '2', type: 'match', pts: 3, q: 'Welcher LS-Schalter passt zu welchem Stromkreis?', rows: [{ l: 'Beleuchtung Pumpenhaus', a: 'B 10 A' }, { l: 'CEE-Steckdose 16 A', a: 'B 16 A, 3-polig' }, { l: 'Netzteil -T2 mit hohem Einschaltstrom', a: 'C 6 A' }], extra: ['K 63 A'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Welche Aufgabe hat der Schließer 97–98 des Motorschutzrelais -F2?', options: ['Er meldet die Auslösung, z. B. an eine Störmeldeleuchte.', 'Er schaltet den Hauptstromkreis ab.', 'Er bildet die Selbsthaltung von -Q1.', 'Er schützt gegen Kurzschluss.'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Im Lager liegt nur ein Schütz mit der Spule 24 V AC. Kann es in der 24-V-DC-Steuerung eingesetzt werden?', options: ['Nein, an Gleichspannung fehlt der induktive Blindwiderstand; die Spule wird überlastet.', 'Ja, die Spannung stimmt.', 'Ja, es zieht nur langsamer an.', 'Nein, es zieht an Gleichspannung gar nicht an.'] },
+  ] },
+{ id: 'SR-KA-5', pr: P, ber: 'KA', nr: 5, titel: 'Berechnungen: Zuleitung und Abschaltbedingung', themen: ['Leitungsdimensionierung', 'Schutzmaßnahmen'],
+  vars: { orig: { Zs: 0.95 }, gen: r => ({ Zs: r.pick([0.6, 0.95, 1.3, 1.7]) }) },
+  intro: v => `${SIT(M1, M2, GG)}<p>Am Eingang des Frequenzumrichters (Abgang mit gG 20 A) messen Sie eine Schleifenimpedanz Z<sub>S</sub> = <b>${f(v.Zs, 2)} Ω</b>. Der Abgang ist ein Endstromkreis bis 32 A; die Abschaltzeit beträgt 0,4 s.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'A', q: 'Berechnen Sie die Stromaufnahme von -M1 aus Bemessungsleistung, Wirkungsgrad und Leistungsfaktor (Leistungsschild).', ans: () => 7500 / 0.896 / (Math.sqrt(3) * 400 * 0.84), sol: () => `<p class="eq">I = ${F('P', '√3 · U · cos φ · η')} = ${F('7500 W', '√3 · 400 V · 0,84 · 0,896')} = <b>${f(7500 / 0.896 / (Math.sqrt(3) * 400 * 0.84), 1)} A</b> (Leistungsschild: 14,4 A)</p>` },
+    { id: '2', type: 'num', pts: 3, unit: 'V', q: 'Beide Pumpen laufen mit Bemessungsstrom (cos φ ≈ 0,85). Berechnen Sie den Spannungsfall auf der Zuleitung zur UV-P (κ = 56 m/(Ω·mm²)).', ans: () => Math.sqrt(3) * 52 * (14.4 + 20.8) * 0.85 / (56 * 10), sol: () => `<p class="eq">ΔU = ${F('√3 · l · I · cos φ', 'κ · A')} = ${F('√3 · 52 m · 35,2 A · 0,85', '56 · 10 mm²')} = <b>${f(Math.sqrt(3) * 52 * 35.2 * 0.85 / 560, 2)} V</b> (${f(Math.sqrt(3) * 52 * 35.2 * 0.85 / 560 / 4, 2)} %)</p>` },
+    { id: '3', type: 'num', pts: 2, unit: 'A', q: 'Berechnen Sie den Kurzschlussstrom am FU-Eingang.', ans: v => 230 / v.Zs, sol: v => `<p class="eq">I<sub>k</sub> = ${F('230 V', `${f(v.Zs, 2)} Ω`)} = <b>${f(230 / v.Zs, 0)} A</b></p>` },
+    { id: '4', type: 'mc', pts: 2, q: 'Ist die Abschaltbedingung erfüllt (Tabelle)?', sol: () => '<p>Tabelle: gG 20 A, 0,4 s → I<sub>a</sub> = 147 A.</p>', options: v => 230 / v.Zs >= 147 ? ['Ja, I<sub>k</sub> ist größer als der erforderliche Abschaltstrom I<sub>a</sub>.', 'Nein, I<sub>k</sub> ist kleiner als der erforderliche Abschaltstrom I<sub>a</sub>.'] : ['Nein, I<sub>k</sub> ist kleiner als der erforderliche Abschaltstrom I<sub>a</sub>.', 'Ja, I<sub>k</sub> ist größer als der erforderliche Abschaltstrom I<sub>a</sub>.'] },
+  ] },
+{ id: 'SR-KA-6', pr: P, ber: 'KA', nr: 6, titel: 'Berechnungen: Drucksensor und Drehzahl', themen: ['Sensorik', 'Motoren'],
+  vars: { orig: { p: 4.5, fr: 40 }, gen: r => ({ p: r.pick([3.5, 4, 4.5, 5.5]), fr: r.pick([35, 40, 45]) }) },
+  intro: v => `${SIT(M1, SENS)}<p>Der Kunde möchte den Solldruck auf <b>${f(v.p, 1)} bar</b> einstellen. Bei geringer Wasserentnahme läuft der FU mit <b>${v.fr} Hz</b>.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'mA', q: 'Welchen Strom liefert -B1 beim Solldruck?', ans: v => 4 + 16 * v.p / 10, sol: v => `<p class="eq">I = 4 mA + 16 mA · ${F(`${f(v.p, 1)} bar`, '10 bar')} = <b>${f(4 + 1.6 * v.p, 2)} mA</b></p>` },
+    { id: '2', type: 'num', pts: 2, unit: 'bar', q: 'Welcher Druck herrscht, wenn der FU 13,6 mA misst?', ans: () => 6, sol: () => `<p class="eq">p = ${F('13,6 mA − 4 mA', '16 mA')} · 10 bar = <b>6 bar</b></p>` },
+    { id: '3', type: 'num', pts: 3, unit: '1/min', q: 'Wie groß ist die Umdrehungsfrequenz des Drehfelds von -M1 bei dieser FU-Frequenz? (Polzahl aus dem Leistungsschild)', ans: v => ns(v.fr, 1), sol: v => `<p>2920 min⁻¹ bei 50 Hz → 2-poliger Motor (p = 1).</p><p class="eq">n<sub>s</sub> = ${F(`60 · ${v.fr} Hz`, '1')} = <b>${ns(v.fr, 1)} min⁻¹</b></p>` },
+    { id: '4', type: 'num', pts: 2, unit: 'V', q: 'Welche Spannung gibt der FU bei linearer U/f-Kennlinie aus?', ans: v => 400 * v.fr / 50, sol: v => `<p class="eq">U = 400 V · ${F(`${v.fr} Hz`, '50 Hz')} = <b>${400 * v.fr / 50} V</b></p>` },
+  ] },
+
+/* ------------------------- Funktions- und Systemanalyse (dieselbe Anlage) ------------------------- */
+{ id: 'SR-FSA-1', pr: P, ber: 'FSA', nr: 1, titel: 'Druckerhöhungspumpe: Leistungsschild auswerten', themen: ['Motoren'],
+  intro: () => SIT(M1),
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'N·m', q: 'Berechnen Sie das Bemessungsdrehmoment von -M1.', ans: () => 9550 * 7.5 / 2920, sol: () => `<p class="eq">M = ${F('9550 · P', 'n')} = ${F('9550 · 7,5', '2920')} N·m = <b>${f(9550 * 7.5 / 2920, 1)} N·m</b></p>` },
+    { id: '2', type: 'num', pts: 2, unit: '%', q: 'Berechnen Sie den Schlupf.', ans: () => (3000 - 2920) / 30, sol: () => '<p class="eq">s = (3000 − 2920) / 3000 = <b>2,67 %</b></p>' },
+    { id: '3', type: 'num', pts: 3, unit: 'kW', q: 'Welche elektrische Leistung nimmt -M1 bei Bemessungsbetrieb auf?', ans: () => 7.5 / 0.896, sol: () => `<p class="eq">P<sub>zu</sub> = ${F('7,5 kW', '0,896')} = <b>${f(7.5 / 0.896, 2)} kW</b></p>` },
+    { id: '4', type: 'mc', pts: 2, q: 'Was bedeutet die Angabe IE3?', options: ['Effizienzklasse „Premium“ nach IEC 60034-30', 'Isolierstoffklasse E', 'Schutzart gegen Eindringen von Wasser', 'Betriebsart Aussetzbetrieb'] },
+  ] },
+{ id: 'SR-FSA-2', pr: P, ber: 'FSA', nr: 2, titel: 'Blindleistungskompensation der Brunnenpumpe', themen: ['Kompensation', 'Motoren'],
+  intro: () => `${SIT(M2)}<p>Der Netzbetreiber stellt der Gärtnerei Blindarbeit in Rechnung. Die Brunnenpumpe -M2 soll einzeln auf cos φ = 0,95 kompensiert werden. Die Kondensatoren werden in Dreieck geschaltet.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 2, unit: 'kW', q: 'Welche Wirkleistung nimmt -M2 auf?', ans: () => 11 / 0.9, sol: () => `<p class="eq">P = ${F('11 kW', '0,90')} = <b>${f(11 / 0.9, 2)} kW</b></p>` },
+    { id: '2', type: 'num', pts: 4, unit: 'kvar', q: 'Welche Blindleistung müssen die Kondensatoren liefern?', ans: () => 11 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))), sol: () => `<p class="eq">Q<sub>C</sub> = P · (tan φ<sub>1</sub> − tan φ<sub>2</sub>) = 12,22 kW · (0,620 − 0,329) = <b>${f(11 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))), 2)} kvar</b></p>` },
+    { id: '3', type: 'num', pts: 3, unit: 'µF', q: 'Berechnen Sie die Kapazität eines Kondensators.', tol: 0.03, ans: () => 11000 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))) / (3 * 160000 * 2 * Math.PI * 50) * 1e6, sol: () => `<p class="eq">C = ${F('Q<sub>C</sub>', '3 · U² · 2π f')} = <b>${f(11000 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))) / (3 * 160000 * 2 * Math.PI * 50) * 1e6, 1)} µF</b> je Kondensator</p>` },
+    { id: '4', type: 'mc', pts: 1, q: 'Warum wird die Druckerhöhungspumpe -M1 nicht mit Kondensatoren kompensiert?', options: ['Am FU-Ausgang sind Kondensatoren unzulässig; der FU nimmt netzseitig ohnehin kaum Grundschwingungs-Blindleistung auf.', 'Weil -M1 kleiner als 10 kW ist.', 'Weil -M1 in Dreieck läuft.', 'Weil -M1 keine Blindleistung benötigt.'] },
+  ] },
+{ id: 'SR-FSA-3', pr: P, ber: 'FSA', nr: 3, titel: 'Steuerung der Stern-Dreieck-Schaltung', themen: ['Steuerungstechnik', 'Motoren'],
+  intro: () => SIT(M2),
+  parts: [
+    { id: '1', type: 'order', pts: 4, q: 'Bringen Sie den Ablauf beim Einschalten der Brunnenpumpe in die richtige Reihenfolge.', items: ['Start-Taster betätigt: -Q2 (Stern) und das Zeitrelais ziehen an', '-Q1 (Netz) zieht an, der Motor läuft in Stern hoch', 'Nach Ablauf der Zeit fällt -Q2 ab', 'Nach kurzer Umschaltpause zieht -Q3 (Dreieck) an', 'Der Motor läuft mit Bemessungsleistung in Dreieck'] },
+    { id: '2', type: 'mc', pts: 2, q: 'Welche Spitzenbelastung tritt beim Umschalten von Stern auf Dreieck auf?', options: ['Ein kurzzeitiger Stromstoß, weil der Motor in der stromlosen Pause langsamer wird', 'Eine Überspannung von 690 V', 'Keine', 'Ein Kurzschluss über -Q2'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Das Sternschütz -Q2 klebt (Hauptkontakte verschweißt). Was verhindert einen Kurzschluss beim Umschalten?', options: ['Der Öffner von -Q2 im Strompfad von -Q3 (Schützverriegelung) lässt -Q3 nicht anziehen.', 'Das Motorschutzrelais -F2.', 'Der Drucksensor -B1.', 'Die RCD im FU-Abgang.'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Die Pumpe läuft in Stern an, schaltet aber nie auf Dreieck um und das Motorschutzrelais löst nach einiger Zeit aus. Welche Ursache ist wahrscheinlich?', options: ['Das Zeitrelais ist defekt bzw. sein Wechsler schaltet nicht um.', 'Ein Außenleiter fehlt.', 'Die Sicherung -F1 ist zu groß.', 'Die Drehrichtung ist falsch.'] },
+  ] },
+{ id: 'SR-FSA-4', pr: P, ber: 'FSA', nr: 4, titel: 'Fehlersuche an der Brunnenpumpe', themen: ['Fehlersuche', 'Motoren'],
+  intro: () => `${SIT(M2)}<p>Nach einigen Monaten löst das Motorschutzrelais der Brunnenpumpe immer wieder aus. Sie klemmen den Motor ab und messen die Wicklungswiderstände: U1–U2 = 1,92 Ω, V1–V2 = 1,90 Ω, W1–W2 = 1,21 Ω.</p>`,
+  parts: [
+    { id: '1', type: 'mc', pts: 3, q: 'Welcher Fehler liegt vor?', options: ['Windungsschluss im Strang W', 'Unterbrechung im Strang W', 'Körperschluss im Strang U', 'Kein Fehler, die Werte sind normal'] },
+    { id: '2', type: 'multi', pts: 4, q: 'Welche weiteren Ursachen können zum Auslösen des Motorschutzrelais führen?', options: [{ t: 'Lagerschaden, die Welle läuft schwer', ok: true }, { t: 'Ausfall eines Außenleiters (Zweiphasenlauf)', ok: true }, { t: 'Zu häufiges Anlaufen oder zu lange Anlaufzeit', ok: true }, { t: 'Zu großer Querschnitt der Zuleitung', ok: false }, { t: 'Zu kleiner Wert der Schleifenimpedanz', ok: false }] },
+    { id: '3', type: 'mc', pts: 3, q: 'Womit messen Sie den Isolationswiderstand der Wicklung gegen das Gehäuse?', options: ['Mit einem Isolationsmessgerät bei 500 V DC zwischen den Wicklungsanschlüssen und PE', 'Mit dem Durchgangsprüfer des Multimeters', 'Mit einem Drehfeldmessgerät', 'Mit einer Stromzange im Betrieb'] },
+  ] },
+{ id: 'SR-FSA-5', pr: P, ber: 'FSA', nr: 5, titel: 'Körperschluss an der Pumpe', themen: ['Schutzmaßnahmen', 'Netzsysteme'],
+  vars: { orig: { Rk: 1000, Rs: 1000 }, gen: r => ({ Rk: r.pick([750, 1000, 1500]), Rs: r.pick([500, 1000]) }) },
+  intro: v => `${SIT()}<p>Bei Arbeiten im Pumpenhaus wird festgestellt, dass der Schutzleiter am Klemmbrett von -M2 nicht angeschlossen war. Gleichzeitig hat die Wicklung von -M2 Körperschluss. Ein Gärtner fasst das Motorgehäuse an (Körperwiderstand ${f(v.Rk, 0)} Ω, Standortübergangswiderstand ${f(v.Rs, 0)} Ω).</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'mA', q: 'Welcher Strom fließt durch den Körper des Gärtners?', ans: v => 230 / (v.Rk + v.Rs) * 1000, sol: v => `<p class="eq">I = ${F('230 V', `${f(v.Rk, 0)} Ω + ${f(v.Rs, 0)} Ω`)} = <b>${f(230 / (v.Rk + v.Rs) * 1000, 0)} mA</b> – lebensgefährlich</p>` },
+    { id: '2', type: 'mc', pts: 3, q: 'Warum schaltet die Sicherung -F1 in diesem Fall nicht ab?', options: ['Ohne Schutzleiter fehlt der niederohmige Fehlerstromkreis; der Strom über den Menschen ist viel zu klein für die Sicherung.', 'Weil die Sicherung defekt ist.', 'Weil -M2 in Dreieck läuft.', 'Weil das Motorschutzrelais vorher auslöst.'] },
+    { id: '3', type: 'mc', pts: 2, q: 'Welche zusätzliche Schutzeinrichtung hätte den Gärtner geschützt?', options: ['Eine RCD mit I<sub>Δn</sub> ≤ 30 mA im Abgang der Pumpe', 'Ein größerer Leiterquerschnitt', 'Ein Sanftstarter', 'Eine Kondensatorbatterie'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Wofür steht im TN-C-S-System das „C-S“?', options: ['Neutralleiter- und Schutzleiterfunktion sind zunächst im PEN kombiniert und werden später getrennt.', 'Kupferleitung mit Schirm', 'Die Körper sind getrennt geerdet.', 'Das Netz ist isoliert.'] },
+  ] },
+{ id: 'SR-FSA-6', pr: P, ber: 'FSA', nr: 6, titel: 'Energiesparen mit dem Frequenzumrichter', themen: ['Leistung und Energie', 'Motoren'],
+  vars: { orig: { h: 3000, k: 0.28 }, gen: r => ({ h: r.pick([2000, 3000, 4000]), k: r.pick([0.25, 0.28, 0.32]) }) },
+  intro: v => `${SIT(M1)}<p>Früher lief die Druckerhöhungspumpe ständig mit voller Drehzahl, der Druck wurde mit einem Drosselventil eingestellt (Aufnahme etwa wie bei Bemessungsbetrieb). Mit dem FU läuft sie im Mittel mit 80 % der Drehzahl. Bei Kreiselpumpen gilt näherungsweise: Die Leistung ändert sich mit der dritten Potenz der Drehzahl. Die Pumpe läuft <b>${v.h} h</b> im Jahr, der Strompreis beträgt <b>${f(v.k, 2)} €/kWh</b>.</p>`,
+  parts: [
+    { id: '1', type: 'num', pts: 3, unit: 'kW', q: 'Welche Leistung nimmt -M1 bei 80 % Drehzahl auf? (Ausgangswert: aufgenommene Leistung bei Bemessungsbetrieb)', ans: () => 7.5 / 0.896 * 0.512, sol: () => `<p class="eq">P = ${f(7.5 / 0.896, 2)} kW · 0,8³ = <b>${f(7.5 / 0.896 * 0.512, 2)} kW</b></p>` },
+    { id: '2', type: 'num', pts: 4, unit: '€', q: 'Wie viel Energiekosten spart die Gärtnerei im Jahr?', tol: 0.03, ans: v => 7.5 / 0.896 * (1 - 0.512) * v.h * v.k, sol: v => `<p class="eq">ΔW = (${f(7.5 / 0.896, 2)} − ${f(7.5 / 0.896 * 0.512, 2)}) kW · ${v.h} h = ${f(7.5 / 0.896 * 0.488 * v.h, 0)} kWh; Einsparung = <b>${f(7.5 / 0.896 * 0.488 * v.h * v.k, 0)} €</b></p>` },
+    { id: '3', type: 'mc', pts: 3, q: 'Warum braucht -M1 bei dauerhaft kleiner Drehzahl unter Umständen einen Fremdlüfter?', options: ['Der Eigenlüfter auf der Welle fördert bei kleiner Drehzahl zu wenig Kühlluft.', 'Weil der FU dann mehr Strom liefert.', 'Weil die Pumpe sonst rückwärts läuft.', 'Weil der Leistungsfaktor sinkt.'] },
+  ] },
+);
+
+/* ------------------------- Systementwurf: unabhängige Einzelaufgaben ------------------------- */
+AUFGABEN.push(...libTasks(libPick(LIB.ATB, ['atb-kleinspannung', 'atb-it-system', 'atb-drehstromlast', 'atb-ie3']).concat(libPick(LIB.ATA, ['ata-ls', 'ata-meldelampe', 'ata-multimeter', 'ata-cee'])), { pr: P, ber: 'SE', id: i => `${P}-SE-${i + 1}`, nr: i => i + 1 }));
+})();
 /* ===== Wirtschafts- und Sozialkunde (eigener Modus) – Aufgaben aus der gemeinsamen Bibliothek ===== */
 BEREICHE.WISO = 'Wirtschafts- und Sozialkunde';
 for (const st of LIB.WISO) {
@@ -4359,7 +4900,7 @@ function taskHTML(t, ctx) {
   const v = varsOf(t, ctx), sc = taskScore(t, ctx.mode === 'exam' ? ctx.resMap : S.res);
   let h = `<article class="card" id="task" data-id="${t.id}"><div class="thead"><div><div class="crumb">${ctx.crumb ? ctx.crumb(t) : `${PRUEFUNGEN[t.pr].name} · ${BEREICHE[t.ber]} · Aufgabe ${t.nr}`}</div><h2>${t.titel}</h2><div class="bezug">${RECHT.bezug(t)}</div></div><div style="text-align:right"><div class="pts" style="margin-top:6px">${f(sc.max, 1)} Punkte</div></div></div>`;
   if (t.vars && ctx.mode === 'ueben') h += `<div class="varbar"><span>Zahlenwerte: <b>${S.vars[t.id] == null ? 'Ausgangswerte' : 'neu gewürfelt'}</b></span><button class="btn sm" data-act="dice">Neue Werte würfeln</button>${S.vars[t.id] == null ? '' : '<button class="btn ghost sm" data-act="orig">Ausgangswerte</button>'}</div>`;
-  h += `<div class="intro">${val(t.intro, v)}</div>`;
+  h += `<div class="intro">${val(t.intro, v) ?? ''}</div>`;
   if (t.fig) h += `<figure class="fig ${t.wide ? 'wide' : ''}">${t.fig(v)}${t.cap ? `<figcaption>${t.cap}</figcaption>` : ''}</figure>`;
   h += t.parts.map(p => partHTML(t, p, v, ctx)).join('');
   if (ctx.mode === 'ueben') h += `<div class="part"><div class="tsum"><span class="muted small">Stand dieser Aufgabe: ${sc.done} von ${sc.n} Teilaufgaben bearbeitet</span><span class="score">${f(sc.got, 1)} / ${f(sc.max, 1)} P.</span></div><div class="btn-row"><button class="btn sm" data-act="reset">Aufgabe zurücksetzen</button><button class="btn sm" data-act="next">Nächste Aufgabe →</button></div></div>`;
@@ -4809,43 +5350,61 @@ renderStand = function () {
 const renderBase = render;
 render = function () { renderBase(); xpChip(); };
 /* ================= Zufällige Prüfung und PDF-Ausgabe ================= */
-const ZF = { ber: 'mix', n: 6, draw: null };
+const ZF = { ber: 'mix', n: 6, draw: null, nah: true };
 const ZB = { mix: 'Gemischt aus allen Bereichen', FSA: BEREICHE.FSA, SE: BEREICHE.SE, KA: BEREICHE.KA, PKA: BEREICHE.PKA, WISO: BEREICHE.WISO };
-const zBer = () => Object.fromEntries(Object.entries(ZB).filter(([k]) => k === 'mix' || modeBer().includes(k)));
+/* Prüfungsnaher Ablauf (aus den Originalprüfungen abgeleitet):
+   - AP 1 „Planung der komplexen Arbeitsaufgabe“: EIN Kundenauftrag; alle Aufgaben (Installationsplan, Anordnungsplan,
+     Stromlaufplan, Materialliste, Fachfragen, Berechnungen) beziehen sich auf dieselbe Anlage.
+   - AP 2 Kundenauftrag (Planung, Fachfragen, Berechnungen) und Funktions- und Systemanalyse: eine durchgehende
+     Ausgangssituation; Rechenaufgaben greifen auf Leistungsschilder und Betriebsmittel der Anlage zurück.
+   - AP 2 Systementwurf: unabhängige Einzelaufgaben mit jeweils eigener kleiner Situation. */
+const ZSIT = { PKA: 'Kundenauftrag', KA: 'Kundenauftrag', FSA: 'Ausgangssituation' };
+const zBer = () => Object.fromEntries(Object.entries(ZB).filter(([k]) => (k === 'mix' ? !(ZF.nah && S.mode !== 'WISO') && modeBer().length > 1 : modeBer().includes(k))));
 function zPool(ber) { return modeTasks().filter(t => ber === 'mix' || t.ber === ber); }
+function zSitSets(ber) { const by = {}; for (const t of modeTasks()) if (t.ber === ber && !(PRUEFUNGEN[t.pr] || {}).lib) (by[t.pr] = by[t.pr] || []).push(t); return Object.values(by).filter(l => l.length >= 4); }
+const zNah = ber => !!(ZF.nah && ZSIT[ber] && zSitSets(ber).length);
 function zDraw() {
-  const pool = zPool(ZF.ber), seed = Math.floor(Math.random() * 1e9), r = rng(seed), n = Math.min(ZF.n, pool.length);
-  const order = shuffled(pool.length, seed).map(i => pool[i]), pick = [], used = new Set();
-  for (const t of order) if (pick.length < n && !used.has(t.themen[0])) { pick.push(t); used.add(t.themen[0]); }
-  for (const t of order) if (pick.length < n && !pick.includes(t)) pick.push(t);
+  const B = zBer(); if (!B[ZF.ber]) ZF.ber = Object.keys(B)[0] || 'mix';
+  const pool = zPool(ZF.ber), seed = Math.floor(Math.random() * 1e9), r = rng(seed);
+  let pick = [], sit = null, min = null;
+  if (zNah(ZF.ber)) {
+    const sets = zSitSets(ZF.ber), l = sets[r.int(0, sets.length - 1)];
+    pick = l.slice(); sit = PRUEFUNGEN[l[0].pr].name; min = 120;
+  } else {
+    const n = Math.min(ZF.n, pool.length), order = shuffled(pool.length, seed).map(i => pool[i]), used = new Set();
+    for (const t of order) if (pick.length < n && !used.has(t.themen[0])) { pick.push(t); used.add(t.themen[0]); }
+    for (const t of order) if (pick.length < n && !pick.includes(t)) pick.push(t);
+  }
   const d = new Date(), kn = `PW-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(r.int(1000, 9999))}`;
-  ZF.draw = { kn, seed, mode: S.mode, ber: ZF.ber, tasks: pick.map(t => t.id), at: d.getTime() };
+  ZF.draw = { kn, seed, mode: S.mode, ber: ZF.ber, nah: ZF.nah, sit, min, tasks: pick.map(t => t.id), at: d.getTime() };
 }
 const zTasks = d => d.tasks.map(id => BYID[id]);
 const zVars = (t, d) => t.vars ? t.vars.gen(rng(hash(t.id + d.seed))) : {};
 const zPts = d => zTasks(d).reduce((a, t) => a + ptsOf(t), 0);
-const zMin = d => Math.max(60, Math.min(120, Math.round(zPts(d) * 2 / 10) * 10));
+const zMin = d => d.min || Math.max(60, Math.min(120, Math.round(zPts(d) * 2 / 10) * 10));
 const zName = d => `Übungsprüfung ${d.kn}`;
 
 function renderRandom() {
   SALT = '';
   const side = document.getElementById('side'), main = document.getElementById('main');
-  side.innerHTML = `<h2>Randomiser</h2><p class="small">Stellt bei jedem Wurf eine neue Übungsprüfung zusammen:</p><ul class="small" style="padding-left:18px;margin:6px 0"><li>Aufgaben zufällig aus dem gewählten Bereich, möglichst aus verschiedenen Themen</li><li>neue Zahlenwerte in allen Rechenaufgaben</li><li>neu gemischte Reihenfolge der Antwortmöglichkeiten und Zuordnungen</li></ul><h3>PDF</h3><p class="small muted">Das Haupt-PDF enthält die Aufgaben und im Anhang die Musterlösungen. Für die Ausgabe an die Azubis gibt es zusätzlich ein PDF nur mit den Aufgaben.</p><p class="small muted">Jede Prüfung hat eine Kennung. Sie steht auf jeder Seite, damit Aufgaben und Lösungen zusammenpassen.</p>`;
+  side.innerHTML = `<h2>Randomiser</h2><p class="small">Stellt bei jedem Wurf eine neue Übungsprüfung zusammen:</p><ul class="small" style="padding-left:18px;margin:6px 0"><li>prüfungsnah: Kundenauftrag und Funktions- und Systemanalyse als zusammenhängende Aufgabenfolge zu einer Anlage, Systementwurf aus unabhängigen Einzelaufgaben verschiedener Themen</li><li>neue Zahlenwerte in allen Rechenaufgaben</li><li>neu gemischte Reihenfolge der Antwortmöglichkeiten und Zuordnungen</li></ul><h3>PDF</h3><p class="small muted">Das Haupt-PDF enthält die Aufgaben und im Anhang die Musterlösungen. Für die Ausgabe an die Azubis gibt es zusätzlich ein PDF nur mit den Aufgaben.</p><p class="small muted">Jede Prüfung hat eine Kennung. Sie steht auf jeder Seite, damit Aufgaben und Lösungen zusammenpassen.</p>`;
   main.innerHTML = '<div class="sheet"></div>';
   const box = document.createElement('div'); box.className = 'card'; main.firstChild.appendChild(box);
-  if (!zBer()[ZF.ber]) ZF.ber = 'mix';
-  if (!ZF.draw || ZF.draw.ber !== ZF.ber || ZF.draw.mode !== S.mode) zDraw();
+  if (!ZF.draw || ZF.draw.ber !== ZF.ber || ZF.draw.mode !== S.mode || ZF.draw.nah !== ZF.nah || !zBer()[ZF.ber]) zDraw();
   const draw = () => {
     const d = ZF.draw, ts = zTasks(d), nv = ts.filter(t => t.vars).length;
     box.innerHTML = `<div class="tsum"><div><div class="crumb">Randomiser · ${new Date(d.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</div><h2 style="text-transform:none;font-size:26px;margin-top:4px">${zName(d)}</h2></div><button class="btn primary" id="z-new">Neu würfeln</button></div>
       <div class="btn-row" style="margin:12px 0"><label class="field">Prüfungsbereich<select id="z-ber">${Object.entries(zBer()).map(([k, v]) => `<option value="${k}" ${ZF.ber === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="field">Anzahl Aufgaben<select id="z-n">${[3, 4, 5, 6, 7, 8].map(n => `<option ${ZF.n === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      ${d.sit ? '' : `<label class="field">Anzahl Aufgaben<select id="z-n">${[3, 4, 5, 6, 7, 8].map(n => `<option ${ZF.n === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}</div>
+      ${S.mode !== 'WISO' ? `<label class="opt" style="max-width:640px;margin:0 0 10px"><input type="checkbox" id="z-nah" ${ZF.nah ? 'checked' : ''}><span>Prüfungsnaher Ablauf: Kundenauftrag bzw. Funktions- und Systemanalyse als zusammenhängende Aufgabenfolge zu <b>einer</b> Anlage, Systementwurf als unabhängige Einzelaufgaben</span></label>` : ''}
+      ${d.sit ? `<p class="note">Alle Aufgaben beziehen sich auf denselben ${ZSIT[d.ber]} (${d.sit}) und stehen in der Reihenfolge wie in der Prüfung. Gewürfelt werden die Zahlenwerte.</p>` : ''}
       ${ts.length < ZF.n ? `<p class="note">Für diesen Bereich sind erst ${zPool(ZF.ber).length} Aufgaben hinterlegt. Mit weiteren Aufgaben wird die Auswahl größer.</p>` : ''}
       <table class="rt"><tr><th>#</th><th>Aufgabe</th><th>Bereich</th><th>Werte</th><th class="r">Punkte</th></tr>${ts.map((t, i) => `<tr><td>${i + 1}</td><td>${t.titel}</td><td class="muted">${BEREICHE[t.ber]}</td><td class="muted">${t.vars ? 'neu gewürfelt' : 'Reihenfolge gemischt'}</td><td class="r">${f(ptsOf(t), 1)}</td></tr>`).join('')}<tr><td></td><td><b>Summe</b> · Bearbeitungszeit ${zMin(d)} min</td><td></td><td class="muted">${nv} von ${ts.length} mit neuen Werten</td><td class="r"><b>${f(zPts(d), 1)}</b></td></tr></table>
       <div class="btn-row" style="margin-top:14px"><button class="btn primary" id="z-both">PDF mit Musterlösungen ⤓</button><button class="btn" id="z-pdf">Nur Aufgaben ⤓</button><button class="btn ghost" id="z-run">Online bearbeiten</button></div><div id="z-msg"></div>`;
     box.querySelector('#z-new').onclick = () => { zDraw(); draw(); };
     box.querySelector('#z-ber').onchange = e => { ZF.ber = e.target.value; zDraw(); draw(); };
-    box.querySelector('#z-n').onchange = e => { ZF.n = +e.target.value; zDraw(); draw(); };
+    if (box.querySelector('#z-n')) box.querySelector('#z-n').onchange = e => { ZF.n = +e.target.value; zDraw(); draw(); };
+    if (box.querySelector('#z-nah')) box.querySelector('#z-nah').onchange = e => { ZF.nah = e.target.checked; zDraw(); draw(); };
     box.querySelector('#z-both').onclick = () => makePdf(d, 'both', box.querySelector('#z-msg'));
     box.querySelector('#z-pdf').onclick = () => makePdf(d, 'tasks', box.querySelector('#z-msg'));
     box.querySelector('#z-run').onclick = () => { S.exam = { mode: S.mode, custom: { name: zName(d), min: zMin(d), tasks: d.tasks }, set: d.kn, start: Date.now(), end: Date.now() + zMin(d) * 60000, seed: d.seed, vary: true, ans: {}, self: {}, cur: 0, submitted: false }; save(); VIEW = 'pruefung'; render(); window.scrollTo(0, 0); };
@@ -4961,7 +5520,7 @@ function ppBlocks(d, mode) {
     <div class="pp-box2"><b>Hinweise</b><ul><li>Prüfen Sie, ob alle Seiten vorhanden sind.</li><li>Der vollständige Lösungsweg muss erkennbar sein. Ergebnisse ohne Lösungsweg werden nicht gewertet.</li><li>Zugelassen: Tabellenbuch, Kataloge, nicht programmierbarer Taschenrechner, Zeichenmaterial.</li><li>Nicht zugelassen: Aufgaben in Frage-Antwort-Form, Lösungsbücher, Handys und Smartwatches.</li></ul></div>${ptab()}${noten}<div class="pp-legal">${RECHT.hinweis}<br>${RECHT.lizenz}</div></div>` });
   ts.forEach((t, i) => {
     const v = zVars(t, d);
-    B.push({ br: true, np: i === 0, html: `<div class="pp-th"><span>Aufgabe ${i + 1}: ${t.titel}</span><span>${f(ptsOf(t), 1)} Punkte</span></div><div class="pp-src">${RECHT.bezug(t) || BEREICHE[t.ber]}</div><div class="pp-intro">${val(t.intro, v)}</div>` });
+    B.push({ br: true, np: i === 0, html: `<div class="pp-th"><span>Aufgabe ${i + 1}: ${t.titel}</span><span>${f(ptsOf(t), 1)} Punkte</span></div><div class="pp-src">${RECHT.bezug(t) || BEREICHE[t.ber]}</div><div class="pp-intro">${val(t.intro, v) ?? ''}</div>` });
     if (t.fig) B.push({ html: `<figure class="pp-fig">${t.fig(v)}${t.cap ? `<figcaption>Abb. ${i + 1}: ${t.cap}</figcaption>` : ''}</figure>` });
     t.parts.forEach(p => B.push({ html: `<div class="pp-part"><div class="pp-q"><b>${p.id})</b><div>${val(p.q, v)}</div><span>${f(p.pts, 1)} P.</span></div>${ppAnswer(t, p, v)}</div>` }));
   });
@@ -5006,7 +5565,7 @@ async function makePdf(d, mode, msg) {
       st(`Seite ${n + 1} von ${pages.length}`);
       const pg = document.createElement('div'); pg.className = 'pp-page';
       pages[n].forEach(el => pg.appendChild(el));
-      pg.insertAdjacentHTML('beforeend', `<div class="pp-foot"><span>Prüfungswerkstatt V1.24 · ${zName(d)}${apx.has(n) ? ' · Anhang: Musterlösungen' : ''}</span><span>Übungsaufgaben ${MODI[d.mode || 'AP2']} · Elektroniker/in EGT</span><span>Seite ${n + 1} / ${pages.length}</span></div>`);
+      pg.insertAdjacentHTML('beforeend', `<div class="pp-foot"><span>Prüfungswerkstatt V1.25 · ${zName(d)}${apx.has(n) ? ' · Anhang: Musterlösungen' : ''}</span><span>Übungsaufgaben ${MODI[d.mode || 'AP2']} · Elektroniker/in EGT</span><span>Seite ${n + 1} / ${pages.length}</span></div>`);
       host.appendChild(pg);
       const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', logging: false, width: PW, height: PH, windowWidth: PW });
       if (n) pdf.addPage();
@@ -5035,3 +5594,4 @@ TIMER = setInterval(tick, 1000);
 
 document.getElementById('legal').innerHTML = RECHT.footer();
 </script>
+</body></html>
