@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
-<meta name="version" content="2.43">
+<meta name="version" content="2.44">
+<!-- Version 2.44: Schaltzeichen für die Raste sauber gezeichnet (rastender Taster, Not-Halt, Drehschalter, Schlüsselschalter): die gestrichelte Wirklinie läuft nicht mehr über das V -->
 <!-- Version 2.43: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen; der Name für das PDF wird nicht mehr im Browser gespeichert -->
 <!-- Version 2.42: Beschreibung des Schützes mit Animation „So zieht das Schütz an und fällt ab“ (Anziehen und Abfallen in je vier Schritten, Aufbau wie im Schaubild; Motorschutzschalter-Animation geprüft) -->
 <!-- Version 2.41: eigene Zeichnungen ersetzen die beiden fremden Schnittbilder: Aufbau des Schützes (Ruhelage/angezogen) und des Motorschutzschalters; neue Animation „So löst der Motorschutzschalter aus“ (Überlast und Kurzschluss in je vier Schritten) -->
@@ -634,7 +635,7 @@ details.px-det p { margin: 6px 0; }
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>Schaltungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 2.43 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>Schaltungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 2.44 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p>Schützschaltungen in aufgelöster Darstellung verdrahten und prüfen</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">
@@ -4482,6 +4483,17 @@ const Draw = (function () {
   for (const k of Object.keys(D)) BOX[k] = D[k].box;
 
   const isSrc = (c) => c.type === 'netz' || c.type === 'steuer';
+  /* Wirklinie mit Raste (DIN EN 60617-2): Die gestrichelte Linie endet links und rechts an den Spitzen des V; über dem V läuft keine Linie.
+     x0/x1: Anfang und Ende der Wirklinie, vx: Mitte des V. Die Striche sind so eingeteilt, dass jedes Stück mit einem Strich beginnt und endet. */
+  function latchLink(x0, x1, vx, my) {
+    const st = 'style="stroke:var(--ink);stroke-width:1.5', w = 4.5, h = 7.5, n = (v) => +v.toFixed(2);
+    const seg = (a, b) => {
+      const L = b - a; if (L < 0.5) return '';
+      const k = Math.max(1, Math.round((L + 2.4) / 6)), d = (L - 2.4 * (k - 1)) / k;
+      return `<path class="sym" ${st};stroke-linecap:butt;stroke-dasharray:${k > 1 ? n(d) + ' 2.4' : 'none'}" d="M${n(a)} ${n(my)}H${n(b)}"/>`;
+    };
+    return seg(x0, vx - w) + seg(vx + w, x1) + `<path class="sym" ${st}" d="M${n(vx - w)} ${n(my)}L${n(vx)} ${n(my + h)}L${n(vx + w)} ${n(my)}"/>`;
+  }
 
   /* Kontaktsymbole nach DIN EN 60617 (wie in der Vorlage).
      kind: no (Schließer), nc (Öffner), we (Wechsler). x: untere Anschlusslinie (Drehpunkt des Hebels), y1..y2: Kontaktraum,
@@ -4715,11 +4727,9 @@ const Draw = (function () {
            Pilzkopf, Rastung (V auf der Wirklinie) und Zeichen für zwangsläufige Öffnung (Pfeil im Kreis) am Öffner */
         const act = !!rt.latched[c.id];
         const ct = contact('nc', 20, 34, 68, 100, act, live, '');
-        const my = ct.my, bx = act ? -12 : -18, vx = bx + 12;
-        let s = ct.svg;
-        s += `<path class="sym dash" d="M${bx} ${my}H${ct.mx}"/>`;
+        const my = ct.my, bx = act ? -12 : -18;
+        let s = ct.svg + latchLink(bx, ct.mx, (bx + ct.mx) / 2, my);
         s += `<path class="sym" style="fill:var(--bad-soft)" d="M${bx} ${my - 10}A10 10 0 0 0 ${bx} ${my + 10}Z"/>`;
-        s += `<path class="sym thin" d="M${vx - 4} ${my}L${vx} ${my + 6}L${vx + 4} ${my}"/>`;
         s += `<circle cx="5" cy="${my - 18}" r="6.5" class="sym thin"/><path class="sym thin" d="M1 ${my - 18}H9M6 ${my - 21}L9 ${my - 18}L6 ${my - 15}"/>`;
         s += `<text class="des" x="-52" y="${my + 26}">${esc(c.des)}</text>`;
         return s;
@@ -4919,9 +4929,8 @@ const Draw = (function () {
       s += `<path class="sym dash" d="M${bx} ${my}H${ct.mx}"/><path class="sym" style="stroke-width:2.2" d="M${bx + 6} ${my - 11}H${bx}V${my + 11}H${bx + 6}"/>`;
       s += `<text class="des" x="-40" y="${my + 5}" text-anchor="end">${esc(c.des)}</text>`;
     } else if (type === 'nothalt') {
-      const bx = act ? -30 : -36, vx = bx + 12;
-      s += `<path class="sym dash" d="M${bx} ${my}H${ct.mx}"/><path class="sym" style="fill:var(--bad-soft)" d="M${bx} ${my - 10}A10 10 0 0 0 ${bx} ${my + 10}Z"/>`;
-      s += `<path class="sym thin" d="M${vx - 4} ${my}L${vx} ${my + 6}L${vx + 4} ${my}"/>`;
+      const bx = act ? -30 : -36;
+      s += latchLink(bx, ct.mx, (bx + ct.mx) / 2, my) + `<path class="sym" style="fill:var(--bad-soft)" d="M${bx} ${my - 10}A10 10 0 0 0 ${bx} ${my + 10}Z"/>`;
       s += `<circle cx="-12" cy="${my - 18}" r="6" class="sym thin"/><path class="sym thin" d="M-16 ${my - 18}H-8M-11 ${my - 21}L-8 ${my - 18}L-11 ${my - 15}"/>`;
       s += `<text class="des" x="-50" y="${my + 5}" text-anchor="end">${esc(c.des)}</text>`;
     } else if (type === 'endl') {
@@ -5278,15 +5287,16 @@ const Draw = (function () {
   }
   const libAn = (c, ctx) => (ctx.an && ctx.an.lib && ctx.an.lib[c.id]) || {};
   const flashOnNow = (ctx) => Math.floor(((ctx.rt && ctx.rt.clk) || 0) / 500) % 2 === 0;
-  const latchV = (vx, my) => `<path class="sym thin" d="M${vx - 4} ${my}L${vx} ${my + 6}L${vx + 4} ${my}"/>`;
+  /* Betätiger mit Raste; Wert: so weit ragt der Betätiger nach rechts über bx hinaus (das V sitzt mittig im freien Stück) */
+  const LATCHED = { pushlatch: 6, turn: 2, key: 0 };
   /* Betätiger (DIN EN 60617-2) mit rechtem Ende bei bx; von dort führt die Wirklinie zum Schaltglied */
   function actuator(a, bx, my) {
     const T = 'class="sym" style="stroke-width:2.2"';
     switch (a) {
       case 'push': return `<path ${T} d="M${bx + 6} ${my - 11}H${bx}V${my + 11}H${bx + 6}"/>`;
-      case 'pushlatch': return `<path ${T} d="M${bx + 6} ${my - 11}H${bx}V${my + 11}H${bx + 6}"/>` + latchV(bx + 14, my);
-      case 'turn': return `<path ${T} d="M${bx - 7} ${my - 10}H${bx}V${my + 10}H${bx + 7}"/>` + latchV(bx + 16, my);
-      case 'key': return `<circle cx="${bx - 15}" cy="${my}" r="5.5" class="sym"/><path class="sym" d="M${bx - 9.5} ${my}H${bx}M${bx - 5} ${my}V${my + 5}M${bx - 1.5} ${my}V${my + 4}"/>` + latchV(bx + 12, my);
+      case 'pushlatch': return `<path ${T} d="M${bx + 6} ${my - 11}H${bx}V${my + 11}H${bx + 6}"/>`;
+      case 'turn': return `<path ${T} d="M${bx - 7} ${my - 10}H${bx}V${my + 10}H${bx + 7}"/>`;
+      case 'key': return `<circle cx="${bx - 15}" cy="${my}" r="5.5" class="sym"/><path class="sym" d="M${bx - 9.5} ${my}H${bx}M${bx - 5} ${my}V${my + 5}M${bx - 1.5} ${my}V${my + 4}"/>`;
       case 'press': return `<rect x="${bx - 18}" y="${my - 9}" width="18" height="18" class="sym" style="fill:var(--comp)"/><text x="${bx - 9}" y="${my + 4}" text-anchor="middle" style="font:italic 700 13px var(--font-mono);fill:var(--ink)">p</text>`;
       case 'temp': return `<rect x="${bx - 18}" y="${my - 9}" width="18" height="18" class="sym" style="fill:var(--comp)"/><text x="${bx - 9}" y="${my + 5}" text-anchor="middle" style="font:italic 700 13px var(--font-body);fill:var(--ink)">ϑ</text>`;
       case 'float': return `<circle cx="${bx - 8}" cy="${my}" r="7" class="sym" style="fill:var(--comp)"/><path class="sym thin" d="M${bx - 24} ${my + 12}q3 -3 6 0t6 0t6 0t6 0t6 0"/>`;
@@ -5320,7 +5330,7 @@ const Draw = (function () {
       return t;
     }
     const bx = mode === 'co' ? -62 : (act ? -27 : -32);
-    s += `<g><title>${esc(ACT_TIP[p.a] || '')}</title><path class="sym dash" d="M${bx} ${f1(my)}H${f1(mx)}"/>${actuator(p.a, bx, my)}</g>`;
+    s += `<g><title>${esc(ACT_TIP[p.a] || '')}</title>${LATCHED[p.a] != null ? latchLink(bx, mx, (bx + LATCHED[p.a] + mx) / 2, my) : `<path class="sym dash" d="M${bx} ${f1(my)}H${f1(mx)}"/>`}${actuator(p.a, bx, my)}</g>`;
     if (mode === 'co') s += `<text class="des" x="10" y="45">${esc(c.des)}</text>`;
     else s += `<text class="des" x="${p.a === 'key' ? -54 : -44}" y="${my + 5}" text-anchor="end">${esc(c.des)}</text>`;
     const d = D[c.type];
