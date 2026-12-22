@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="author" content="Alexander Machleid"><meta name="version" content="2.1">
+<meta name="author" content="Alexander Machleid"><meta name="version" content="2.6">
 <script src="gate.js"></script>
 <title>Werkstätten · Elektroniker für Energie- und Gebäudetechnik</title>
-<!-- Änderungsprotokoll (Version 2.5): Schaltungswerkstatt 2.42; (Version 2.4): Schaltungswerkstatt 2.41; (Version 2.3): Schaltungswerkstatt 2.40; (Version 2.2): Schaltungswerkstatt 2.39 (Bauteilbibliothek, Steuerspannung, Praxisaufgaben); (Version 2.1): Prüfungswerkstatt 1.28 (zusammengeführt, ohne eigenen Zugangscode); (Version 2.0): Lizenz CC BY-NC-SA 4.0 für alle Werkstätten; Versionen der Werkstätten angepasst; (Version 1.9): Netzteilwerkstatt ergänzt; Trafo trainieren verlinkt auf Netzteil, Grundschaltungen und Übersicht; (Version 1.8): Prüfungswerkstatt, EMA trainieren und Trafo trainieren ergänzt; (Version 1.7): Startseite ohne Zielauswahl, jede Werkstatt einzeln als Kachel; (Version 1.6): Zugangscode (gate.js) für Startseite und Werkstätten; (Version 1.5): neue Startseite mit Auswahl „Was möchtest du tun?“; zunächst fünf Werkstätten (Schaltungs-, Grundschaltungen-, LOGO-, Installations-, VDE-Werkstatt), Schaltungswerkstatt 2.36; (Version 1.4): ohne Netz lösen Taster nichts aus; (Version 1.3): Anpassung an die Bildschirmgröße; (Version 1.2): Lizenz- und Haftungshinweis; (Version 1.1): SPS-Werkstatt entfernt; (Version 1.0): Startseite -->
+<!-- Änderungsprotokoll (Version 2.6): Datenschutzhinweis ergänzt; alle Werkstätten ohne Abruf bei Google, Wikimedia und Cloudflare; (Version 2.5): Schaltungswerkstatt 2.42; (Version 2.4): Schaltungswerkstatt 2.41; (Version 2.3): Schaltungswerkstatt 2.40; (Version 2.2): Schaltungswerkstatt 2.39 (Bauteilbibliothek, Steuerspannung, Praxisaufgaben); (Version 2.1): Prüfungswerkstatt 1.28 (zusammengeführt, ohne eigenen Zugangscode); (Version 2.0): Lizenz CC BY-NC-SA 4.0 für alle Werkstätten; Versionen der Werkstätten angepasst; (Version 1.9): Netzteilwerkstatt ergänzt; Trafo trainieren verlinkt auf Netzteil, Grundschaltungen und Übersicht; (Version 1.8): Prüfungswerkstatt, EMA trainieren und Trafo trainieren ergänzt; (Version 1.7): Startseite ohne Zielauswahl, jede Werkstatt einzeln als Kachel; (Version 1.6): Zugangscode (gate.js) für Startseite und Werkstätten; (Version 1.5): neue Startseite mit Auswahl „Was möchtest du tun?“; zunächst fünf Werkstätten (Schaltungs-, Grundschaltungen-, LOGO-, Installations-, VDE-Werkstatt), Schaltungswerkstatt 2.36; (Version 1.4): ohne Netz lösen Taster nichts aus; (Version 1.3): Anpassung an die Bildschirmgröße; (Version 1.2): Lizenz- und Haftungshinweis; (Version 1.1): SPS-Werkstatt entfernt; (Version 1.0): Startseite -->
 <style>
 :root{--bg:#f4f5f7;--panel:#fff;--ink:#1c2430;--muted:#5d6778;--line:#d9dde4;--head:#222c3a;--acc:#e8541a}
 @media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1f2630;--ink:#e8ecf1;--muted:#9aa6b6;--line:#323c4a;--head:#10151b}}
@@ -31,6 +31,10 @@ footer{padding:20px 16px 10px;color:var(--muted);font-size:13px}
 .lock button{margin-top:12px;width:100%;padding:12px;font:inherit;font-weight:600;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
 .lock .err{color:#c92a2a;font-size:14px;margin-top:10px;min-height:1.2em}
 .out{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0}
+.ds{max-width:968px;margin:0 auto 32px;padding:0 16px;font-size:14px}
+.ds details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.ds summary{cursor:pointer;font-weight:600}
+.ds h3{font-size:15px;margin:14px 0 2px}.ds p{margin:0 0 6px}.ds a{color:var(--acc)}
 </style></head><body>
 <header><div><h1>Werkstätten</h1><p>Übungen für Elektroniker für Energie- und Gebäudetechnik · Autor: Alexander Machleid</p></div></header>
 <section class="lock" id="lock" hidden>
@@ -40,19 +44,27 @@ footer{padding:20px 16px 10px;color:var(--muted);font-size:13px}
 <main id="main" hidden>
 <h2>Werkstatt auswählen</h2>
 <div class="grid" id="list">
-<a class="card" href="Schaltungswerkstatt.html"><i>v2.42</i><b>Schaltungswerkstatt</b><span>Schützschaltungen aufbauen, verdrahten und prüfen</span></a>
-<a class="card" href="Grundschaltungen-Werkstatt.html"><i>v1.9</i><b>Grundschaltungen</b><span>Messen an Reihen- und Parallelschaltung</span></a>
-<a class="card" href="LOGO-Werkstatt.html"><i>v1.17</i><b>LOGO-Werkstatt</b><span>Funktionsplan für die Siemens LOGO!</span></a>
-<a class="card" href="Installationswerkstatt.html"><i>v1.34</i><b>Installationswerkstatt</b><span>Installationsschaltungen in der Wohnung planen und verdrahten</span></a>
-<a class="card" href="VDE-Werkstatt.html"><i>v1.18</i><b>VDE-Werkstatt</b><span>Prüfen nach DIN VDE 0100-600</span></a>
-<a class="card" href="Netzteilwerkstatt.html"><i>v1.7</i><b>Netzteilwerkstatt</b><span>Netzteil mit Trafo, Gleichrichter und Spannungsregler aufbauen</span></a>
-<a class="card" href="Pruefungswerkstatt.html"><i>v1.28</i><b>Prüfungswerkstatt</b><span>Übungsaufgaben im Stil der Gesellenprüfung Teil 1 und 2</span></a>
+<a class="card" href="Schaltungswerkstatt.html"><i>v2.43</i><b>Schaltungswerkstatt</b><span>Schützschaltungen aufbauen, verdrahten und prüfen</span></a>
+<a class="card" href="Grundschaltungen-Werkstatt.html"><i>v1.10</i><b>Grundschaltungen</b><span>Messen an Reihen- und Parallelschaltung</span></a>
+<a class="card" href="LOGO-Werkstatt.html"><i>v1.18</i><b>LOGO-Werkstatt</b><span>Funktionsplan für die Siemens LOGO!</span></a>
+<a class="card" href="Installationswerkstatt.html"><i>v1.35</i><b>Installationswerkstatt</b><span>Installationsschaltungen in der Wohnung planen und verdrahten</span></a>
+<a class="card" href="VDE-Werkstatt.html"><i>v1.19</i><b>VDE-Werkstatt</b><span>Prüfen nach DIN VDE 0100-600</span></a>
+<a class="card" href="Netzteilwerkstatt.html"><i>v1.8</i><b>Netzteilwerkstatt</b><span>Netzteil mit Trafo, Gleichrichter und Spannungsregler aufbauen</span></a>
+<a class="card" href="Pruefungswerkstatt.html"><i>v1.29</i><b>Prüfungswerkstatt</b><span>Übungsaufgaben im Stil der Gesellenprüfung Teil 1 und 2</span></a>
 <a class="card" href="EMA-trainieren.html"><b>EMA trainieren</b><span>Einbruchmeldeanlage planen und üben (Lernfeld 9) · Autor: Bornfelder</span></a>
 <a class="card" href="Trafo-trainieren.html"><b>Trafo trainieren</b><span>Einphasentransformator üben für die Klassenarbeit · Autor: Bornfelder</span></a>
 </div>
 </main>
 <footer>Alle Werkstätten laufen direkt im Browser, ohne Anmeldung und ohne Installation. Die Versionsnummer an jeder Kachel zeigt den aktuellen Stand. Bei einer alten Anzeige hilft Strg+F5. <button class="out" id="out">Abmelden</button></footer>
 <p style="max-width:720px;margin:24px auto;padding:0 16px;font:13px/1.5 system-ui,sans-serif;opacity:.8">Autor: Alexander Machleid (EMA und Trafo trainieren: Bornfelder) · Frei nutzbar für Unterricht und Ausbildung. Weitergabe und Bearbeitung mit Nennung des Autors, nicht kommerziell und unter gleichen Bedingungen (CC BY-NC-SA 4.0). Lernhilfen ohne Haftung; Marken gehören ihren Inhabern.</p>
+<section class="ds" id="datenschutz"><details><summary>Datenschutz</summary>
+<h3>Kurz gesagt</h3><p>Keine Anmeldung, keine Cookies, keine Werbung, keine Auswertung deines Verhaltens. Was du übst, bleibt auf deinem Gerät.</p>
+<h3>Was wird auf deinem Gerät gespeichert?</h3><p>Der Zugang nach Eingabe des Codes, dein Lernstand, Pläne, die du speicherst, und Einstellungen der Ansicht. Diese Daten liegen im Speicher deines Browsers. Sie werden nicht verschickt. Du löschst sie, indem du in deinem Browser die Website-Daten löschst. An einem gemeinsam genutzten PC solltest du das am Ende tun.</p>
+<h3>Namen</h3><p>Ein Name für ein PDF oder für die Probeklausur wird nicht gespeichert. Er steht nur in dem PDF oder in dem Ergebnis-Code, den du selbst weitergibst. Gib in Namen von gespeicherten Plänen keine echten Namen ein.</p>
+<h3>Hosting</h3><p>Diese Seite liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf erhält GitHub technisch bedingt deine IP-Adresse und speichert sie aus Sicherheitsgründen. Mehr dazu in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>. Die Werkstätten laden keine Schriften, Bilder oder Programme von anderen Anbietern.</p>
+<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung und Löschung verlangen und dich bei einer Datenschutzbehörde beschweren, in Niedersachsen beim Landesbeauftragten für den Datenschutz.</p>
+<h3>Verantwortlich</h3><p>Alexander Machleid</p>
+<p style="color:var(--muted)">Stand: 22. Dezember 2026</p></details></section>
 <script>
 (function(){
   var main=document.getElementById('main');
