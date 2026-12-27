@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
-<meta name="version" content="1.19">
+<meta name="version" content="1.20">
+<!-- Version 1.20: Prüfung wertet Q1 bis Q8 richtig aus; zusätzliche Prüfschritte (Werktor, Überlastschutz, Wendeschütz mit Zeitglied, Stern-Dreieck); neu: Zeitdiagramm im Reiter Testen und Fehlersuche; dunkleres Orange, größere Tippflächen -->
 <!-- Version 1.19: PDF zeigt den Funktionsplan wieder richtig (statt schwarzer Flächen) -->
 <!-- Version 1.18: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen -->
 <!-- Version 1.17: Lizenz auf CC BY-NC-SA 4.0 umgestellt (Weitergabe und Bearbeitung unter gleichen Bedingungen) -->
@@ -41,7 +42,7 @@
 /* Layout wie die Schaltungswerkstatt (VPS): Kopfzeile mit Reitern, links Werkbank-Panel, rechts der Funktionsplan auf Rasterfläche. */
 :root {
   --bg: #e9edf1; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #1b2430; --muted: #5b6978;
-  --line: #cdd5de; --line-strong: #aeb9c6; --accent: #d9480f; --accent-soft: #ffe8dc; --on-accent: #ffffff;
+  --line: #cdd5de; --line-strong: #aeb9c6; --accent: #c2410c; --accent-soft: #ffe8dc; --on-accent: #ffffff;
   --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf; --bad: #c92a2a; --bad-soft: #ffe1e1;
   --canvas: #f8fafc; --dot: #c7d0db; --comp: #ffffff; --comp-2: #eef2f6; --slab: #27323f; --slab-ink: #e8edf3;
   --w-main: #1a56db; --w-ctrl: #3b4757; --io-dev: #ffb48a;
@@ -453,6 +454,12 @@ table.zt-edit { table-layout: fixed; margin: 0; }
 @media print { .binfo { display: none !important; } }
 @keyframes nudge { 0%,100% { box-shadow: 0 0 0 0 rgba(232,93,4,0); } 30% { box-shadow: 0 0 0 6px rgba(232,93,4,.55); } }
 #pwr.nudge { animation: nudge .9s ease 2; }
+</style><style>
+.lic-link{display:inline-block;padding:7px 2px;margin:-7px -2px}
+@media (pointer: coarse) { .tbtn, .btn, .tab, .pwr, .win select, .win input { min-height: 40px; } .tbtn { min-width: 40px; } }
+.zd { width: 100%; height: auto; display: block; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
+.zd text { font: 500 11px var(--font-mono); fill: var(--ink); } .zd .z { fill: var(--muted); font-size: 9px; }
+.zd path { fill: none; stroke-width: 2; } .zd .e { stroke: var(--ink); } .zd .a { stroke: var(--accent); stroke-width: 2.6; } .zd line { stroke: var(--line-strong); stroke-width: .7; }
 </style></head><body>
 <div class="start" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-title">
   <header class="start-head"><div>
@@ -466,7 +473,7 @@ table.zt-edit { table-layout: fixed; margin: 0; }
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>LOGO-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.19 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>LOGO-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.20 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p>Steuerungen im Funktionsplan (FUP) programmieren und prüfen</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">
@@ -824,7 +831,7 @@ const Engine = (function () {
         if (st !== v) fails.push('Das Tor ist ' + (st === 'zwischen' ? 'nicht in einer Endlage' : st) + ' (erwartet: ' + (v === 'zwischen' ? 'stehen geblieben zwischen den Endlagen' : v) + ')');
         continue;
       }
-      if (/^A\d\.\d$/.test(k)) {
+      if (/^Q[1-8]$/.test(k)) {
         /* Adressen in den Prüfszenarien beziehen sich auf die Musterbelegung; geprüft wird die Adresse aus der Zuordnungstabelle */
         const io = task.outputs.find((o) => o.addr === k), a = io ? map[io.dev] : k, is = a && rt.A[a] ? 1 : 0;
         if (is !== (v ? 1 : 0)) fails.push('Ausgang für ' + (io ? io.dev : k) + (a ? ' (' + a + ')' : ' (nicht zugeordnet)') + ' ist ' + is + ' (erwartet: ' + (v ? 1 : 0) + ')');
@@ -1215,13 +1222,15 @@ const TASKS = [
       { expect: { K1: 0, K2: 0, H1: 0, M1: 'aus', Tor: 'zu', noShort: true }, label: 'Grundzustand: Tor geschlossen, alles aus', hint: 'Ohne Befehl darf nichts eingeschaltet sein.' },
       { press: 'S1', wait: 200 },
       { release: 'S1', wait: 300, expect: { H1: 1, K1: 0, M1: 'aus' }, label: 'S1 (AUF): Warnleuchte an, das Tor fährt noch nicht', hint: 'S1 setzt einen Speicher „Tor auf“. Er schaltet sofort H1, den Motor aber erst über eine Einschaltverzögerung (5 s).' },
-      { wait: 5000, expect: { K1: 1, H1: 1, M1: 'rechts' }, label: 'Nach 5 s: Tor öffnet, Warnleuchte bleibt an', hint: 'Der Speicher „Tor auf“ schaltet über eine Einschaltverzögerung TON (5 s) den Ausgang für K1.' },
+      { wait: 4000, expect: { H1: 1, K1: 0, M1: 'aus' }, label: 'Nach 4 s wird noch gewarnt, das Tor steht', hint: 'Die Einschaltverzögerung für K1 muss 5 s betragen.' },
+      { wait: 1000, expect: { K1: 1, H1: 1, M1: 'rechts' }, label: 'Nach 5 s: Tor öffnet, Warnleuchte bleibt an', hint: 'Der Speicher „Tor auf“ schaltet über eine Einschaltverzögerung TON (5 s) den Ausgang für K1.' },
       { press: 'S2', wait: 200, expect: { 'Q2': 0, K2: 0, M1: 'rechts', noShort: true }, label: 'S2 während der Öffnungsfahrt: keine Wirkung (Verriegelung im Programm)', hint: 'Der Speicher „Tor zu“ darf nur gesetzt werden, wenn „Tor auf“ nicht gesetzt ist.' },
       { release: 'S2', wait: 8500, expect: { K1: 0, H1: 0, M1: 'aus', Tor: 'auf' }, label: 'Endlage AUF: B1 schaltet ab, Warnleuchte aus', hint: 'B1 ist ein Öffner: In der Endlage liefert er 0. Dann muss der Speicher „Tor auf“ zurückgesetzt werden.' },
       { press: 'S1', wait: 300, expect: { H1: 0, K1: 0 }, label: 'S1 in der Endlage AUF: nichts passiert', hint: 'Solange B1 betätigt ist, muss der Speicher „Tor auf“ zurückgesetzt bleiben.' },
       { release: 'S1', press: 'S2', wait: 200 },
       { release: 'S2', wait: 300, expect: { H1: 1, K2: 0 }, label: 'S2 (ZU): Vorwarnung, das Tor fährt noch nicht', hint: 'Auch vor dem Schließen warnt H1 erst 5 s.' },
-      { wait: 5000, expect: { K2: 1, M1: 'links' }, label: 'Nach 5 s: Tor schließt', hint: 'Der Speicher „Tor zu“ schaltet über eine Einschaltverzögerung den Ausgang für K2.' },
+      { wait: 4000, expect: { H1: 1, K2: 0, M1: 'aus' }, label: 'Auch vor dem Schließen: nach 4 s steht das Tor noch', hint: 'Die Einschaltverzögerung für K2 muss 5 s betragen.' },
+      { wait: 1000, expect: { K2: 1, M1: 'links' }, label: 'Nach 5 s: Tor schließt', hint: 'Der Speicher „Tor zu“ schaltet über eine Einschaltverzögerung den Ausgang für K2.' },
       { wait: 3000 },
       { press: 'B3', wait: 200, expect: { K2: 0, H1: 0, M1: 'aus' }, label: 'Sicherheitsleiste B3 trifft ein Hindernis: Tor stoppt sofort', hint: 'B3 ist ein Öffner. Spricht die Leiste an (0), muss der Speicher „Tor zu“ zurückgesetzt werden.' },
       { release: 'B3', wait: 6000, expect: { K2: 0, M1: 'aus', Tor: 'zwischen' }, label: 'Hindernis weg: Das Tor fährt nicht von selbst weiter', hint: 'Nach dem Stopp darf erst ein neuer Befehl das Tor bewegen.' },
@@ -1235,6 +1244,17 @@ const TASKS = [
       { release: 'S1', wait: 5500, expect: { K1: 1 }, label: 'Tor öffnet wieder' },
       { trip: 'QM1', wait: 200, expect: { K1: 0, H1: 0, M1: 'aus' }, label: 'QM1 löst aus: Tor stoppt, Warnleuchte aus', hint: 'QM1 (13/14) muss beide Speicher zurücksetzen.' },
       { press: 'QM1', wait: 6000, expect: { K1: 0, K2: 0, M1: 'aus', noShort: true }, label: 'QM1 wieder ein: kein selbsttätiger Wiederanlauf' },
+      { press: 'S1', wait: 200 },
+      { release: 'S1', wait: 14000, expect: { Tor: 'auf', M1: 'aus' }, label: 'S1: Tor fährt ganz auf' },
+      { press: 'S2', wait: 200 },
+      { release: 'S2', wait: 5500, expect: { K2: 1, M1: 'links' }, label: 'S2: Tor schließt' },
+      { press: 'S1', wait: 200 },
+      { release: 'S1', wait: 5200, expect: { 'Q1': 0, K1: 0, K2: 1, noShort: true }, label: 'S1 während der Schließfahrt: keine Wirkung (Verriegelung im Programm)', hint: 'Der Speicher „Tor auf“ darf nur gesetzt werden, wenn „Tor zu“ nicht gesetzt ist.' },
+      { press: 'S3', wait: 200, expect: { K2: 0, H1: 0, M1: 'aus' }, label: 'S3 (HALT) stoppt auch das Schließen', hint: 'S3 muss auch den Speicher „Tor zu“ zurücksetzen.' },
+      { release: 'S3', press: 'S2', wait: 200 },
+      { release: 'S2', wait: 5500, expect: { K2: 1 }, label: 'S2: Tor schließt weiter' },
+      { trip: 'QM1', wait: 200, expect: { K2: 0, H1: 0, M1: 'aus' }, label: 'QM1 löst beim Schließen aus: Tor stoppt', hint: 'QM1 muss auch den Speicher „Tor zu“ zurücksetzen.' },
+      { press: 'QM1', wait: 200 },
     ],
     solution: {
       blocks: [['e0', 'in', 40, 40, { addr: 'I1' }], ['e1', 'in', 40, 100, { addr: 'I2' }], ['e2', 'in', 40, 160, { addr: 'I3' }], ['e3', 'in', 40, 220, { addr: 'I4' }],
@@ -1381,7 +1401,9 @@ const TASKS = [
       { trip: 'F1', wait: 200, expect: { 'Q1': 0, K1: 0, M1: 'aus' }, label: 'F1 löst aus: Q1 wird 0, Motor stoppt', hint: 'I3 (F1 95/96) wird beim Auslösen 0. Dann muss der Speicher zurückgesetzt werden.' },
       { reset: 'F1', wait: 200, expect: { K1: 0, M1: 'aus' }, label: 'Nach dem Zurücksetzen bleibt der Motor aus', hint: 'Nach der Auslösung darf nichts mehr gespeichert sein.' },
       { press: 'S1', wait: 200, expect: { K1: 1, M1: 'rechts' }, label: 'Mit S1 lässt sich wieder einschalten' },
-      { release: 'S1', expect: { noShort: true }, label: 'Kein Kurzschluss' },
+      { release: 'S1', wait: 200 },
+      { press: 'S2', wait: 200, expect: { K1: 0, M1: 'aus' }, label: 'S2 gedrückt: Motor schaltet ab', hint: 'S2 ist ein Öffner. Auch S2 muss den Speicher zurücksetzen.' },
+      { release: 'S2', wait: 200, expect: { K1: 0, M1: 'aus', noShort: true }, label: 'S2 losgelassen: Motor bleibt aus' },
     ],
     solution: {
       blocks: [['e0', 'in', 40, 40, { addr: 'I1' }], ['e1', 'in', 40, 120, { addr: 'I2' }], ['e2', 'in', 40, 200, { addr: 'I3' }],
@@ -1527,7 +1549,9 @@ const TASKS = [
       { release: 'S2', press: 'S3', wait: 200, expect: { K1: 0, K2: 0, M1: 'aus' }, label: 'S3: Motor schaltet ab' },
       { release: 'S3', press: 'S2', wait: 500, expect: { 'Q2': 0, K2: 0, M1: 'aus' }, label: 'Gleich danach S2: Linkslauf gesperrt, das Tor läuft noch aus', hint: 'Die Ausschaltverzögerung TOF muss das Setzen 5 s lang sperren.' },
       { release: 'S2', press: 'S1', wait: 200, expect: { 'Q1': 0, K1: 0, M1: 'aus' }, label: 'Auch der Rechtslauf ist in der Auslaufzeit gesperrt' },
-      { release: 'S1', wait: 5800 },
+      { release: 'S1', wait: 3300 },
+      { press: 'S2', wait: 200, expect: { 'Q2': 0, K2: 0, M1: 'aus' }, label: 'Nach 4 s ist das Tor noch gesperrt', hint: 'Die Sperrzeit muss 5 s betragen.' },
+      { release: 'S2', wait: 2000 },
       { press: 'S2', wait: 200, expect: { K1: 0, K2: 1, M1: 'links' }, label: 'Nach Ablauf der Zeit: S2 startet den Linkslauf', hint: 'Nach Ablauf der Zeit muss Q des TOF wieder 0 sein und das Setzen freigeben.' },
       { release: 'S2', wait: 200, expect: { K2: 1, M1: 'links' }, label: 'Linkslauf läuft weiter' },
       { press: 'S1', wait: 200, expect: { 'Q1': 0, K1: 0, K2: 1, M1: 'links', noShort: true }, label: 'S1 während Linkslauf: Q1 bleibt 0' },
@@ -1601,7 +1625,8 @@ const TASKS = [
     scenario: [
       { expect: { K1: 0, K2: 0, K3: 0, M1: 'aus', noShort: true }, label: 'Grundzustand: Motor steht' },
       { press: 'S2', wait: 300, expect: { K1: 1, K2: 1, K3: 0, M1: 'stern', noShort: true }, label: 'Nach S2: Motor läuft im Stern an', hint: 'Q1 und Q2 müssen 1 sein, Q3 noch nicht.' },
-      { release: 'S2', wait: 3800, expect: { 'Q2': 0, K1: 1, K2: 0, K3: 1, M1: 'dreieck', noShort: true }, label: 'Nach der Zeit: Umschaltung auf Dreieck', hint: 'Nach Ablauf der Einschaltverzögerung muss Q2 = 0 und Q3 = 1 sein.' },
+      { release: 'S2', wait: 2400, expect: { K1: 1, K2: 1, K3: 0, M1: 'stern' }, label: 'Kurz vor Ablauf der 3 s: Motor noch im Stern', hint: 'Die Einschaltverzögerung muss 3 s betragen.' },
+      { wait: 1400, expect: { 'Q2': 0, K1: 1, K2: 0, K3: 1, M1: 'dreieck', noShort: true }, label: 'Nach der Zeit: Umschaltung auf Dreieck', hint: 'Nach Ablauf der Einschaltverzögerung muss Q2 = 0 und Q3 = 1 sein.' },
       { press: 'S1', wait: 200, expect: { K1: 0, K2: 0, K3: 0, M1: 'aus' }, label: 'S1: alles schaltet ab', hint: 'S1 (Öffner) muss den Speicher zurücksetzen.' },
       { release: 'S1', wait: 300, expect: { K1: 0, K2: 0, K3: 0 }, label: 'Nach S1 bleibt alles aus' },
       { press: 'S2', wait: 300, expect: { K2: 1, K3: 0, M1: 'stern' }, label: 'Erneuter Start beginnt wieder im Stern', hint: 'Die Zeit muss beim Ausschalten zurückgesetzt werden.' },
@@ -1869,6 +1894,7 @@ const Draw = (function () {
   const STORE = 'sps-autosave-v1', PROJ = 'sps-projects-v1';
 
   const S = {
+    zd: [], zdStop: false, rep: null,
     tab: 'bauen', model: null, rt: Engine.newRuntime(), sel: null, zoom: 1,
     undo: [], redo: [], wiring: null, drag: null, holds: {}, taskId: TASKS[0].id, taskResult: null,
     confirm: null, fault: '', example: false, sig: '', exportText: '', importErr: '', projMsg: '', projName: '', wireMsg: '', lay: null, scene: 'auto',
@@ -1895,7 +1921,7 @@ const Draw = (function () {
     S.model = Engine.newModel();
     delete S.tables[id];
     S.undo = []; S.redo = []; S.sel = null; S.taskResult = null; S.confirm = null; S.example = false; S.wiring = null; S.wireMsg = '';
-    S.solView = false; S.own = null; S.tried = false; S.solStep = 0; S.solNote = '';
+    S.rep = null; S.solView = false; S.own = null; S.tried = false; S.solStep = 0; S.solNote = '';
     persist();
   }
   /* Musterlösung wie in der Schaltungswerkstatt: nur nach fehlgeschlagener Prüfung eines eigenen Plans, mit zwei Bestätigungen.
@@ -1903,7 +1929,52 @@ const Draw = (function () {
   function resetRuntime() { if (isTest()) { S.rt = Engine.newRuntime(); S.fault = ''; Engine.cycle(S.model, task(), S.rt, 0, ioMap()); resetAnim(); S.sig = signature(); } }
   function solAllowed() {
     const r = S.taskResult;
-    return !!(r && !r.passed && S.model.blocks.length >= 1 && S.model.wires.length >= 1 && !S.example);
+    return !!(!S.rep && r && !r.passed && S.model.blocks.length >= 1 && S.model.wires.length >= 1 && !S.example);
+  }
+  /* V1.20 Fehlersuche: Musterprogramm mit genau einem eingebauten Fehler, den „Plan prüfen“ erkennt */
+  function repFaults(t) {
+    const base = buildSolution(t.solution), out = [], nm = (b) => (b.type === 'out' || b.type === 'in' ? b.props.addr : b.des);
+    const add = (txt, fn) => out.push(() => { const m = buildSolution(t.solution); fn(m); return { m, txt }; });
+    base.blocks.forEach((b, i) => {
+      if (b.type === 'and' || b.type === 'or') {
+        add(`${b.des} war ${b.type === 'and' ? 'ODER statt UND' : 'UND statt ODER'}`, (m) => { m.blocks[i].type = b.type === 'and' ? 'or' : 'and'; });
+        base.wires.filter((w) => w.b.startsWith(b.id + '.')).forEach((w) => { const pin = w.b.split('.')[1], neg = b.props.neg && b.props.neg[pin]; add(`${b.des}: Eingang ${pin.slice(1)} war ${neg ? 'nicht negiert' : 'negiert'}`, (m) => { m.blocks[i].props.neg = Object.assign({}, m.blocks[i].props.neg, { [pin]: !neg }); }); });
+      }
+      if (b.type === 'ton' || b.type === 'tof') {
+        add(`${b.des}: Die Zeit war falsch eingestellt (richtig: ${String(b.props.pt).replace('.', ',')} s)`, (m) => { m.blocks[i].props.pt = b.props.pt * 2; });
+        add(`${b.des} war ${b.type === 'ton' ? 'TOF statt TON' : 'TON statt TOF'}`, (m) => { m.blocks[i].type = b.type === 'ton' ? 'tof' : 'ton'; });
+      }
+      if (b.type === 'rs') add(`${b.des} war setzdominant (SR statt RS)`, (m) => { m.blocks[i].type = 'sr'; });
+      if (b.type === 'ctud') add(`${b.des}: Die Schwelle PV war falsch (richtig: ${b.props.pv})`, (m) => { m.blocks[i].props.pv = b.props.pv + 1; });
+    });
+    const ein = base.blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'in');
+    for (let a = 0; a < ein.length; a++) for (let c = a + 1; c < ein.length; c++) add(`Die Eingänge ${ein[a][0].props.addr} und ${ein[c][0].props.addr} waren vertauscht`, (m) => { const x = m.blocks[ein[a][1]].props, y = m.blocks[ein[c][1]].props, h = x.addr; x.addr = y.addr; y.addr = h; });
+    const aus = base.blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'out');
+    for (let a = 0; a < aus.length; a++) for (let c = a + 1; c < aus.length; c++) add(`Die Ausgänge ${nm(aus[a][0])} und ${nm(aus[c][0])} waren vertauscht`, (m) => { const x = m.blocks[aus[a][1]].props, y = m.blocks[aus[c][1]].props, h = x.addr; x.addr = y.addr; y.addr = h; });
+    return out;
+  }
+  function makeRep(t, rnd) {
+    const l = repFaults(t); rnd = rnd || Math.random;
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    for (const f of l) { const o = f(), r = checkTask(o.m, t); if (!r.missing.length && !r.passed) return o; }
+    return null;
+  }
+  function startRep() {
+    const t = task(), o = makeRep(t); if (!o) return;
+    if (S.model.blocks.length > 2 && !S.rep) { try { const all = savedProjects(); all['Eigener Plan vor Fehlersuche – ' + t.title.replace(/\u00AD/g, '')] = { model: JSON.parse(snapshot()), taskId: S.taskId, table: table(), ts: Date.now() }; localStorage.setItem(PROJ, JSON.stringify(all)); } catch (e) { /* ignorieren */ } }
+    pushUndo(); S.model = o.m; S.tables[t.id] = defaultTable(t); S.sel = null; S.wiring = null; S.taskResult = null; S.solStep = 0; S.solNote = '';
+    S.rep = { txt: o.txt, ask: false, show: false };
+    if (S.tab !== 'bauen') setTab('bauen');
+    persist(); resetRuntime(); renderAll(); requestAnimationFrame(fit);
+  }
+  function repBoxInner() {
+    const q = S.rep, r = S.taskResult;
+    if (!q) return `<div class="sol-box"><h3>Fehlersuche</h3><p class="small muted">Ein fertiges Programm hat einen Fehler. Finde ihn und repariere das Programm.</p><div class="btn-row"><button class="btn" data-rq="rep">Fehlersuche starten</button></div></div>`;
+    if (r && r.passed) return `<div class="sol-box"><h3>Fehlersuche</h3><div class="rq-res ok">Repariert! ${esc(q.txt)}.</div><div class="btn-row"><button class="btn primary" data-rq="rep">Nächster Fehler</button><button class="btn" data-rq="repend">Beenden</button></div></div>`;
+    let h = `<div class="sol-box"><h3>Fehlersuche läuft</h3><p class="small">Im Programm steckt ein Fehler. Teste es. Repariere es. Klicke dann auf „Plan prüfen“.</p>`;
+    if (q.show) h += `<p class="small"><b>Der Fehler:</b> ${esc(q.txt)}.</p>`;
+    h += `<div class="btn-row">${r && !q.show ? '<button class="btn" data-rq="repshow">Fehler zeigen</button>' : ''}<button class="btn" data-rq="repend">Beenden</button></div>`;
+    return h + '</div>';
   }
   function showSolution() {
     const t = task();
@@ -1990,7 +2061,7 @@ const Draw = (function () {
     S.tab = t; S.confirm = null; S.wiring = null; S.drag = null; S.holds = {}; S.wireMsg = '';
     prev.setAttribute('d', '');
     if (t === 'testen' && !S.solView && S.model.blocks.length >= 1 && S.model.wires.length >= 1) S.tried = true;
-    if (t === 'testen') { S.rt = Engine.newRuntime(); S.fault = ''; S.sel = null; Engine.cycle(S.model, task(), S.rt, 0, ioMap()); resetAnim(); }
+    if (t === 'testen') { S.zd = []; S.zdStop = false; S.rt = Engine.newRuntime(); S.fault = ''; S.sel = null; Engine.cycle(S.model, task(), S.rt, 0, ioMap()); resetAnim(); }
     else if (wasTest) { S.rt = Engine.newRuntime(); S.fault = ''; }
     S.sig = signature();
     $('#side').scrollTop = 0;
@@ -2008,7 +2079,9 @@ const Draw = (function () {
   function tick() {
     if (!isTest() || !S.rt.power) return;
     Engine.cycle(S.model, task(), S.rt, 100, ioMap());
+    zdSample();
     if (S.rt.fault) { afterStep(); return; }
+    if (!S.zdStop && S.zd.length % 2 === 0 || S.zd.length === ZD_N) { const z = document.getElementById('zd'); if (z && !S.zdStop) z.innerHTML = zeitdiagramm(); }
     const sg = signature();
     if (sg !== S.sig) { S.sig = sg; renderHeader(); renderPlan(); renderSide(); return; }
     for (const b of S.model.blocks) {
@@ -2228,6 +2301,25 @@ const Draw = (function () {
     const row = (list, map) => `<div class="led-row">${list.map((a) => { const io = rows.find((x) => x.addr === a); const on = rt.power && map[a]; return `<div class="led${io ? ' used' : ''}${on ? ' on' : ''}" title="${a}${io ? ' · ' + esc(io.dev.trim() + ' ' + io.text) : ' · nicht belegt'}"><b><i></i>${a.replace('0.', '.')}</b><span>${io ? esc(io.dev.trim()) : '–'}</span></div>`; }).join('')}</div>`;
     return `<p class="small muted">Eingänge</p>${row(Engine.E_ADDR, rt.E)}<p class="small muted">Ausgänge</p>${row(Engine.A_ADDR, rt.A)}`;
   }
+  /* V1.20 Zeitdiagramm: Signale der zugeordneten Ein- und Ausgänge, letzte 30 s */
+  const ZD_N = 300;
+  function zdSample() { if (S.zdStop) return; const o = {}; for (const k in S.rt.E) o[k] = S.rt.E[k] ? 1 : 0; for (const k in S.rt.A) o[k] = S.rt.A[k] ? 1 : 0; S.zd.push(o); if (S.zd.length > ZD_N) S.zd.shift(); }
+  function zeitdiagramm() {
+    const rows = table().filter((r) => r.addr && String(r.dev || '').trim()).sort((a, b) => (a.addr[0] === b.addr[0] ? a.addr.localeCompare(b.addr) : a.addr[0] === 'I' ? -1 : 1));
+    if (!rows.length) return '<p class="small muted">Fülle zuerst die Zuordnungstabelle aus.</p>';
+    const L = 62, W = 300, RH = 22, H = rows.length * RH + 20, x = (i) => L + i * (W - L - 4) / (ZD_N - 1), off = ZD_N - S.zd.length;
+    let g = '';
+    for (let s = 0; s <= 30; s += 5) { const xx = L + s * (W - L - 4) / 30; g += `<line x1="${xx}" y1="2" x2="${xx}" y2="${H - 14}"/>${s % 10 ? '' : `<text class="z" x="${xx}" y="${H - 4}" text-anchor="${s === 30 ? 'end' : 'middle'}">${s === 30 ? 'jetzt' : '−' + (30 - s) + ' s'}</text>`}`; }
+    rows.forEach((r, k) => {
+      const y1 = 5 + k * RH, y0 = y1 + 13, dev = String(r.dev).trim();
+      g += `<text x="4" y="${y0 - 1}">${esc(r.addr)} ${esc(dev.length > 4 ? dev.slice(0, 4) : dev)}</text>`;
+      let d = '', last = null;
+      S.zd.forEach((o, i) => { const v = o[r.addr] ? 1 : 0, y = v ? y1 : y0, xx = x(off + i).toFixed(1); if (last === null) d = `M${xx} ${y}`; else if (v !== last) d += `H${xx}V${y}`; last = v; });
+      if (last !== null) d += `H${x(ZD_N - 1).toFixed(1)}`;
+      g += `<path class="${r.addr[0] === 'I' ? 'e' : 'a'}" d="${d}"/>`;
+    });
+    return `<svg class="zd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Zeitdiagramm der Ein- und Ausgänge">${g}</svg>`;
+  }
   function sideTesten() {
     const t = task(), rt = S.rt, m = ioMap();
     let h = `<h2>Prüfstand</h2><p class="muted small">Aufgabe ${t.nr ? t.nr + ': ' : ''}${esc(t.title)}. Geber und Schütze sind so an die LOGO! angeschlossen, wie es in deiner Zuordnungstabelle steht. Signal 1 ist orange.</p>`;
@@ -2235,6 +2327,7 @@ const Draw = (function () {
     if (S.fault) h += `<div class="banner bad">Sicherung ausgelöst: ${esc(S.fault)}</div>`;
     h += `<h3>Bedienfeld</h3>` + bedienfeld(t);
     h += `<h3>LOGO! · ${rt.power ? 'RUN' : 'STOP'}</h3>` + leds(t);
+    h += `<h3>Zeitdiagramm</h3><div id="zd">${zeitdiagramm()}</div><div class="btn-row"><button class="btn" data-pa="zdstop">${S.zdStop ? 'Weiter aufzeichnen' : 'Anhalten'}</button><button class="btn" data-pa="zdclear">Löschen</button></div>`;
     h += `<h3>Geräte</h3>`;
     for (const c of t.hw.contactors) h += `<div class="dev"><span class="name">${esc(c.name)}</span><span class="muted small">Schütz an ${m[c.name] || '–'}${c.lock ? ', verriegelt mit ' + c.lock.join(', ') : ''}</span>${rt.coil[c.name] ? '<span class="chip ok">angezogen</span>' : '<span class="chip">abgefallen</span>'}</div>`;
     for (const m of t.hw.motors) {
@@ -2317,6 +2410,7 @@ const Draw = (function () {
       else h += `<p class="small"><b>2. Bestätigung:</b> Die Musterlösung ersetzt deinen Plan. Dein Plan wird vorher unter „Projekt“ gesichert und lässt sich auch mit „Rückgängig“ zurückholen.</p><div class="btn-row"><button class="btn" data-rq="sol0">Abbrechen</button><button class="btn danger" data-rq="solshow">Musterlösung jetzt laden</button></div>`;
       h += `</div>`;
     }
+    h += repBoxInner();
     body.innerHTML = h;
     body.scrollTop = keep;
   }
@@ -2327,6 +2421,9 @@ const Draw = (function () {
       const k = q.dataset.rq;
       if (k === 'sol1') { if (solAllowed()) S.solStep = 1; } else if (k === 'sol2') { if (solAllowed() && S.solStep === 1) S.solStep = 2; } else if (k === 'sol0') S.solStep = 0;
       else if (k === 'solshow') { showSolution(); return; }
+      else if (k === 'rep') { startRep(); return; }
+      else if (k === 'repshow') { if (S.rep) S.rep.show = true; }
+      else if (k === 'repend') { switchTask(S.taskId); if (S.tab !== 'bauen') setTab('bauen'); resetRuntime(); renderAll(); return; }
       else if (k === 'back') { leaveSolution(); return; }
       renderReq();
       if (S.solStep) { const b = $('#req-body'); b.scrollTop = b.scrollHeight; }
@@ -2356,12 +2453,14 @@ const Draw = (function () {
     if (S.solView && (a === 'load' || a === 'import' || (a === 'new' && S.confirm === 'new'))) leaveSolution(true);
     const t = task();
     switch (a) {
-      case 'check': S.solStep = 0; S.solNote = ''; S.taskResult = checkTask(S.model, t, table()); if (S.taskResult.passed && !S.solView) { S.passed[t.id] = true; persist(); } renderSide(); break;
+      case 'check': S.solStep = 0; S.solNote = ''; S.taskResult = checkTask(S.model, t, table()); if (S.taskResult.passed && !S.solView && !S.rep) { S.passed[t.id] = true; persist(); } renderSide(); break;
       case 'provide': provideIO(); break;
       case 'new':
         if (S.confirm !== 'new') { S.confirm = 'new'; renderSide(); break; }
         pushUndo(); S.model = Engine.newModel(); S.sel = null; commit(); break;
       case 'pwr': togglePower(); break;
+      case 'zdstop': S.zdStop = !S.zdStop; renderSide(); break;
+      case 'zdclear': S.zd = []; renderSide(); break;
       case 'qm': toggleDev(el.dataset.dev, 'toggle'); break;
       case 'qmtrip': toggleDev(el.dataset.dev, 'trip'); break;
       case 'ol': toggleDev(el.dataset.dev, 'toggle'); break;
@@ -3266,7 +3365,7 @@ const Draw = (function () {
     const date = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const tname = (t.nr ? 'Aufgabe ' + t.nr : 'Zusatzaufgabe') + ': ' + t.title.replace(/­/g, '');
     const name = (S.pdfName || '').trim();
-    const INK = '#1b2430', MUT = '#5b6978', ACC = '#d9480f', LINE = '#cdd5de';
+    const INK = '#1b2430', MUT = '#5b6978', ACC = '#c2410c', LINE = '#cdd5de';
     const head = (pg, title, nr) => {
       pg.text(36, 549, title, 16, true, INK);
       pg.text(36, 532, tname, 11, false, MUT);
@@ -3365,7 +3464,7 @@ const Draw = (function () {
   showStart();
   setInterval(tick, 100);
   requestAnimationFrame(frame);
-  window.__sps = { _solution: () => { S.model = buildSolution(task().solution); S.tables[S.taskId] = defaultTable(task()); renderAll(); }, showSolution, leaveSolution, downloadPdf, S, Engine, Route, TASKS, checkTask, buildSolution, setTab, fit, table, renderAll, chooseTask, switchTask };
+  window.__sps = { makeRep, repFaults, startRep, _solution: () => { S.model = buildSolution(task().solution); S.tables[S.taskId] = defaultTable(task()); renderAll(); }, showSolution, leaveSolution, downloadPdf, S, Engine, Route, TASKS, checkTask, buildSolution, setTab, fit, table, renderAll, chooseTask, switchTask };
 })();
 </script>
 <script>

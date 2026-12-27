@@ -1,5 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
-<meta name="version" content="1.19">
+<meta name="version" content="1.21">
+<!-- Version 1.21: Herdleitung NYM-J 5 × 2,5 mm² (DIN 18015-1: Strombelastbarkeit mindestens 20 A), Leitungswiderstand und Prüfung angepasst; Seitenverweis auf das Tabellenbuch entfernt -->
+<!-- Version 1.20: Prüfprotokoll wird richtig gewertet (mängelfreie Anlage = „ja“); Protokoll in vier Schritten; erst beurteilen, dann Auflösung; Name wird nicht mehr gespeichert; fehlender Neutralleiter wird erkannt; Treppenlicht prüft auch S1; Fehlersuche nur noch mit auffindbaren Fehlern; neu: „Was passiert, wenn ein Leiter fehlt?“ im Reiter Testen; Plan wird im Druck groß dargestellt; dunkleres Orange, größere Tippflächen -->
 <!-- Version 1.19: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen; alle Bauteilfotos durch eigene Zeichnungen ersetzt, kein Abruf bei Wikimedia -->
 <!-- Version 1.18: Lizenz auf CC BY-NC-SA 4.0 umgestellt (Weitergabe und Bearbeitung unter gleichen Bedingungen) -->
 <!-- Version 1.17: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
@@ -51,7 +53,7 @@
   --muted: #5b6978;
   --line: #cdd5de;
   --line-strong: #aeb9c6;
-  --accent: #d9480f;
+  --accent: #c2410c;
   --accent-soft: #ffe8dc;
   --on-accent: #ffffff;
   --ok: #17803d;
@@ -798,9 +800,20 @@ textarea.code { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 <div class="start" id="explain" hidden role="dialog" aria-modal="true" aria-labelledby="ex-h"><div class="start-card ex-card" id="excard"></div></div>
 <div class="start" id="cinfo" hidden role="dialog" aria-modal="true" aria-labelledby="ci-h"><div class="start-card ci-card" id="cicard"></div></div>
 <div class="app">
-  <header class="top">
+  <style>
+.lic-link{display:inline-block;padding:7px 2px;margin:-7px -2px}
+.folg { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 10px; margin: 10px 0; }
+.folg .fz { border-top: 1px solid var(--line); padding: 7px 0; font-size: 13px; } .folg .fz b { font-family: var(--font-mono); }
+.folg table { border-collapse: collapse; width: 100%; font: 500 12px var(--font-mono); margin: 4px 0; } .folg td { padding: 2px 4px; border-bottom: 1px dotted var(--line); } .folg td:last-child { text-align: right; }
+.folg .gef { color: var(--bad); font-weight: 700; } .folg .gut { color: var(--ok); font-weight: 700; }
+.folg .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.proto .zu { opacity: .55; font-size: 13px; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+@media (pointer: coarse) { .btn, .probe-row .btn, .devc .btn, .take, .tab { min-height: 40px; } .take { min-width: 40px; } .ptab select, .pcard input, .pcard select, .proto .kopf input, .proto .kopf select { height: 40px; } }
+@media print { .canvas-wrap { height: auto !important; } #svg.pr { width: 100% !important; height: auto !important; max-height: 250mm; } #svg.pr #bg { fill: none !important; } }
+</style>
+<header class="top">
     <div class="brand">
-      <h1>VDE-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.19 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>VDE-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.21 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p id="subtitle">Installationsschaltungen im Stromlaufplan in zusammenhängender Darstellung</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">
@@ -939,7 +952,9 @@ const Engine = (function () {
   const cang = (z) => Math.atan2(z[1], z[0]) * 180 / Math.PI;
 
   const R_LINE = 0.22, R_N = 0.18, R_PE = 0.12; /* Netzinnenwiderstände bis zum Zähler */
-  const PX_PER_M = 40, R_PER_M = 0.0121; /* 1,5 mm² Cu */
+  const PX_PER_M = 40, R_PER_M = 0.0121, R_PER_M25 = 0.00741; /* Cu 1,5 mm² und 2,5 mm² */
+  /* Herdleitung 2,5 mm²: Strombelastbarkeit mindestens 20 A (DIN 18015-1); gilt, wenn der Plan nur den Herd versorgt */
+  const nurHerd = (model) => model.comps.some((c) => c.type === 'herd') && !model.comps.some((c) => ['leuchte', 'steck', 'gong', 'toeff'].includes(c.type));
 
   /* ------------------------------------------------------------ Modell */
   /* area 1: Installationsschaltungen (nur Netzanschluss), area 2: VDE-Messungen (Einspeisung, Verteiler, PE-Schiene) */
@@ -1035,7 +1050,7 @@ const Engine = (function () {
     if (!a || !b) return 1;
     return 0.5 + (Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) / PX_PER_M;
   }
-  function wireR(model, w) { return wireLen(model, w) * R_PER_M + (w.fault === 'rt' ? 4.5 : 0); }
+  function wireR(model, w) { return wireLen(model, w) * (nurHerd(model) ? R_PER_M25 : R_PER_M) + (w.fault === 'rt' ? 4.5 : 0); }
 
   function newRuntime() {
     return { power: false, sw: {}, lvl: {}, prot: {}, k: {}, coil: {}, tm: {}, motion: {}, tr: {}, plug: {}, ol: {}, rcdTest: {},
@@ -1518,6 +1533,7 @@ const Engine = (function () {
   }
   const LOADS = { leuchte: ['L'], steck: ['L'], herd: ['L1', 'L2', 'L3'], tlz: ['L'], bwm: ['L'], trafo: ['L'], ssr: ['A1'], kontroll: ['L'] };
   const PE_DEV = { leuchte: 'PE', steck: 'PE', herd: 'PE' };
+  const N_DEV = (t) => !!LOADS[t] && !DEFS[t].fixed && DEFS[t].terms.some((x) => x.id === 'N');
   /* Stromkreise: je Leitungsschutzschalter die angeschlossenen Betriebsmittel */
   function circuits(model) {
     const all = reach(model, null), lsList = model.comps.filter((c) => c.type === 'ls1' || c.type === 'ls3');
@@ -1545,8 +1561,8 @@ const Engine = (function () {
       const noRcd = reach(model, (c) => c.type === 'rcd2' || c.type === 'rcd4');
       const badR = fed.filter((c) => lt(c).some((k) => src.some((s) => noRcd(s, k))) || (c.type !== 'herd' && noRcd(srcN, c.id + '.N')) || (c.type === 'herd' && noRcd(srcN, c.id + '.N')));
       items.push({ ok: !badR.length, label: 'Zusätzlicher Schutz: Außenleiter und N laufen über einen RCD 30 mA', details: badR.length ? [badR.map((c) => c.des).join(', ') + ': Außenleiter und Neutralleiter müssen beide durch den RCD geführt werden (N vom Abgang N des RCD).'] : [] });
-      const lsBig = model.comps.filter((c) => (c.type === 'ls1' || c.type === 'ls3') && Number(c.props.In) > 16);
-      items.push({ ok: !lsBig.length, label: 'Auswahl der Betriebsmittel: LS-Schalter passt zur Leitung NYM 1,5 mm² (höchstens 16 A)', details: lsBig.length ? [lsBig.map((c) => c.des + ' ist ' + (c.props.ch || 'B') + c.props.In).join(', ') + '. Für 1,5 mm² Kupfer ist höchstens 16 A zulässig.'] : [] });
+      const lsBig = model.comps.filter((c) => (c.type === 'ls1' || c.type === 'ls3') && Number(c.props.In) > (nurHerd(model) ? 20 : 16)), qs = nurHerd(model) ? '2,5' : '1,5', imx = nurHerd(model) ? 20 : 16;
+      items.push({ ok: !lsBig.length, label: `Auswahl der Betriebsmittel: LS-Schalter passt zur Leitung NYM ${qs} mm² (höchstens ${imx} A)`, details: lsBig.length ? [lsBig.map((c) => c.des + ' ist ' + (c.props.ch || 'B') + c.props.In).join(', ') + `. Für ${qs} mm² Kupfer ist hier höchstens ${imx} A zulässig.`] : [] });
     }
     const peDevs = model.comps.filter((c) => PE_DEV[c.type]);
     if (peDevs.length) {
@@ -1561,6 +1577,12 @@ const Engine = (function () {
       }
       items.push({ ok: !det.length, label: 'Schutzleiter an allen Betriebsmitteln der Schutzklasse I angeschlossen', details: det });
     }
+    /* Neutralleiter: jeder Verbraucher mit N-Klemme muss mit N der Einspeisung verbunden sein (Rechnung im Leerlauf zeigt das nicht) */
+    const nDevs = model.comps.filter((c) => N_DEV(c.type));
+    if (nDevs.length) {
+      const nd = nDevs.filter((c) => !all(srcN, c.id + '.N'));
+      items.push({ ok: !nd.length, label: 'Neutralleiter an allen Verbrauchern angeschlossen', details: nd.map((c) => c.des + ': Der Anschluss N hat keine Verbindung zum Neutralleiter der Einspeisung.') });
+    }
     if (!model.multi) { const wi = wagoIssues(model); items.push({ ok: !wi.length, label: 'Leiterverbindungen: Wago-Klemmen ordnungsgemäß belegt und in Dosen', details: wi }); }
     else {
       const vi = [];
@@ -1573,9 +1595,9 @@ const Engine = (function () {
     return items;
   }
 
-  return { DEFS, WAGO, isWago, dim, wagoRot, VT_Y2, inBox, normalize, PE_N, vtBox, hiddenFaults, replaceDevice, peRef, colorRuns, LS_SIZES, COLORS, U0, newModel, newRuntime, nextDes, addComp, addWire, removeComp, wiresAt, termPos, termDef, compOf, tidOf, byDes,
+  return { nurHerd, DEFS, WAGO, isWago, dim, wagoRot, VT_Y2, inBox, normalize, PE_N, vtBox, hiddenFaults, replaceDevice, peRef, colorRuns, LS_SIZES, COLORS, U0, newModel, newRuntime, nextDes, addComp, addWire, removeComp, wiresAt, termPos, termDef, compOf, tidOf, byDes,
     wireLen, wireR, solve, settle, step, analyze, powerOff, measureU, measureR, measureRiso, measureZ, rcdTest, drehfeld, nets, colorIssues, wagoIssues, autoColors,
-    checkStatic, circuits, reach, protOn, cabs, U, PE_DEV, LOADS };
+    N_DEV, checkStatic, circuits, reach, protOn, cabs, U, PE_DEV, LOADS };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 /* Aufgaben, Musterlösungen (als Netzlisten), Prüfszenarien, Raum-Installationspläne und Fehlerkatalog */
@@ -1638,7 +1660,7 @@ const TASKS = [
   },
   {
     id: 'sparwechsel', title: 'Sparwechselschaltung mit Steckdose', level: 2, kurz: 'Wechselschaltung mit Steckdose am Schalter.',
-    desc: ['Leuchte E1 mit Q1 (Tür) und Q2 (Bett) schalten. Neben Q2 sitzt die Steckdose X1. Sparwechselschaltung (Tabellenbuch S. 129).', NOTE_V, 'L geht an Klemme 1 beider Schalter. Die Klemmen L von Q1 und Q2 sind verbunden. Die Klemmen 2 gehen zur Leuchte.', 'Keine Erweiterung zur Kreuzschaltung möglich.'],
+    desc: ['Leuchte E1 mit Q1 (Tür) und Q2 (Bett) schalten. Neben Q2 sitzt die Steckdose X1. Sparwechselschaltung.', NOTE_V, 'L geht an Klemme 1 beider Schalter. Die Klemmen L von Q1 und Q2 sind verbunden. Die Klemmen 2 gehen zur Leuchte.', 'Keine Erweiterung zur Kreuzschaltung möglich.'],
     legend: ['F1 · RCD 2-polig', 'F2 · LS-Schalter B16', 'Q1, Q2 · Wechselschalter', 'E1 · Deckenleuchte', 'X1 · Schutzkontakt-Steckdose'],
     hints: ['F2 (2) → Q1 (1), Q2 (1) und X1 (L) – Abzweig mit Wago-Klemme.', 'Q1 (L) ↔ Q2 (L) verbinden (grau).', 'Q1 (2) und Q2 (2) → E1 (L) (schwarz, Wago-Klemme).', 'N: F1 (N-Abgang) → E1 (N) und X1 (N); PE: PE-Schiene → E1 (PE) und X1 (PE).'],
     roles: { F1: 'rcd2', F2: 'ls1', Q1: 'wech', Q2: 'wech', E1: 'leuchte', X1: 'steck' },
@@ -1738,6 +1760,7 @@ const TASKS = [
       { wait: 12000, expect: { E1: 1 }, label: 'Nach 12 s brennt das Licht noch' },
       { press: ['S3'] }, { release: ['S3'], wait: 12000, expect: { E1: 1, E2: 1 }, label: 'Nachschalten mit S3: Zeit beginnt neu' },
       { wait: 9000, expect: { E1: 0, E2: 0, noTrip: 1 }, label: 'Nach Ablauf der Zeit: Licht aus' },
+      { press: ['S1'] }, { release: ['S1'], expect: { E1: 1, E2: 1 }, label: 'S1 tippen: beide Leuchten an', hint: 'Auch S1 muss L auf den Tastereingang ↑ von K1 legen.' },
     ],
     scene: { room: 'Treppenhaus (3 Etagen)', floors: 3, items: [{ k: 'lamp', d: 'E1', x: 170, y: 140 }, { k: 'lamp', d: 'E2', x: 170, y: 52 }, { k: 'sw', d: 'S1', sym: 'taster', x: 70, y: 160 }, { k: 'sw', d: 'S2', sym: 'taster', x: 70, y: 100 }, { k: 'sw', d: 'S3', sym: 'taster', x: 70, y: 40 }], lines: [['S1', 'S2', 3], ['S2', 'S3', 3], ['E1', 'E2', 3], ['V', 'E1', 4]] },
     faults: ['pe_offen', 'iso', 'n_pe', 'unterbrechung', 'rcd_defekt'],
@@ -1796,7 +1819,7 @@ const TASKS = [
   },
   {
     id: 'herd', title: 'Herdanschluss 400 V', level: 3, kurz: 'Drehstrom-Herd mit RCD und LS 3-polig.',
-    desc: ['Herd E1: Leitung NYM-J 5×1,5 mm² (L1, L2, L3, N, PE). Jedes Kochfeld liegt an einem Außenleiter und N (230 V).', 'Verteiler: RCD 4-polig F1, LS 3-polig B16 F2. Prüfe das Drehfeld.'],
+    desc: ['Herd E1: Leitung NYM-J 5×2,5 mm² (L1, L2, L3, N, PE). Jedes Kochfeld liegt an einem Außenleiter und N (230 V).', 'Verteiler: RCD 4-polig F1, LS 3-polig B16 F2. Prüfe das Drehfeld.'],
     legend: ['F1 · RCD 4-polig 40 A / 30 mA', 'F2 · LS-Schalter 3-polig B16', 'E1 · Elektroherd 3 × 2000 W'],
     hints: ['Einspeisung L1, L2, L3, N → F1 (1, 3, 5, N). F1 (2, 4, 6) → F2 (1, 3, 5).', 'F2 (2, 4, 6) → E1 (L1, L2, L3). F1 (N-Abgang) → E1 (N). PE-Schiene → E1 (PE).'],
     roles: { F1: 'rcd4', F2: 'ls3', E1: 'herd' }, direct: true,
@@ -2104,7 +2127,8 @@ function scenarioLabels(task) {
   for (const s of task.scenario) if (s.label && !l.includes(s.label)) l.push(s.label);
   const a2 = task.area !== 1;
   return l.concat(a2 ? ['Überstromschutz: Jeder Stromkreis ist über einen LS-Schalter abgesichert', 'Zusätzlicher Schutz: Außenleiter und N laufen über einen RCD 30 mA',
-    'Auswahl der Betriebsmittel: LS-Schalter passt zur Leitung NYM 1,5 mm² (höchstens 16 A)'] : [], ...(Object.values(task.roles).some((t) => Engine.PE_DEV[t]) ? ['Schutzleiter an allen Betriebsmitteln der Schutzklasse I angeschlossen'] : []),
+    task.id === 'herd' ? 'Auswahl der Betriebsmittel: LS-Schalter passt zur Leitung NYM 2,5 mm² (höchstens 20 A)' : 'Auswahl der Betriebsmittel: LS-Schalter passt zur Leitung NYM 1,5 mm² (höchstens 16 A)'] : [], ...(Object.values(task.roles).some((t) => Engine.PE_DEV[t]) ? ['Schutzleiter an allen Betriebsmitteln der Schutzklasse I angeschlossen'] : []),
+    ...(Object.values(task.roles).some((t) => Engine.N_DEV(t)) ? ['Neutralleiter an allen Verbrauchern angeschlossen'] : []),
     ...(task.view === 'zusammen' ? ['Abzweige nur über Anschlusspunkte der Abzweigdose'] : ['Leiterverbindungen: Wago-Klemmen ordnungsgemäß belegt und in Dosen']));
 }
 
@@ -2123,7 +2147,7 @@ const FAULTS = {
   lampe_defekt: { name: 'Leuchtmittel defekt', tip: 'Zwischen L und N der Leuchte liegen 230 V, sie bleibt aber dunkel.', fix: 'Betriebsmittel tauschen (anklicken → „Bauteil tauschen“).' },
   kurzschluss: { name: 'Kurzschluss L–N im Verbraucher', tip: 'Beim Einschalten löst die Vorsicherung aus; Widerstand L–N am Verbraucher nahe 0 Ω.', fix: 'Betriebsmittel tauschen (anklicken → „Bauteil tauschen“).' },
   rcd_defekt: { name: 'RCD löst nicht aus (defekt)', tip: 'RCD-Prüfung: keine Auslösung.', fix: 'RCD tauschen (anklicken → „Bauteil tauschen“).' },
-  ls_gross: { name: 'LS-Schalter zu groß für 1,5 mm²', tip: 'Besichtigen: Auswahl der Betriebsmittel.', fix: 'LS-Schalter B16 einsetzen (anklicken → Bemessungsstrom).' },
+  ls_gross: { name: 'LS-Schalter zu groß für die Leitung', tip: 'Besichtigen: Auswahl der Betriebsmittel.', fix: 'LS-Schalter B16 einsetzen (anklicken → Bemessungsstrom).' },
   drehfeld: { name: 'Außenleiter L2 und L3 vertauscht (Linksdrehfeld)', tip: 'Drehfeldmessung zeigt Linksdrehfeld.', fix: 'L2 und L3 richtig anklemmen.' },
 };
 function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -2146,7 +2170,8 @@ function applyFault(model, id, rnd, task) {
   switch (id) {
     case 'pe_offen': { if (!loadsPE.length) return null; const c = pick(loadsPE, rnd); wireAt(c.id + '.' + Engine.PE_DEV[c.type]).fault = 'open'; return [c.des]; }
     case 'uebergang': {
-      const cand = model.wires.filter((w) => [w.a, w.b].some((k) => Engine.isWago(Engine.compOf(model, k))) && w.c !== 'bu' && !w.fault);
+      const cand = model.wires.filter((w) => [w.a, w.b].some((k) => Engine.isWago(Engine.compOf(model, k))) && w.c !== 'bu' && !w.fault
+        && [w.a, w.b].some((k) => { const c = Engine.compOf(model, k); return c && ['leuchte', 'steck', 'herd', 'ls1', 'ls3'].includes(c.type); }));
       const w = cand.length ? pick(cand, rnd) : pick(model.wires.filter((x) => x.c === 'gnye'), rnd);
       if (!w) return null; w.fault = 'rt'; return [desOf(w.a), desOf(w.b)];
     }
@@ -2162,7 +2187,7 @@ function applyFault(model, id, rnd, task) {
       const c = pick(list, rnd); model.faults.push({ kind: 'short', dev: c.id, a: c.id + '.L', b: c.id + '.N' }); return [c.des];
     }
     case 'schalter_n': {
-      let kl, kn;
+      let kl, kn; if (!C('leuchte').concat(C('steck')).length) return null;
       const netz = C('netz')[0];
       if (netz) { kl = netz.id + '.L'; kn = netz.id + '.N'; }
       else { const ls = C('ls1')[0], rcd = C('rcd2')[0]; if (!ls || !rcd) return null; kl = ls.id + '.2'; kn = rcd.id + '.N2'; }
@@ -2939,7 +2964,7 @@ const DEVINFO = {
   ls3: {
     t: 'Leitungsschutzschalter (LS), 3-polig', img: 'Leitungsschutzschalter, 3-polig (eingeschaltet)',
     text: ['Drei mechanisch gekoppelte LS-Schalter für einen Drehstromkreis. Löst ein Pol aus, schalten alle drei Pole gemeinsam ab – so bleibt kein Außenleiter allein eingeschaltet.'],
-    facts: ['B16 für NYM-J 5 × 1,5 mm²', 'Klemmen: 1/2, 3/4, 5/6'],
+    facts: ['B16 für Herd: NYM-J 5 × 2,5 mm²', 'Klemmen: 1/2, 3/4, 5/6'],
     src: [WP('Leitungsschutzschalter'), SRC_TB],
   },
   ssr: {
@@ -3130,7 +3155,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
   function valid(o, area) { return o && Array.isArray(o.comps) && o.comps.some((c) => c.type === 'einsp' || c.type === 'netz') && o.comps.every((c) => D[c.type]) && Array.isArray(o.wires) && (!area || areaOfPlan(o) === area); }
   function persist() {
     S.other[S.area] = JSON.parse(snapshot()); S.taskIds[S.area] = S.taskId;
-    store.set(STORE, JSON.stringify({ v: 5, area: S.area, models: S.other, taskIds: S.taskIds, proto: S.proto, color: S.color, view: S.view, ov: S.ov, fs: S.fs.active ? S.fs : null }));
+    store.set(STORE, JSON.stringify({ v: 5, area: S.area, models: S.other, taskIds: S.taskIds, proto: Object.assign({}, S.proto, { pruefer: '' }), color: S.color, view: S.view, ov: S.ov, fs: S.fs.active ? S.fs : null }));
   }
   function loadInitial() {
     try {
@@ -3138,7 +3163,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
       if (o && o.v === 5 && o.models) {
         S.area = FIXED_AREA; S.other = o.models || {}; S.taskIds = Object.assign(S.taskIds, o.taskIds || {});
         S.taskId = S.taskIds[S.area];
-        if (o.proto) S.proto = o.proto;
+        if (o.proto) S.proto = Object.assign({}, o.proto, { pruefer: '' }); /* Namen werden nicht gespeichert */
         if (o.color) S.color = o.color;
         if (['verdrahten', 'zusammen', 'uebersicht'].includes(o.view)) S.view = o.view;
         if (o.ov && Array.isArray(o.ov.nodes)) S.ov = o.ov;
@@ -3188,6 +3213,10 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
   const fitMin = () => (matchMedia('(pointer: coarse)').matches ? 0.6 : 0.5);
   const fitMax = () => (innerWidth >= 2200 ? 1.8 : innerWidth >= 1700 ? 1.5 : 1.3);
   (() => { const band = () => (innerWidth >= 1700 ? 2 : innerWidth >= 900 ? 1 : 0); let bd = band(), tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { const n = band(); if (n !== bd) { bd = n; if (!document.getElementById('start') || document.getElementById('start').hidden) fit(); } }, 250); }); })();
+  /* Drucken: Plan auf den gezeichneten Bereich zuschneiden und auf Seitenbreite bringen */
+  let vbAlt = null;
+  window.addEventListener('beforeprint', () => { if (vbAlt !== null || S.view === 'uebersicht') return; const b = layer.getBBox(); if (!b.width) return; vbAlt = svg.getAttribute('viewBox') || ''; svg.setAttribute('viewBox', [b.x - 14, b.y - 14, b.width + 28, b.height + 28].map(Math.round).join(' ')); svg.classList.add('pr'); });
+  window.addEventListener('afterprint', () => { if (vbAlt === null) return; svg.setAttribute('viewBox', vbAlt); vbAlt = null; svg.classList.remove('pr'); renderPlan(); });
   function fit() {
     if (ovMode()) { S.zoom = Math.max(0.3, Math.min(1.3, Math.floor(Math.min(wrap.clientWidth / OVVW, wrap.clientHeight / OVVH) * 20) / 20)); renderPlan(); wrap.scrollLeft = 0; wrap.scrollTop = 0; return; }
     let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
@@ -3690,10 +3719,43 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     }
     return h;
   }
+  /* Folgen eines fehlenden Leiters: gerechnet mit der eigenen Schaltung */
+  function folgenHtml() {
+    const f = S.folg || (S.folg = { l: '', k: false });
+    const bt = (l, t) => `<button class="btn" data-pa="folg" data-l="${l}" aria-pressed="${f.l === l}">${t}</button>`;
+    let h = `<div class="folg"><b>Was passiert, wenn ein Leiter fehlt?</b><div class="btn-row">${bt('N', 'N fehlt')}${bt('PE', 'PE fehlt')}${f.l ? '<button class="btn" data-pa="folg" data-l="">Aus</button>' : ''}</div>`;
+    if (!f.l) return h + `<p class="small muted">Wähle einen Leiter. Deine Schaltung bleibt unverändert.</p></div>`;
+    const devs = S.model.comps.filter((c) => c.type === 'leuchte' || c.type === 'steck').slice(0, 4);
+    if (!devs.length) return h + `<p class="small muted">Baue zuerst eine Leuchte oder eine Steckdose ein.</p></div>`;
+    const pe = E.peRef(S.model), base = JSON.parse(snapshot()), z = [], mw = S.model.comps.filter((c) => c.type === 'wech' || c.type === 'kreuz').slice(0, 5); let stell = 0;
+    const lauf = (c, opt) => {
+      const m = JSON.parse(JSON.stringify(base)); m.faults = m.faults || [];
+      const offen = opt.offen ? m.wires.filter((w) => devs.some((d) => [w.a, w.b].some((k) => k === d.id + '.' + opt.offen || k === d.id + '.' + opt.offen + 'a'))) : [];
+      offen.forEach((w) => { w.fault = 'open'; });
+      if (opt.ks) m.faults.push({ kind: 'short', dev: c.id, a: c.id + '.L', b: c.id + '.PE' });
+      const rt = E.newRuntime(); rt.power = true; setAllOn(rt, true); mw.forEach((x, i) => { rt.sw[x.id] = (stell >> i) & 1; }); if (c.type === 'steck') { rt.plug = rt.plug || {}; rt.plug[c.id] = 2000; }
+      const an = E.settle(m, rt); const aus = rt.mainFuse || rt.events.some((e) => e.kind === 'bad');
+      const u = (a, b) => Math.round(E.measureU(m, rt, c.id + '.' + a, b).u);
+      return { lit: c.type === 'leuchte' ? !!(an.lamp[c.id] && an.lamp[c.id].lit) : u('L', c.id + '.N') > 200, ln: u('L', c.id + '.N'), npe: u('N', pe), geh: u('PE', pe), lpe: u('L', pe), aus };
+    };
+    for (const c of devs) {
+      const ger = c.type === 'steck' ? 'Gerät an ' + c.des : c.des, an = c.type === 'steck' ? 'arbeitet' : 'leuchtet', nicht = c.type === 'steck' ? 'arbeitet nicht' : 'ist dunkel';
+      let vor = null; for (stell = 0; stell < 1 << mw.length; stell++) { vor = lauf(c, {}); if (vor.lit) break; } if (!vor.lit) { z.push(`<div class="fz"><b>${esc(c.des)}</b> ${nicht} auch ohne Fehler. Stelle zuerst die Schaltung fertig.</div>`); continue; }
+      if (f.l === 'N') {
+        const r = lauf(c, { offen: 'N' });
+        z.push(`<div class="fz"><b>${esc(ger)}</b> ${r.lit ? an : nicht}.<table><tr><td>L gegen N</td><td>${r.ln} V</td></tr><tr><td>N gegen PE</td><td class="${r.npe > 50 ? 'gef' : ''}">${r.npe} V</td></tr></table>${r.npe > 50 ? '<span class="gef">Gefahr: Über das Gerät liegt der Außenleiter am N-Anschluss.</span> Dunkel heißt nicht spannungsfrei!' : ''}</div>`);
+      } else {
+        const r = lauf(c, { offen: 'PE' }), k = lauf(c, { offen: 'PE', ks: true }), g = lauf(c, { ks: true });
+        z.push(`<div class="fz"><b>${esc(ger)}</b> ${r.lit ? an + ' normal. Den Fehler merkt niemand' : nicht}.<table><tr><td>dazu Körperschluss: Gehäuse gegen PE</td><td class="${k.geh > 50 && !k.aus ? 'gef' : ''}">${k.aus ? 'schaltet ab' : k.geh + ' V'}</td></tr><tr><td>Körperschluss mit PE</td><td class="gut">${g.aus ? 'schaltet ab' : g.geh + ' V'}</td></tr></table>${k.geh > 50 && !k.aus ? '<span class="gef">Lebensgefahr: Das Gehäuse steht unter Spannung.</span>' : ''}</div>`);
+      }
+    }
+    return h + z.join('') + `<p class="small muted">Alle Schalter sind dafür eingeschaltet. Rechnung mit deiner Schaltung.</p></div>`;
+  }
   function sideTesten() {
     let h = roomHtml() + (S.area === 2 ? testerHtml() : '');
     h += `<h2>Prüfstand</h2><div class="btn-row"><button class="btn primary block" id="pwrbtn" data-pa="pwr">${S.rt.power ? 'Netz ausschalten' : 'Netz einschalten'}</button></div>`;
     h += `<h3>${S.area === 2 ? 'Schutzorgane und Bedienung' : 'Bedienung'}</h3><div id="protrows">` + protRows() + `</div>`;
+    h += folgenHtml();
     if (S.area === 1) h += fsHtml();
     return h;
   }
@@ -3794,7 +3856,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
 
   /* Prüfprotokoll nach DIN VDE 0100-600 */
   const BES = [
-    ['b1', 'Auswahl der Betriebsmittel (LS passend zur Leitung 1,5 mm²)'],
+    ['b1', 'Auswahl der Betriebsmittel (LS passend zur Leitung)'],
     ['b2', 'Kennzeichnung der Leiter (PE grün-gelb, N blau)'],
     ['b3', 'Leiterverbindungen (ein Leiter je Klemmpunkt, Wago-Klemmen belegt)'],
     ['b4', 'Zusätzlicher Schutz durch RCD 30 mA'],
@@ -3817,15 +3879,20 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     h += `<label class="pf">Netzform${selIO('netz', p.netz, [['', '—'], ['TN-C', 'TN-C'], ['TN-S', 'TN-S'], ['TN-C-S', 'TN-C-S'], ['TT', 'TT']])}</label>`;
     h += `<label class="pf">Nennspannung${selIO('un', p.un, [['', '—'], ['230', '230 V'], ['230/400', '230/400 V'], ['400', '400 V']])}</label>`;
     h += `<label class="pf">Messgerät<input value="Installationstester (EN 61557)" disabled></label></div>`;
+    const alle = S.protoAll, st = alle ? 4 : (S.pst || 1), zu = (n, t2) => `<div class="zu">🔒 ${n} ${t2}: öffnet sich, wenn Schritt ${n - 1} stimmt.</div>`;
     h += `<h3>1 Besichtigen</h3><table class="ptab"><tbody>`;
     for (const [k, lab] of BES) { if (k === 'b7' && !hasSelv) continue; h += `<tr><td>${esc(lab)}</td><td>${selIO('bes.' + k, (p.bes || {})[k])}</td></tr>`; }
-    h += `</tbody></table><h3>2 Erproben</h3><table class="ptab"><tbody>`;
+    h += `</tbody></table>`;
+    if (st < 2) h += zu(2, 'Erproben'); else {
+    h += `<h3>2 Erproben</h3><table class="ptab"><tbody>`;
     h += `<tr><td>RCD-Prüftaste betätigt</td><td>${selIO('erp.rcd', (p.erp || {}).rcd)}</td></tr><tr><td>Funktion der Schaltung (Reiter Testen)</td><td>${selIO('erp.fkt', (p.erp || {}).fkt)}</td></tr>`;
     if (has3) h += `<tr><td>Drehfeld am Herdanschluss</td><td>${selIO('erp.df', (p.erp || {}).df, [['', '—'], ['rechts', 'rechts'], ['links', 'links']])}</td></tr>`;
-    h += `</tbody></table><h3>3 Messen</h3>`;
+    h += `</tbody></table>`; }
+    if (st < 3) h += zu(3, 'Messen'); else {
+    h += `<h3>3 Messen</h3>`;
     for (const ci of E.circuits(M)) {
       const d = ci.ls.des, base = 'circ.' + d;
-      h += `<div class="pcard"><h4>Stromkreis ${esc(d)} · ${esc((ci.ls.props.ch || 'B') + ci.ls.props.In)} · NYM-J ${ci.ls.type === 'ls3' ? '5' : '3'}×1,5</h4><div class="pgrid">`;
+      h += `<div class="pcard"><h4>Stromkreis ${esc(d)} · ${esc((ci.ls.props.ch || 'B') + ci.ls.props.In)} · NYM-J ${ci.ls.type === 'ls3' ? '5' : '3'}×${E.nurHerd(M) ? '2,5' : '1,5'}</h4><div class="pgrid">`;
       h += `<label class="pf">Bezeichnung<input data-proto="${base}.bez" value="${esc(pget(base + '.bez') || '')}" placeholder="${esc(t.scene.room)}"></label>`;
       h += numField(base + '.rlo', 'R-PE (Ω)', 'rlo') + numField(base + '.riso', 'R-ISO (MΩ)', 'riso') + numField(base + '.zs', 'Zs (Ω)', 'zs') + numField(base + '.ik', 'Ik (A)', 'ik') + numField(base + '.zsmax', 'Zs max = 2/3·U0/Ia (Ω)', null);
       h += `<label class="pf">Bewertung${selIO(base + '.bew', pget(base + '.bew'))}</label></div></div>`;
@@ -3836,12 +3903,15 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
       h += numField(base + '.ia', 'Auslösestrom IΔ (mA)', 'ia') + numField(base + '.ta', 'Auslösezeit tA (ms)', 'ta') + numField(base + '.ub', 'Berührungsspannung UB (V)', 'ub');
       h += `<label class="pf">Bewertung${selIO(base + '.bew', pget(base + '.bew'))}</label></div></div>`;
     }
+    }
+    if (st < 4) h += zu(4, 'Ergebnis'); else {
     h += `<h3>4 Ergebnis</h3><table class="ptab"><tbody><tr><td>Anlage mängelfrei</td><td>${selIO('ergeb', p.ergeb, [['', '—'], ['ja', 'ja'], ['nein', 'nein']])}</td></tr></tbody></table>`;
     h += `<label class="pf" style="margin-top:6px">Festgestellte Mängel<textarea data-proto="maengel">${esc(p.maengel || '')}</textarea></label>`;
-    h += `<div class="btn-row"><button class="btn primary" data-pa="pcheck">Protokoll prüfen</button><button class="btn" data-pa="pclear">Leeren</button></div>`;
+    }
+    h += `<div class="btn-row"><button class="btn primary" data-pa="pcheck">${st < 4 ? 'Schritt ' + st + ' prüfen' : 'Protokoll prüfen'}</button><button class="btn" data-pa="pall">${alle ? 'Schritt für Schritt' : 'Alle Schritte zeigen'}</button><button class="btn" data-pa="pclear">Leeren</button></div>`;
     if (S.protoRes) {
       const r = S.protoRes;
-      h += r.ok ? `<div class="banner ok">Protokoll vollständig und richtig.</div>` : `<div class="banner bad">${r.errs.length} Punkt(e) stimmen nicht.</div><ul class="results">${r.errs.slice(0, 14).map((e) => `<li class="fail"><span>${esc(e.m)}</span><button class="btn ex-btn" data-explain="${esc(e.p)}" title="Messung erklären">ⓘ Erklärung</button></li>`).join('')}</ul>`;
+      h += r.ok ? `<div class="banner ok">Protokoll vollständig und richtig.</div>` : r.weiter ? `<div class="banner ok">Schritt ${r.weiter} stimmt. Weiter mit Schritt ${r.weiter + 1}.</div>` : `<div class="banner bad">${r.errs.length} Punkt(e) stimmen nicht.</div><ul class="results">${r.errs.slice(0, 14).map((e) => `<li class="fail"><span>${esc(e.m)}</span><button class="btn ex-btn" data-explain="${esc(e.p)}" title="Messung erklären">ⓘ Erklärung</button></li>`).join('')}</ul>`;
     }
     h += `<details class="hint"><summary>Grenzwerte</summary><ul><li>R-ISO ≥ 1 MΩ bei 500 V (SELV: ≥ 0,5 MΩ bei 250 V).</li><li>R-PE: kein fester Grenzwert, Richtwert ≤ 1 Ω; plausibel zur Leitungslänge. Vorher Nullabgleich der Messleitungen (F4 ZERO).</li><li>Zs ≤ 2/3 · U0 / Ia; Ia = 5 · In bei LS Typ B (B16: Ia = 80 A → Zs ≤ 1,92 Ω).</li><li>RCD 30 mA: Auslösestrom 0,5 bis 1,0 · IΔn, tA ≤ 300 ms bei IΔn, UB ≤ 50 V.</li></ul></details>`;
     return h + `</div>`;
@@ -3849,7 +3919,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
   /* ------------------------------------------------------------ Erklärungen zu den Prüfschritten (mit animiertem Messaufbau) */
   const EXPL = {
     kopf: { t: 'Kopfdaten des Protokolls', what: 'Prüfer/in, Netzform und Nennspannung gehören in jedes Prüfprotokoll.', steps: ['Netzform: Die Anlage hat getrennte N- und PE-Leiter ab dem Hausanschluss → TN-S.', 'Nennspannung: Drehstromnetz 230/400 V (230 V Außenleiter gegen N, 400 V zwischen zwei Außenleitern).', 'Namen der prüfenden Person eintragen.'], lim: '' },
-    bes: { t: 'Besichtigen', what: 'Vor jeder Messung wird die Anlage spannungsfrei besichtigt: Stimmt, was man sehen kann?', steps: ['Auswahl der Betriebsmittel: LS-Schalter passend zum Leiterquerschnitt (1,5 mm² → höchstens 16 A).', 'Kennzeichnung: PE grün-gelb, N blau, Außenleiter braun/schwarz/grau.', 'Verbindungen: Ein Leiter je Klemmpunkt, Wago-Klemmen nur in Dosen, keine leeren Klemmen.', 'RCD 30 mA vorhanden, Schalter liegt im Außenleiter, PE an allen Geräten der Schutzklasse I.', 'Im Plan nachsehen, „Plan prüfen“ hilft beim Besichtigen.'], lim: 'Ein Mangel beim Besichtigen → „n. i. O.“' },
+    bes: { t: 'Besichtigen', what: 'Vor jeder Messung wird die Anlage spannungsfrei besichtigt: Stimmt, was man sehen kann?', steps: ['Auswahl der Betriebsmittel: LS-Schalter passend zum Leiterquerschnitt (1,5 mm² → höchstens 16 A, Herd 2,5 mm² → höchstens 20 A).', 'Kennzeichnung: PE grün-gelb, N blau, Außenleiter braun/schwarz/grau.', 'Verbindungen: Ein Leiter je Klemmpunkt, Wago-Klemmen nur in Dosen, keine leeren Klemmen.', 'RCD 30 mA vorhanden, Schalter liegt im Außenleiter, PE an allen Geräten der Schutzklasse I.', 'Im Plan nachsehen, „Plan prüfen“ hilft beim Besichtigen.'], lim: 'Ein Mangel beim Besichtigen → „n. i. O.“' },
     erprcd: { t: 'Erproben: RCD-Prüftaste', what: 'Die Prüftaste „T“ am RCD erzeugt einen künstlichen Fehlerstrom. Der RCD muss sofort auslösen.', steps: ['Netz einschalten, RCD einschalten.', 'Im Plan auf die Taste „T“ am RCD klicken.', 'Der RCD muss ausschalten. Danach wieder einschalten.'], lim: 'Löst nicht aus → RCD defekt → n. i. O.', anim: 'rcdt_btn' },
     erpfkt: { t: 'Erproben: Funktion der Schaltung', what: 'Alle Schalter und Taster werden betätigt: Arbeiten Leuchten, Steckdosen und Geräte wie gefordert?', steps: ['Reiter Testen öffnen, Netz einschalten.', 'Jeden Schalter in allen Stellungen betätigen.', '„Plan prüfen“ im Reiter Aufgabe zeigt, ob alle Funktionen erfüllt sind.'], lim: 'Eine Funktion fehlt → n. i. O.' },
     df: { t: 'Erproben: Drehfeld', what: 'An Drehstromanschlüssen muss ein Rechtsdrehfeld anliegen (L1 → L2 → L3), sonst laufen Motoren falsch herum.', steps: ['Netz und Schutzorgane einschalten.', 'Drehschalter auf V, mit F1 „⟳ Drehfeld“ wählen.', 'Buchse L an L1, Buchse PE an L2, Buchse N an L3 des Herdanschlusses.', 'TEST: Anzeige rechts oder links.'], lim: 'Gefordert: Rechtsdrehfeld', anim: 'df' },
@@ -4031,7 +4101,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     vis.wires.forEach((w) => { delete w.fault; }); vis.faults = [];
     const st = E.checkStatic(vis), find = (s) => st.find((i) => i.label.startsWith(s));
     const okOf = (s) => { const i = find(s); return !i || i.ok ? 'io' : 'nio'; };
-    ref.bes.b1 = okOf('Auswahl'); ref.bes.b2 = true; ref.bes.b3 = okOf('Leiterverbindungen'); ref.bes.b4 = okOf('Zusätzlicher'); ref.bes.b6 = okOf('Schutzleiter');
+    ref.bes.b1 = okOf('Auswahl'); ref.bes.b2 = E.colorIssues(vis).length ? 'nio' : 'io'; ref.bes.b3 = okOf('Leiterverbindungen'); ref.bes.b4 = okOf('Zusätzlicher'); ref.bes.b6 = okOf('Schutzleiter');
     const sc = runScenario(M, task().scenario);
     const swL = sc.find((i) => i.label === 'Schalter schalten den Außenleiter');
     ref.bes.b5 = !swL || swL.ok ? 'io' : 'nio';
@@ -4055,6 +4125,27 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     if (!s) return NaN;
     if (/^(>|ol|∞|keine|kein)/i.test(s)) return Infinity;
     const v = parseFloat(s); return isFinite(v) ? v : NaN;
+  }
+  /* Auswertung in Schritten: nur der offene Teil zählt. Beim ersten Versuch wird die Lösung nicht verraten;
+     Messwerte werden erst gewertet, wenn der Stromkreis bzw. RCD beurteilt ist. */
+  const protoTeil = (path) => (/^(circ|rcd)\./.test(path) ? 3 : path.startsWith('erp.') ? 2 : path === 'ergeb' ? 4 : 1);
+  function protoStufe(f, errs) {
+    const ok = !errs.length, st = S.protoAll ? 4 : (S.pst || 1), tr = S.protoTry || (S.protoTry = {});
+    let l = errs.filter((e) => protoTeil(e.p) <= st);
+    for (const k of Object.keys(f)) if (protoTeil(k) > st) delete f[k];
+    const offen = [...new Set(l.filter((e) => /^(circ|rcd)\./.test(e.p) && !pget(e.p.replace(/\.[^.]+$/, '.bew'))).map((e) => e.p.replace(/\.[^.]+$/, '')))];
+    for (const b of offen) { l = l.filter((e) => !e.p.startsWith(b + '.')); for (const k of Object.keys(f)) if (k.startsWith(b + '.')) delete f[k]; }
+    l = l.map((e) => { tr[e.p] = (tr[e.p] || 0) + 1; return tr[e.p] > 1 ? e : { p: e.p, m: protoName(e.p) + ': stimmt noch nicht. ' + (/\.(rlo|riso|zs|ia|ta|ub)$/.test(e.p) ? 'Miss noch einmal.' : /\.(ik|zsmax)$/.test(e.p) ? 'Rechne noch einmal.' : /\.bew$/.test(e.p) ? 'Vergleiche mit den Grenzwerten.' : 'Sieh noch einmal nach.') }; });
+    l = offen.map((b) => ({ p: b + '.bew', m: b.split('.')[1] + ': Trage die Messwerte ein und beurteile sie zuerst selbst: i. O. oder n. i. O.? Danach siehst du, was stimmt.' })).concat(l);
+    S.protoRes = { f, errs: l, ok: ok, weiter: !l.length && !ok && st < 4 ? st : 0 };
+    if (S.protoRes.weiter) S.pst = st + 1; else if (!l.length && !ok) S.protoRes.errs = errs;
+  }
+  function protoName(p) {
+    const a = p.split('.'), N = { rlo: 'R-PE', riso: 'R-ISO', zs: 'Zs', ik: 'Ik', zsmax: 'Zs max', ia: 'Auslösestrom', ta: 'Auslösezeit', ub: 'Berührungsspannung', bew: 'Bewertung' };
+    if (a[0] === 'bes') return 'Besichtigen „' + (BES.find((b) => b[0] === a[1]) || ['', ''])[1] + '“';
+    if (a[0] === 'erp') return { rcd: 'RCD-Prüftaste', fkt: 'Funktion der Schaltung', df: 'Drehfeld' }[a[1]];
+    if (a.length === 3) return a[1] + ' ' + (N[a[2]] || a[2]);
+    return { pruefer: 'Prüfer/in', netz: 'Netzform', un: 'Nennspannung', ergeb: 'Ergebnis' }[p] || p;
   }
   function protoCheck() {
     const ref = protoRefs(), p = S.proto, f = {}, errs = [];
@@ -4092,7 +4183,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
       if (!r.ok) allOk = false;
     }
     chk('ergeb', p.ergeb === (allOk ? 'ja' : 'nein'), 'Ergebnis: Die Anlage ist ' + (allOk ? 'mängelfrei.' : 'nicht mängelfrei.'));
-    S.protoRes = { f, errs, ok: !errs.length };
+    protoStufe(f, errs);
   }
 
   /* ------------------------------------------------------------ Bauen: Anlegen, Verdrahten, Wago */
@@ -4204,7 +4295,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     const res = randomFault(S.model, t);
     if (!res) { restore(backup); S.fs = { active: false, msg: 'Für diese Schaltung ließ sich kein passender Fehler finden.' }; renderSide(); return; }
     S.fs = { active: true, mode, backup, backupUndo, id: res.id, where: res.where, gType: '', gWhere: '', res: null, rep: null, fixed: false };
-    S.undo = []; S.redo = []; S.sel = null; S.proto = {}; S.protoRes = null; S.tester.rcdTaste = {}; S.taskResult = null;
+    S.undo = []; S.redo = []; S.sel = null; S.proto = {}; S.pst = 1; S.protoTry = {}; S.protoRes = null; S.tester.rcdTaste = {}; S.taskResult = null;
     S.tester.L = S.tester.N = S.tester.PE = null; S.meter.red = S.meter.black = null; S.vp.a = S.vp.b = null;
     flash('Ein Fehler ist eingebaut. ' + (S.area === 1 ? 'Suche ihn durch Ausprobieren der Schalter und Vergleich mit dem Plan.' : 'Suche ihn mit dem Installationstester.'), 'info');
     if (live()) { enterLive(); recompute(); }
@@ -4279,7 +4370,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     if (S.startArea !== S.area) setArea(S.startArea);
     if (S.model.comps.length > 2) { pushUndo(); }
     S.view = S.area === 1 && ['zusammen', 'uebersicht'].includes(view) ? view : 'verdrahten'; S.ov = { nodes: [], lines: [], seq: 1 }; S.ovSel = null; S.ovTool = false; S.ovFrom = null; S.ovUndo = []; S.ovRedo = []; S.ovRes = null; S.startTask = null;
-    S.model = E.newModel(S.area); if (S.view === 'zusammen') S.model.multi = true; S.taskId = id; S.taskResult = null; S.sel = null; S.resume = false; S.proto = {}; S.protoRes = null;
+    S.model = E.newModel(S.area); if (S.view === 'zusammen') S.model.multi = true; S.taskId = id; S.taskResult = null; S.sel = null; S.resume = false; S.proto = {}; S.pst = 1; S.protoTry = {}; S.protoRes = null;
     $('#start').hidden = true; commit(); setTab('bauen'); fit();
   }
 
@@ -4328,7 +4419,9 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
       case 'ser': { const c = compById(el.dataset.id); S.rt.sw[c.id] = (S.rt.sw[c.id] || 0) ^ Number(el.dataset.b); recompute(); renderPlan(); renderSide(); break; }
       case 'motion': motion(el.dataset.id); recompute(); renderPlan(); renderSide(); break;
       case 'pcheck': protoCheck(); renderReq(); break;
-      case 'pclear': S.proto = {}; S.protoRes = null; persist(); renderReq(); break;
+      case 'folg': S.folg = { l: el.dataset.l || '', k: false }; renderSide(); break;
+      case 'pall': S.protoAll = !S.protoAll; S.protoRes = null; renderReq(); break;
+      case 'pclear': S.pst = 1; S.protoTry = {}; S.proto = {}; S.protoRes = null; persist(); renderReq(); break;
       case 'fs-own': fsBegin('own'); break;
       case 'fs-sol': fsBegin('sol'); break;
       case 'fs-end': fsEnd(); break;
@@ -4966,7 +5059,7 @@ if (typeof module !== 'undefined') module.exports = { DEVINFO, devInfoKey };
     const add = e.target.closest('[data-add]');
     if (add) { const v = viewCenter(); addAt(add.dataset.add, v.x, v.y); return; }
     const tk = e.target.closest('[data-task]');
-    if (tk) { S.taskId = tk.dataset.task; S.taskResult = null; S.proto = {}; S.protoRes = null; persist(); renderAll(); return; }
+    if (tk) { S.taskId = tk.dataset.task; S.taskResult = null; S.proto = {}; S.pst = 1; S.protoTry = {}; S.protoRes = null; persist(); renderAll(); return; }
     const dial = e.target.closest('[data-dial]');
     if (dial) {
       { if (S.tester.mode !== dial.dataset.dial) { S.tester.mode = dial.dataset.dial; dropLeads(); } S.tester.disp = null; const need = IT_NEED[effMode()]; if (need && !need.includes(S.tester.next)) S.tester.next = need[0]; renderPlan(); renderSide(); }

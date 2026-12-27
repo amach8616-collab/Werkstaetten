@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
-<meta name="version" content="1.10">
+<meta name="version" content="1.11">
+<!-- Version 1.11: Lampe heißt E1, Schalter S1; „Miss“ statt „Messe“; genauere Prüfung kleiner Ströme; Tausenderpunkt im Test; neu: erst schätzen, dann messen; gezielte Hinweise bei typischen Fehlern; dunkleres Orange, größere Tippflächen -->
 <!-- Version 1.10: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen -->
 <!-- Version 1.9: Lizenz auf CC BY-NC-SA 4.0 umgestellt (Weitergabe und Bearbeitung unter gleichen Bedingungen) -->
 <!-- Version 1.8: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
@@ -32,7 +33,7 @@
 <style>
 :root {
   --bg: #e9edf1; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #1b2430; --muted: #5b6978; --line: #cdd5de; --line-strong: #aeb9c6;
-  --accent: #d9480f; --accent-soft: #ffe8dc; --on-accent: #ffffff; --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf;
+  --accent: #c2410c; --accent-soft: #ffe8dc; --on-accent: #ffffff; --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf;
   --bad: #c92a2a; --bad-soft: #ffe1e1; --canvas: #f8fafc; --dot: #c7d0db; --slab: #27323f; --slab-ink: #e8edf3;
   --font-display: 'Barlow Semi Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
@@ -117,7 +118,12 @@ table.help { border-collapse: collapse; width: 100%; font-size: 12.5px; } table.
 @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } aside { position: static; max-height: none; } }
 </style>
 </head><body>
-<header class="top"><h1>Grundschaltungen-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.10 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small><p>Einfacher Stromkreis, Reihen- und Parallelschaltung mit Netzgerät und Multimeter messen</p><div class="modes"><button class="btn" id="modeP" aria-pressed="true">Übungsmodus</button><button class="btn" id="modeT" aria-pressed="false">Testmodus</button></div></header>
+<style>
+.lic-link{display:inline-block;padding:7px 2px;margin:-7px -2px}
+.card.est{margin:12px 0;padding:10px 12px;border:1px dashed var(--line-strong);border-radius:8px}.card.est h3{margin-top:0}.card.est .in{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.card.est input{width:90px;height:34px;padding:0 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel);color:var(--ink)}
+@media (pointer: coarse) { .btn { min-height: 40px; } .quiz label, .tq label { padding: 6px 0; } .card.est input { height: 40px; } }
+</style>
+<header class="top"><h1>Grundschaltungen-Werkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.11 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small><p>Einfacher Stromkreis, Reihen- und Parallelschaltung mit Netzgerät und Multimeter messen</p><div class="modes"><button class="btn" id="modeP" aria-pressed="true">Übungsmodus</button><button class="btn" id="modeT" aria-pressed="false">Testmodus</button></div></header>
 <div class="app">
   <main>
     <div class="psu" id="psu">
@@ -215,29 +221,29 @@ const sw = (id) => ({ id, type: 'sw', label: 'Schalter' });
 const br = (id, label) => ({ id, type: 'br', label: label || 'Messstelle' });
 
 /* ------------------------------------------------------------------ Aufgaben */
-const TOL = { V: [0.04, 0.08], A: [0.04, 0.002], R: [0.04, 3] };
+const TOL = { V: [0.04, 0.08], A: [0.04, 0.0005], R: [0.04, 3] };
 const UNITF = { V: 1, mA: 1e-3, 'Ω': 1, 'kΩ': 1e3 };
 const TASKS = [
   { id: 'e1', grp: 'Einfacher Stromkreis', nr: 1, title: 'Spannung messen', kurz: 'Spannung an Quelle und Lampe messen.',
-    cir: () => series([sw('SW'), lamp('L1', 48)]), U0: 12, out0: true,
-    text: ['Ein Netzgerät versorgt eine Lampe (12 V). Messe Spannungen.'],
-    steps: ['Schwarz in COM, rot in V Ω.', 'Drehschalter auf V DC.', 'Netzgerät: 12 V, Ausgang EIN.', 'Schalter auf. Messe die Quellenspannung.', 'Schalter zu. Messe die Lampenspannung.'],
+    cir: () => series([sw('S1'), lamp('E1', 48)]), U0: 12, out0: true,
+    text: ['Ein Netzgerät versorgt eine Lampe (12 V). Miss Spannungen.'],
+    steps: ['Schwarz in COM, rot in V Ω.', 'Drehschalter auf V DC.', 'Netzgerät: 12 V, Ausgang EIN.', 'Schalter auf. Miss die Quellenspannung.', 'Schalter zu. Miss die Lampenspannung.'],
     tips: ['Ein Voltmeter wird immer parallel zum Bauteil angeschlossen: je eine Messspitze an jeden Anschluss.', 'Zeigt das Display ein Minus, sind die Spitzen vertauscht. Der Betrag ist trotzdem richtig.'],
     fields: [
       { k: 'uq', label: 'Quellenspannung U am Netzgerät', unit: 'V', meas: { kind: 'V', a: 'S.p', b: 'S.n' }, exp: (a) => a.dv('S') },
-      { k: 'ul', label: 'Lampenspannung UL (Schalter geschlossen)', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'L1.a', b: 'L1.b' }, exp: (a) => a.dv('L1') },
+      { k: 'ul', label: 'Lampenspannung UL (Schalter geschlossen)', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'E1.a', b: 'E1.b' }, exp: (a) => a.dv('E1') },
     ],
     quiz: [{ q: 'Der Schalter ist offen. Wie groß ist die Spannung zwischen den beiden Schalterkontakten?', opts: ['0 V', 'So groß wie die Quellenspannung', 'Die Hälfte der Quellenspannung'], ans: 1, why: 'Bei offenem Schalter fließt kein Strom, an der Lampe fällt keine Spannung ab. Die gesamte Quellenspannung liegt am offenen Schalter an.' }] },
   { id: 'e2', grp: 'Einfacher Stromkreis', nr: 2, title: 'Strom messen', kurz: 'Das Amperemeter in den Stromkreis einfügen.',
-    cir: () => series([sw('SW'), br('M1'), lamp('L1', 48)]), U0: 12, out0: true,
+    cir: () => series([sw('S1'), br('M1'), lamp('E1', 48)]), U0: 12, out0: true,
     text: ['Miss den Strom durch die Lampe. Nutze die Messstelle M1.'],
     steps: ['12 V, Ausgang EIN, Schalter zu.', 'Brücke M1 entfernen. Lampe geht aus.', 'Drehschalter auf A DC. Rot in mA.', 'Spitzen an die zwei freien Anschlüsse von M1.', 'Übernimm den Strom.'],
     tips: ['Ein Amperemeter wird immer in Reihe zum Verbraucher geschaltet: Der Strom muss durch das Gerät fließen.', 'Die Buchse mA ist mit 400 mA abgesichert. Bei größeren Strömen nimm die Buchse 10 A.', 'Wird die Strommessung parallel zu einer Spannungsquelle oder Lampe angeschlossen, löst die Sicherung aus (Sicherung wechseln).'],
-    fields: [{ k: 'i', label: 'Lampenstrom I', unit: 'mA', needClosed: ['SW'], meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('L1') }],
+    fields: [{ k: 'i', label: 'Lampenstrom I', unit: 'mA', needClosed: ['S1'], meas: { kind: 'A', bridge: 'M1' }, exp: (a) => a.I('E1') }],
     quiz: [{ q: 'Wie wird ein Strommesser in den Stromkreis geschaltet?', opts: ['In Reihe zum Verbraucher', 'Parallel zum Verbraucher', 'Das ist egal'], ans: 0, why: 'Der gesamte Strom muss durch das Messgerät fließen. Dazu wird der Stromkreis aufgetrennt und das Gerät eingefügt.' },
       { q: 'Was passiert, wenn man das Multimeter in Strommessstellung parallel zur Lampe hält?', opts: ['Nichts, es zeigt die Spannung an', 'Das Multimeter wirkt fast wie ein Kurzschluss, die Sicherung kann auslösen', 'Die Lampe leuchtet heller'], ans: 1, why: 'Ein Strommesser hat einen sehr kleinen Innenwiderstand. Parallel zur Quelle oder zur Lampe fließt ein sehr großer Strom.' }] },
   { id: 'e3', grp: 'Einfacher Stromkreis', nr: 3, title: 'Widerstand messen', kurz: 'Widerstände nur spannungsfrei messen.',
-    cir: () => series([sw('SW'), res('R1', 150, false)]), U0: 12, out0: true,
+    cir: () => series([sw('S1'), res('R1', 150, false)]), U0: 12, out0: true,
     text: ['Der Wert von R1 ist unbekannt. Miss ihn.'],
     steps: ['Netzgerät noch EIN: Miss R1 (Ω). Was zeigt das Display?', 'Netzgerät: Ausgang AUS.', 'Miss R1 und übernimm den Wert.'],
     tips: ['Bei der Widerstandsmessung schickt das Multimeter selbst einen kleinen Strom durch das Messobjekt. Fremde Spannung verfälscht die Messung oder zerstört das Gerät.', 'Mit der Stellung Durchgang prüfst du, ob eine Verbindung besteht. Bei kleinem Widerstand ertönt ein Signal.'],
@@ -256,14 +262,14 @@ const TASKS = [
     ],
     quiz: [{ q: 'Wie verändert sich der Strom, wenn die Spannung am gleichen Widerstand verdoppelt wird?', opts: ['Er verdoppelt sich', 'Er halbiert sich', 'Er bleibt gleich'], ans: 0, why: 'Strom und Spannung sind bei konstantem Widerstand proportional: I = U : R.' }] },
   { id: 'r1', grp: 'Reihenschaltung', nr: 5, title: 'Reihenschaltung: Spannungen', kurz: 'Teilspannungen an drei Widerständen messen.',
-    cir: () => series([sw('SW'), res('R1', 100, true), res('R2', 220, true), res('R3', 330, true)]), U0: 12, out0: true,
+    cir: () => series([sw('S1'), res('R1', 100, true), res('R2', 220, true), res('R3', 330, true)]), U0: 12, out0: true,
     text: ['Drei Widerstände in Reihe. Miss alle Spannungen.'],
     steps: ['12 V, Schalter zu.', 'Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss U1, U2 und U3.', 'Miss die Quellenspannung. Addiere U1 bis U3.'],
     tips: ['Jede Messung ist eine Parallelschaltung des Voltmeters zu einem Widerstand.', 'Du kannst die Spannung am Netzgerät ändern und beobachten, wie sich die Teilspannungen verhalten.'],
     fields: [
-      { k: 'u1', label: 'Spannung U1 an R1', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
-      { k: 'u2', label: 'Spannung U2 an R2', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
-      { k: 'u3', label: 'Spannung U3 an R3', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'u1', label: 'Spannung U1 an R1', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
+      { k: 'u2', label: 'Spannung U2 an R2', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
+      { k: 'u3', label: 'Spannung U3 an R3', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
       { k: 'uq', label: 'Quellenspannung U', unit: 'V', meas: { kind: 'V', a: 'S.p', b: 'S.n' }, exp: (a) => a.dv('S') },
       { k: 'sum', label: 'Summe U1 + U2 + U3', unit: 'V', calc: true, exp: (a) => a.dv('S') },
     ],
@@ -306,28 +312,28 @@ const TASKS = [
     ],
     quiz: [{ q: 'Wie berechnet sich der Gesamtwiderstand der Reihenschaltung?', opts: ['Rges = R1 + R2 + R3', '1/Rges = 1/R1 + 1/R2 + 1/R3', 'Rges = R1 · R2 · R3'], ans: 0, why: 'In der Reihenschaltung addieren sich die Widerstände.' }] },
   { id: 'p1', grp: 'Parallelschaltung', nr: 8, title: 'Parallelschaltung: Spannungen', kurz: 'Die Spannung an parallelen Widerständen messen.',
-    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('SW'), false), U0: 12, out0: true,
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('S1'), false), U0: 12, out0: true,
     text: ['Drei Widerstände parallel. Miss die Spannung an jedem.'],
     steps: ['12 V, Schalter zu.', 'Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss R1, R2, R3 und die Quelle.'],
     tips: ['Ändere die Netzgerätspannung und beobachte alle Spannungen.'],
     fields: [
-      { k: 'u1', label: 'Spannung U1 an R1', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
-      { k: 'u2', label: 'Spannung U2 an R2', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
-      { k: 'u3', label: 'Spannung U3 an R3', unit: 'V', needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'u1', label: 'Spannung U1 an R1', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
+      { k: 'u2', label: 'Spannung U2 an R2', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
+      { k: 'u3', label: 'Spannung U3 an R3', unit: 'V', needClosed: ['S1'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
       { k: 'uq', label: 'Quellenspannung U', unit: 'V', meas: { kind: 'V', a: 'S.p', b: 'S.n' }, exp: (a) => a.dv('S') },
     ],
     quiz: [{ q: 'Wie groß ist die Spannung an parallel geschalteten Widerständen?', opts: ['An allen gleich groß', 'Die Spannungen addieren sich', 'Am kleinsten Widerstand ist sie am größten'], ans: 0, why: 'Alle Zweige liegen direkt an denselben beiden Punkten. Deshalb ist die Spannung an jedem Zweig gleich der Quellenspannung.' }] },
   { id: 'p1b', grp: 'Parallelschaltung', title: 'Parallelschaltung: Spannung an jedem Strang', kurz: 'Spannung an jedem Strang bei 6 V und zwischen den Sammelpunkten.',
-    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('SW'), false), U0: 6, out0: true,
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('S1'), false), U0: 6, out0: true,
     text: ['Drei Stränge an einer Quelle. Hat der Widerstand Einfluss auf die Spannung?'],
     steps: ['6 V, Schalter zu. Multimeter: V DC. Rot in V Ω, schwarz in COM.', 'Miss R1, R2 und R3.', 'Miss zwischen den oberen Anschlüssen von R1 und R2. Was erwartest du?', '12 V: Miss R3 noch einmal.'],
     tips: ['Die oberen Anschlüsse aller Stränge sind miteinander verbunden, ebenso die unteren. Deshalb liegt jeder Strang an denselben zwei Punkten.', 'Ein Widerstand mit kleinem Wert zieht mehr Strom, die Spannung am Strang ändert sich dadurch aber nicht.'],
     fields: [
-      { k: 'u1', label: 'Spannung an R1', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
-      { k: 'u2', label: 'Spannung an R2', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
-      { k: 'u3', label: 'Spannung an R3', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
-      { k: 'ux', label: 'Spannung zwischen oben R1 und oben R2', unit: 'V', u: 6, needClosed: ['SW'], meas: { kind: 'V', a: 'R1.a', b: 'R2.a' }, exp: (a) => a.V('R1.a') - a.V('R2.a') },
-      { k: 'u3b', label: 'Spannung an R3', unit: 'V', u: 12, needClosed: ['SW'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'u1', label: 'Spannung an R1', unit: 'V', u: 6, needClosed: ['S1'], meas: { kind: 'V', a: 'R1.a', b: 'R1.b' }, exp: (a) => a.dv('R1') },
+      { k: 'u2', label: 'Spannung an R2', unit: 'V', u: 6, needClosed: ['S1'], meas: { kind: 'V', a: 'R2.a', b: 'R2.b' }, exp: (a) => a.dv('R2') },
+      { k: 'u3', label: 'Spannung an R3', unit: 'V', u: 6, needClosed: ['S1'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
+      { k: 'ux', label: 'Spannung zwischen oben R1 und oben R2', unit: 'V', u: 6, needClosed: ['S1'], meas: { kind: 'V', a: 'R1.a', b: 'R2.a' }, exp: (a) => a.V('R1.a') - a.V('R2.a') },
+      { k: 'u3b', label: 'Spannung an R3', unit: 'V', u: 12, needClosed: ['S1'], meas: { kind: 'V', a: 'R3.a', b: 'R3.b' }, exp: (a) => a.dv('R3') },
     ],
     quiz: [{ q: 'Was stellst du bei den Spannungen an den drei Strängen fest?', opts: ['Sie sind gleich groß, unabhängig vom Widerstand', 'Am kleinsten Widerstand ist die Spannung am größten', 'Die Spannungen addieren sich zur Quellenspannung'], ans: 0, why: 'Alle Stränge liegen an denselben beiden Punkten. In der Parallelschaltung ist die Spannung an jedem Strang gleich der Quellenspannung.' },
       { q: 'Warum zeigt das Voltmeter zwischen den oberen Anschlüssen von R1 und R2 (fast) 0 V?', opts: ['Beide Anschlüsse sind elektrisch dieselbe Verbindung und haben gleiches Potenzial', 'Das Multimeter ist falsch eingestellt', 'Weil R1 kleiner als R2 ist'], ans: 0, why: 'Zwischen zwei Punkten, die leitend verbunden sind, besteht keine Spannung.' }] },
@@ -346,10 +352,10 @@ const TASKS = [
     quiz: [{ q: 'Wie groß ist der Gesamtstrom?', opts: ['Summe der Zweigströme', 'So groß wie der größte Zweigstrom', 'Der Mittelwert der Zweigströme'], ans: 0, why: 'Knotenregel: Der Strom, der in den Knoten fließt, teilt sich auf die Zweige auf. I = I1 + I2 + I3.' },
       { q: 'In welchem Zweig fließt der größte Strom?', opts: ['Im Zweig mit dem kleinsten Widerstand (R1)', 'Im Zweig mit dem größten Widerstand (R3)', 'In allen gleich'], ans: 0, why: 'Die Spannung ist an allen Zweigen gleich. Nach I = U : R fließt durch den kleinsten Widerstand der größte Strom.' }] },
   { id: 'p3', grp: 'Parallelschaltung', nr: 10, title: 'Parallelschaltung: Gesamtwiderstand', kurz: 'Rges messen und berechnen.',
-    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('SW'), false), U0: 12, out0: true,
+    cir: () => parallel([{ id: 'R1', res: res('R1', 100, true) }, { id: 'R2', res: res('R2', 220, true) }, { id: 'R3', res: res('R3', 470, true) }], sw('S1'), false), U0: 12, out0: true,
     text: ['Drei Widerstände parallel. Bestimme Rges durch Messen und Rechnen.'],
     steps: ['Netzgerät: Ausgang AUS.', 'Multimeter: Ω. Rot in V Ω, schwarz in COM.', 'Miss an den zwei Sammelleitungen (z. B. an R1).', 'Rechne: 1/Rges = 1/R1 + 1/R2 + 1/R3.'],
-    tips: ['Messe an den Anschlüssen von R2: Warum zeigt das Multimeter nicht 220 Ω?'],
+    tips: ['Miss an den Anschlüssen von R2: Warum zeigt das Multimeter nicht 220 Ω?'],
     fields: [
       { k: 'rg', label: 'Gesamtwiderstand Rges (gemessen)', unit: 'Ω', needOff: true, meas: { kind: 'R', a: 'R1.a', b: 'R1.b' }, exp: (a) => 1 / (1 / a.R('R1') + 1 / a.R('R2') + 1 / a.R('R3')) },
       { k: 'rc', label: 'Gesamtwiderstand Rges (berechnet)', unit: 'Ω', calc: true, exp: (a) => 1 / (1 / a.R('R1') + 1 / a.R('R2') + 1 / a.R('R3')) },
@@ -630,7 +636,7 @@ function partSVG(p, sol) {
   } else if (p.type === 'sw') {
     const closed = S.sw[p.id];
     g = '<line x1="-40" x2="-20" y1="0" y2="0" class="lead"/><line x1="20" x2="40" y1="0" y2="0" class="lead"/><circle cx="-20" r="5" fill="#3b4757"/><circle cx="20" r="5" fill="#3b4757"/>'
-      + (closed ? '<line x1="-20" y1="0" x2="20" y2="0" stroke="#d9480f" stroke-width="6" stroke-linecap="round"/>' : '<line x1="-20" y1="0" x2="14" y2="-26" stroke="#d9480f" stroke-width="6" stroke-linecap="round"/>')
+      + (closed ? '<line x1="-20" y1="0" x2="20" y2="0" stroke="#c2410c" stroke-width="6" stroke-linecap="round"/>' : '<line x1="-20" y1="0" x2="14" y2="-26" stroke="#c2410c" stroke-width="6" stroke-linecap="round"/>')
       + `<rect class="act" data-act="sw" data-id="${p.id}" x="-46" y="-36" width="92" height="50" fill="transparent"/>`;
   } else if (p.type === 'br') {
     const off = S.br[p.id];
@@ -738,7 +744,7 @@ function sceneSVG() {
     if (S.build) s += `<circle class="drag" data-term="${k}" cx="${q.x}" cy="${q.y}" r="15" fill="${S.wdrag && S.wdrag.to === k ? 'rgba(217,72,15,.35)' : 'transparent'}"/>`;
     if (touched[k]) touched[k].forEach((c, i) => { s += `<circle cx="${q.x}" cy="${q.y}" r="${13 + i * 4}" fill="none" stroke="${c === 'red' ? '#ff4d4d' : '#4a5a6b'}" stroke-width="3"/>`; });
   });
-  if (S.wdrag) { const q = C.term[S.wdrag.from], t2 = S.wdrag.to ? C.term[S.wdrag.to] : S.wdrag; s += `<line x1="${q.x}" y1="${q.y}" x2="${t2.x}" y2="${t2.y}" stroke="#d9480f" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" pointer-events="none"/>`; }
+  if (S.wdrag) { const q = C.term[S.wdrag.from], t2 = S.wdrag.to ? C.term[S.wdrag.to] : S.wdrag; s += `<line x1="${q.x}" y1="${q.y}" x2="${t2.x}" y2="${t2.y}" stroke="#c2410c" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" pointer-events="none"/>`; }
   s += meterSVG(M);
   /* Messleitungen */
   ['black', 'red'].forEach((c) => { const col = c === 'red' ? REDC : BLKC; s += `<path d="${cablePath(c)}" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/><path d="${cablePath(c)}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`; });
@@ -885,6 +891,7 @@ function renderSide() {
   });
   h += `<div class="card"><h2>${t.nr}. ${esc(t.title)}</h2>${t.text.map((p) => `<p>${esc(p)}</p>`).join('')}${S.build ? '<p><b>Zuerst aufbauen:</b> ' + (t.aufbau || BUILD_TXT[t.grp]) + '. Dann „Aufbau prüfen“.</p>' : ''}<ol class="steps">${t.steps.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>`;
   h += `<details><summary>Tipps</summary><ul>${t.tips.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></details>`;
+  h += schaetzHtml(t, A);
   h += '<h3>Messwerte</h3>';
   t.fields.forEach((f) => {
     const r = A.res && A.res.f[f.k], val = A.f[f.k] || '';
@@ -912,6 +919,7 @@ $('#side').addEventListener('click', (e) => {
   const tk = e.target.closest('[data-t]'); if (tk) { loadTask(tk.dataset.t); return; }
   const tr = e.target.closest('[data-take]'); if (tr) { takeValue(tr.dataset.take); return; }
   if (e.target.id === 'checkbtn') { checkTask(); return; }
+  if (e.target.id === 'estok') { const v = parseNum($('#est').value); if (v !== null && isFinite(v)) { S.ans[S.taskId].est = { v: Math.abs(v) }; renderSide(); } else $('#est').focus(); return; }
   if (e.target.id === 'showbtn') { const A = S.ans[S.taskId]; A.show = !A.show; renderSide(); }
 });
 $('#side').addEventListener('input', (e) => { const f = e.target.dataset && e.target.dataset.f; if (f) S.ans[S.taskId].f[f] = e.target.value; });
@@ -942,6 +950,39 @@ function takeValue(k) {
   S.ans[t.id].f[k] = txt; const inp = $('#f_' + k); if (inp) inp.value = txt;
   say(true, 'Messwert übernommen: ' + txt + ' ' + f.unit);
 }
+/* V1.11 Typische Fehler erkennen und gezielt melden */
+function fehlerHinweis(t, f, q, ex, a) {
+  const nah = (x, y) => y > 0 && Math.abs(x - y) <= 0.03 * y;
+  if (f.unit === 'mA' && (nah(q, ex / 1000) || nah(q, ex * 1000))) return 'Einheit prüfen: Hier ist mA gefragt. 1 A = 1000 mA.';
+  if (f.unit === 'Ω' && (nah(q, ex / 1000) || nah(q, ex * 1000))) return 'Einheit prüfen: Strom in A einsetzen, nicht in mA. 1 kΩ = 1000 Ω.';
+  if (f.unit === 'Ω') {
+    const R = S.C.parts.filter((p) => p.type === 'res').map((p) => p.R), sum = R.reduce((x, y) => x + y, 0), kw = R.reduce((x, y) => x + 1 / y, 0);
+    if (R.length > 1) {
+      if (nah(q, kw)) return 'Fast! Das ist 1/Rges. Du musst noch den Kehrwert bilden: Rges = 1 : (1/Rges).';
+      if (nah(q, sum) && !nah(ex, sum) && /ges/i.test(f.label)) return 'Das ist die Summe der Widerstände. So rechnet man bei der Reihenschaltung. Hier sind sie parallel.';
+      if (nah(q, 1 / kw) && !nah(ex, 1 / kw) && /ges/i.test(f.label)) return 'So rechnet man bei der Parallelschaltung. Hier liegen die Widerstände in Reihe: addieren.';
+    }
+  }
+  const gl = t.fields.find((g) => g !== f && g.unit === f.unit && !g.u && !f.u && nah(q, Math.abs(g.exp(a))) && !nah(ex, Math.abs(g.exp(a))));
+  if (gl) return 'Das ist der Wert für „' + gl.label + '“. Prüfe die Messstelle.';
+  return 'Der Wert stimmt noch nicht. Prüfe Aufbau, Einheit und Spannung am Netzgerät.';
+}
+/* V1.11 Erst schätzen, dann messen: freiwillig, ohne Bewertung */
+function schaetzFeld(t) {
+  const C = t.cir(), ohne = C.parts && C.parts.some((p) => p.type === 'res' && !p.showR);
+  if (ohne) return null;
+  return t.fields.find((f) => f.meas && f.k !== 'uq' && f.k !== 'ux') || null;
+}
+function schaetzHtml(t, A) {
+  const f = schaetzFeld(t); if (!f) return '';
+  const e = A.est, r = A.res && A.res.f[f.k];
+  let h = `<div class="card est"><h3>Erst schätzen</h3>`;
+  if (!e || e.v === undefined) return h + `<label for="est">${esc(f.label)}: Was erwartest du?</label><div class="in"><input type="text" inputmode="decimal" id="est" autocomplete="off"><span class="u">${f.unit}</span><button class="btn" id="estok">Festlegen</button></div><p class="note">Das zählt nicht für die Bewertung.</p></div>`;
+  h += `<p>Deine Schätzung: <b>${de(e.v, 2)} ${f.unit}</b></p>`;
+  if (r && r.ok) { const ab = r.exp ? Math.abs(e.v - r.exp) / r.exp * 100 : 0; h += `<p>Gemessen: <b>${de(r.exp, 2)} ${f.unit}</b>. ${ab < 5 ? 'Sehr gut geschätzt!' : ab < 25 ? 'Nah dran.' : e.v > r.exp ? 'Du hast zu hoch geschätzt. Überlege, warum der Wert kleiner ist.' : 'Du hast zu niedrig geschätzt. Überlege, warum der Wert größer ist.'}</p>`; }
+  else h += '<p>Jetzt messen. Danach vergleichst du.</p>';
+  return h + '</div>';
+}
 function checkTask() {
   const t = task(), A = S.ans[t.id], res = { f: {}, q: {}, pass: true };
   t.fields.forEach((f) => {
@@ -950,7 +991,7 @@ function checkTask() {
     const tol = TOL[f.meas ? f.meas.kind : (f.unit === 'mA' ? 'A' : f.unit === 'V' ? 'V' : 'R')] || TOL.R;
     const q = typed === null ? null : Math.abs(typed) * UNITF[f.unit];
     const ok = q !== null && Math.abs(q - ex) <= Math.max(tol[0] * ex, tol[1]);
-    res.f[f.k] = { ok, exp: ex / UNITF[f.unit], msg: typed === null ? 'Noch kein Wert eingetragen.' : 'Der Wert stimmt noch nicht. Prüfe Aufbau, Einheit und Spannung am Netzgerät.' };
+    res.f[f.k] = { ok, exp: ex / UNITF[f.unit], msg: typed === null ? 'Noch kein Wert eingetragen.' : fehlerHinweis(t, f, q, ex, exp) };
     if (!ok) res.pass = false;
   });
   t.quiz.forEach((q, i) => { const ok = A.q[i] === q.ans; res.q[i] = { ok }; if (!ok) res.pass = false; });
@@ -975,7 +1016,7 @@ function buildMeas() {
   { const [a, b] = two(), c = pick(E12);
     it.push({ title: 'Reihenschaltung: Gesamtwiderstand', text: 'Drei unbekannte Widerstände in Reihe. Miss Rges.', unit: 'Ω', kind: 'R', cir: () => series([res('R1', a, false), res('R2', b, false), res('R3', c, false)]), U: 12, out: true, lock: false, exp: (x) => x.R('R1') + x.R('R2') + x.R('R3') }); }
   { const [a, b] = two(), c = pick(E12), U = pick([6, 9, 12]);
-    it.push({ title: 'Parallelschaltung: Spannung', text: `R1 = ${a} Ω, R2 = ${b} Ω, R3 = ${c} Ω parallel, ${U} V. Miss die Spannung an R2.`, unit: 'V', kind: 'V', cir: () => parallel([{ id: 'R1', res: res('R1', a, true) }, { id: 'R2', res: res('R2', b, true) }, { id: 'R3', res: res('R3', c, true) }], sw('SW'), false), U, out: true, lock: true, exp: (x) => x.dv('R2') }); }
+    it.push({ title: 'Parallelschaltung: Spannung', text: `R1 = ${a} Ω, R2 = ${b} Ω, R3 = ${c} Ω parallel, ${U} V. Miss die Spannung an R2.`, unit: 'V', kind: 'V', cir: () => parallel([{ id: 'R1', res: res('R1', a, true) }, { id: 'R2', res: res('R2', b, true) }, { id: 'R3', res: res('R3', c, true) }], sw('S1'), false), U, out: true, lock: true, exp: (x) => x.dv('R2') }); }
   const pc = (a, b) => () => parallel([{ id: 'R1', res: res('R1', a, true), br: 'M1', brLabel: 'M1 · Zweig R1' }, { id: 'R2', res: res('R2', b, true), br: 'M2', brLabel: 'M2 · Zweig R2' }], br('M3', 'M3 · Hauptleitung'), true);
   { const [a, b] = two(), U = pick([6, 9, 12]);
     it.push({ title: 'Parallelschaltung: Zweigstrom', text: `R1 = ${a} Ω, R2 = ${b} Ω parallel, ${U} V. Miss den Strom durch R2 (M2).`, unit: 'mA', kind: 'A', cir: pc(a, b), U, out: true, lock: true, exp: (x) => x.I('R2') }); }
@@ -1023,7 +1064,7 @@ function buildTest() {
   T.run++; T.builtOK = {}; T.items = buildMeas(); T.th = buildTheory(); T.meas = {}; T.thAns = {}; T.idx = 0; T.res = null; T.confirm = false;
   T.items.forEach((it) => { setupCircuit(it.cir(), it.U, true, null); it.expVal = it.exp(access(solve({ ideal: true, out: true, target: true, U: it.U }))); it.pts = 3; });
 }
-function parseTyped(v) { const x = parseFloat(String(v).replace(',', '.').replace(/[^0-9eE+\-.]/g, '')); return isFinite(x) ? x : null; }
+function parseTyped(v) { v = String(v).trim(); if (/^-?\d{1,3}(\.\d{3})+$/.test(v) && !/^-?0\./.test(v)) v = v.replace(/\./g, ''); const x = parseFloat(v.replace(',', '.').replace(/[^0-9eE+\-.]/g, '')); return isFinite(x) ? x : null; }
 function gradeTest() {
   const r = { m: [], t: [], mp: 0, mmax: 0, tp: 0, tmax: 0 };
   T.items.forEach((it, i) => {

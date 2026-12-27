@@ -1,5 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
-<meta name="version" content="1.8">
+<meta name="version" content="1.10">
+<!-- Version 1.10: Kennbuchstaben nach DIN EN IEC 81346-2: Diode R, Gleichrichter T, Spannungsregler K, Netzschalter Q (bisher V, V, IC, S); gespeicherte Pläne werden umgesetzt -->
+<!-- Version 1.9: Text zur trägen Feinsicherung berichtigt (DIN EN 60127-2); Hinweis zum Sicherheitstransformator; neu: „Fehler am Oszilloskop finden“ im Gleichrichter-Labor; dunkleres Orange, größere Tippflächen -->
 <!-- Version 1.8: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen -->
 <!-- Version 1.7: Lizenz auf CC BY-NC-SA 4.0 umgestellt (Weitergabe und Bearbeitung unter gleichen Bedingungen) -->
 <!-- Version 1.6: Zugangscode für die gehostete Seite (gate.js), sonst unverändert -->
@@ -31,7 +33,7 @@ Vorher (Version 1.2):
 /* Aufbau wie die Schaltungswerkstatt: Kopfzeile mit Reitern, links Werkbank, Mitte Schaltplan, rechts Anforderungen. */
 :root {
   --bg: #e9edf1; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #1b2430; --muted: #5b6978;
-  --line: #cdd5de; --line-strong: #aeb9c6; --accent: #d9480f; --accent-soft: #ffe8dc; --on-accent: #ffffff;
+  --line: #cdd5de; --line-strong: #aeb9c6; --accent: #c2410c; --accent-soft: #ffe8dc; --on-accent: #ffffff;
   --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf; --bad: #c92a2a; --bad-soft: #ffe1e1;
   --canvas: #f8fafc; --dot: #c7d0db; --comp: #ffffff; --comp-2: #eef2f6; --slab: #27323f; --slab-ink: #e8edf3;
   --w: #3b4757; --w-l: #8a5a2b; --w-n: #2b6fd0; --w-pe: #3a9a3a; --w-ac: #7048e8; --w-plus: #d9363e; --w-minus: #1b2430; --w-reg: #0c8599;
@@ -407,9 +409,13 @@ textarea.code { width: 100%; min-height: 110px; padding: 8px; border: 1px solid 
 <div class="lab" id="lab" hidden role="dialog" aria-modal="true" aria-labelledby="lab-h"></div>
 <div class="start" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-h"><div class="start-card" id="startcard"></div></div>
 <div class="app">
-  <header class="top">
+  <style>
+.lic-link{display:inline-block;padding:7px 2px;margin:-7px -2px}
+@media (pointer: coarse) { .btn, .btn.sm, .tab, .tbtn, .lab-step { min-height: 40px; } .tbtn { min-width: 40px; } }
+</style>
+<header class="top">
     <div class="brand">
-      <h1>Netzteilwerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.8 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>Netzteilwerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.10 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p>Ein Netzteil aufbauen und nach jedem Bauteil die Spannung messen</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">
@@ -469,13 +475,13 @@ const Engine = (function () {
   const DEFS = {
     netz: { name: 'Netzanschluss 230 V ~ 50 Hz', short: 'Netz', prefix: 'X', fixed: true, box: [0, 0, 120, 160], terms: [T('L', 120, 40, 'r'), T('N', 120, 80, 'r'), T('PE', 120, 120, 'r')] },
     sich: { name: 'Feinsicherung (träge)', short: 'Feinsicherung', prefix: 'F', box: [0, 0, 100, 70], terms: [T('1', 0, 40, 'l'), T('2', 100, 40, 'r')] },
-    schalter: { name: 'Netzschalter', short: 'Netzschalter', prefix: 'S', box: [0, 0, 100, 70], terms: [T('1', 0, 40, 'l'), T('2', 100, 40, 'r')] },
+    schalter: { name: 'Netzschalter', short: 'Netzschalter', prefix: 'Q', box: [0, 0, 100, 70], terms: [T('1', 0, 40, 'l'), T('2', 100, 40, 'r')] },
     trafo: { name: 'Netztransformator', short: 'Transformator', prefix: 'T', box: [0, 0, 140, 120], terms: [T('1', 0, 30, 'l'), T('2', 0, 90, 'l'), T('3', 140, 30, 'r'), T('4', 140, 90, 'r')] },
-    diode: { name: 'Gleichrichterdiode 1N4007', short: 'Diode', prefix: 'V', box: [0, 0, 100, 70], terms: [T('A', 0, 40, 'l'), T('K', 100, 40, 'r')] },
-    bruecke: { name: 'Brückengleichrichter B80C1500', short: 'Brückengleichrichter', prefix: 'V', box: [0, 0, 140, 150], terms: [T('~1', 0, 30, 'l'), T('~2', 0, 110, 'l'), T('+', 140, 70, 'r'), T('-', 140, 130, 'r')] },
+    diode: { name: 'Gleichrichterdiode 1N4007', short: 'Diode', prefix: 'R', box: [0, 0, 100, 70], terms: [T('A', 0, 40, 'l'), T('K', 100, 40, 'r')] },
+    bruecke: { name: 'Brückengleichrichter B80C1500', short: 'Brückengleichrichter', prefix: 'T', box: [0, 0, 140, 150], terms: [T('~1', 0, 30, 'l'), T('~2', 0, 110, 'l'), T('+', 140, 70, 'r'), T('-', 140, 130, 'r')] },
     elko: { name: 'Elektrolytkondensator (Ladekondensator)', short: 'Elko', prefix: 'C', box: [0, 0, 110, 100], terms: [T('+', 40, 0, 'u'), T('-', 40, 100, 'd')] },
     kond: { name: 'Keramikkondensator', short: 'Kondensator', prefix: 'C', box: [0, 0, 100, 100], terms: [T('1', 40, 0, 'u'), T('2', 40, 100, 'd')] },
-    regler: { name: 'Festspannungsregler 78xx', short: 'Spannungsregler', prefix: 'IC', box: [0, 0, 140, 100], terms: [T('IN', 0, 40, 'l'), T('OUT', 140, 40, 'r'), T('GND', 70, 100, 'd')] },
+    regler: { name: 'Festspannungsregler 78xx', short: 'Spannungsregler', prefix: 'K', box: [0, 0, 140, 100], terms: [T('IN', 0, 40, 'l'), T('OUT', 140, 40, 'r'), T('GND', 70, 100, 'd')] },
     last: { name: 'Lastwiderstand', short: 'Lastwiderstand', prefix: 'R', box: [0, 0, 100, 100], terms: [T('1', 40, 0, 'u'), T('2', 40, 100, 'd')] },
     led: { name: 'Leuchtdiode mit Vorwiderstand', short: 'LED + Vorwiderstand', prefix: 'P', box: [0, 0, 110, 100], terms: [T('+', 40, 0, 'u'), T('-', 40, 100, 'd')] },
   };
@@ -783,7 +789,7 @@ const Engine = (function () {
     I.prim = sgn ? (I.secRms * U2 / UN) / 0.85 + VA * 0.02 / UN : 0;
     res.I = I; res.W = W; res.vmin = dc ? vmin : 0; res.vmax = dc ? vmax : 0;
 
-    /* Überlast der Feinsicherung (träge Sicherungen lösen etwa ab dem doppelten Bemessungsstrom nach einiger Zeit aus) */
+    /* Überlast der Feinsicherung (DIN EN 60127-2: beim 2,1-Fachen des Bemessungsstroms schmilzt sie nach höchstens 2 bzw. 30 min) */
     if (sgn) {
       for (const f of model.comps.filter((c) => c.type === 'sich' && !rt.blown[c.id])) {
         if (inPrimaryPath(model, f) && I.prim > 2.1 * Number(f.props.rating)) {
@@ -1406,14 +1412,14 @@ const Info = (function () {
       titel: 'Feinsicherung (träge)', bmk: 'F', kurz: 'Unterbricht den Stromkreis, wenn zu lange ein zu großer Strom fließt – etwa bei einem Kurzschluss.',
       text: ['In einem Glasröhrchen ist ein dünner Schmelzleiter gespannt. Fließt zu lange ein zu großer Strom, wird er heiß, schmilzt durch und trennt den Stromkreis.',
         'Vor einem Transformator nimmt man eine träge Sicherung (Kennbuchstabe T). Ein Trafo zieht beim Einschalten kurzzeitig einen Einschaltstrom, der ein Vielfaches seines Nennstroms betragen kann. Eine flinke Sicherung (F) würde dabei schon auslösen.',
-        'Die Sicherung sitzt auf der Primärseite im Außenleiter L, direkt hinter dem Netzanschluss. So schützt sie den Trafo selbst und alle Leitungen dahinter. Eine träge Feinsicherung verträgt den doppelten Bemessungsstrom etwa eine Stunde – sie ist ein Kurzschlussschutz, kein feiner Überlastschutz.'],
+        'Die Sicherung sitzt auf der Primärseite im Außenleiter L, direkt hinter dem Netzanschluss. So schützt sie den Trafo selbst und alle Leitungen dahinter. Das 1,5-Fache des Bemessungsstroms hält sie mindestens 1 Stunde aus. Beim 2,1-Fachen schmilzt sie, je nach Bauart in höchstens 2 oder 30 Minuten (DIN EN 60127-2). Sie ist also ein Kurzschlussschutz, kein feiner Überlastschutz.'],
       merke: ['Bemessung: etwas über dem primären Nennstrom des Trafos I = S / 230 V. Beispiel 20 VA → 87 mA → T 100 mA oder T 125 mA.', 'Eine ausgelöste Sicherung nur durch eine gleichwertige ersetzen. Erst die Ursache suchen. Sicherungen nie überbrücken oder flicken.'],
       formel: ['I_N,prim = S / U₁ = 20 VA / 230 V ≈ 87 mA', 'Nennstrom auf der Primärseite'],
       figs: [figSicherung], quellen: [Q.mcfuse],
       daten: [['Bauform', '5 × 20 mm Glasrohr'], ['Charakteristik', 'T = träge, F = flink'], ['Bemessungsspannung', '250 V'], ['Kennbuchstabe', 'F']],
     },
     schalter: {
-      titel: 'Netzschalter', bmk: 'S', kurz: 'Schaltet das Netzteil ein und aus.',
+      titel: 'Netzschalter', bmk: 'Q', kurz: 'Schaltet das Netzteil ein und aus.',
       text: ['Der Netzschalter liegt auf der Primärseite in Reihe mit dem Transformator. Ist er offen, fließt kein Strom durch die Primärwicklung, und auf der Sekundärseite gibt es keine Spannung.',
         'In dieser Werkstatt unterbricht der Schalter nur den Außenleiter L. Netzschalter in Geräten sind meist zweipolig und trennen L und N gleichzeitig.',
         'Probiere im Reiter Messen: Miss bei offenem Schalter über den Schalter hinweg (Anschluss 1 gegen 2). Du misst die volle Netzspannung, weil die Trafowicklung die andere Seite mit N verbindet.'],
@@ -1424,7 +1430,7 @@ const Info = (function () {
       titel: 'Netztransformator', bmk: 'T', kurz: 'Setzt die Netzspannung auf eine niedrige Wechselspannung herab und trennt die Kleinspannungsseite galvanisch vom Netz.',
       text: ['Ein Transformator besteht aus zwei Spulen auf einem gemeinsamen Eisenkern aus voneinander isolierten Blechen. Der Wechselstrom in der Primärwicklung erzeugt im Kern ein sich ständig änderndes Magnetfeld. Dieses Feld induziert in der Sekundärwicklung eine Spannung.',
         'Die Spannungen verhalten sich wie die Windungszahlen. Die Frequenz bleibt gleich. Weil sich nur ein sich änderndes Magnetfeld überträgt, funktioniert ein Trafo nur mit Wechselspannung.',
-        'Zwischen Primär- und Sekundärwicklung gibt es keine leitende Verbindung (galvanische Trennung). Deshalb ist die Kleinspannung auf der Sekundärseite berührungssicher.',
+        'Zwischen Primär- und Sekundärwicklung gibt es keine leitende Verbindung (galvanische Trennung). Als Schutz beim Berühren reicht das nur bei einem Sicherheitstransformator (DIN EN 61558-2-6). Er ist besonders sicher isoliert und liefert Schutzkleinspannung (SELV).',
         'Die Nennleistung wird in VA angegeben. Die aufgedruckte Sekundärspannung gilt bei Nennlast. Ohne Last ist sie bei kleinen Trafos merklich höher (Leerlaufspannung). Hinter einem Ladekondensator fließt der Strom nur in kurzen Spitzen, deshalb muss der Trafo etwa für das 1,6- bis 2-Fache der Gleichstromleistung ausgelegt sein.'],
       merke: ['Nur Wechselspannung lässt sich transformieren.', 'Der Trafo liefert eine Wechselspannung mit dem Effektivwert U₂. Am Oszilloskop siehst du den Spitzenwert û₂ = U₂ · √2 (12 V → 17 V).'],
       formel: ['U₁ / U₂ = N₁ / N₂ = I₂ / I₁', 'Beispiel 230 V / 12 V: Übersetzungsverhältnis ü ≈ 19,2'],
@@ -1432,7 +1438,7 @@ const Info = (function () {
       daten: [['Primärspannung', '230 V ~ 50 Hz'], ['Sekundärspannung', '6 … 24 V (einstellbar)'], ['Nennleistung', '5 … 50 VA'], ['Anschlüsse', '1, 2 primär · 3, 4 sekundär']],
     },
     diode: {
-      titel: 'Gleichrichterdiode 1N4007', bmk: 'V', kurz: 'Ein Halbleiterbauteil, das den Strom nur in eine Richtung durchlässt – wie ein Rückschlagventil.',
+      titel: 'Gleichrichterdiode 1N4007', bmk: 'R', kurz: 'Ein Halbleiterbauteil, das den Strom nur in eine Richtung durchlässt – wie ein Rückschlagventil.',
       text: ['Eine Diode besteht aus einer p-leitenden und einer n-leitenden Siliziumschicht. An ihrer Grenze entsteht der pn-Übergang mit einer Sperrschicht. Der Anschluss an der p-Schicht heißt Anode (A), der an der n-Schicht Kathode (K).',
         'Liegt Plus an der Anode, ist die Diode in Durchlassrichtung gepolt. Ab etwa 0,7 V (Silizium) baut sich die Sperrschicht ab und es fließt Strom. Diese Schwellspannung fällt im Betrieb an der Diode ab. Germaniumdioden leiten schon ab etwa 0,3 V.',
         'Liegt Plus an der Kathode, sperrt die Diode. Es fließt nur ein winziger Sperrstrom. Erst bei sehr hoher Sperrspannung bricht sie durch und wird zerstört.',
@@ -1442,7 +1448,7 @@ const Info = (function () {
       daten: [['Durchlassstrom', '1 A'], ['Sperrspannung', '1000 V'], ['Schwellspannung', '≈ 0,7 V (Si)'], ['Sperrstrom', '≈ 10 µA']],
     },
     bruecke: {
-      titel: 'Brückengleichrichter (Graetzschaltung)', bmk: 'V', kurz: 'Vier Dioden in Brückenschaltung nutzen beide Halbwellen der Wechselspannung.',
+      titel: 'Brückengleichrichter (Graetzschaltung)', bmk: 'T', kurz: 'Vier Dioden in Brückenschaltung nutzen beide Halbwellen der Wechselspannung.',
       text: ['In jeder Halbwelle leiten zwei gegenüberliegende Dioden, die beiden anderen sperren. Dadurch fließt der Strom durch die Last immer in dieselbe Richtung. Die negative Halbwelle wird „hochgeklappt“.',
         'Weil der Strom immer durch zwei Dioden fließt, gehen etwa 2 · 0,7 V = 1,4 V verloren. Die Ausgangsspannung pulsiert mit 100 Hz – doppelt so schnell wie beim Einweggleichrichter. Das macht die Glättung leichter.',
         'Die Bezeichnung B80C1500 bedeutet: B = Brückenschaltung, 80 = höchste Anschlusswechselspannung in Volt, C = für kapazitive Last (Ladekondensator) geeignet, 1500 = Dauerstrom in mA.'],
@@ -1469,7 +1475,7 @@ const Info = (function () {
       figs: [figKond], quellen: [Q.l7805, Q.l7800],
     },
     regler: {
-      titel: 'Festspannungsregler 78xx', bmk: 'IC', kurz: 'Ein integrierter Regler, der eine schwankende Eingangsspannung in eine feste, stabile Ausgangsspannung umwandelt.',
+      titel: 'Festspannungsregler 78xx', bmk: 'K', kurz: 'Ein integrierter Regler, der eine schwankende Eingangsspannung in eine feste, stabile Ausgangsspannung umwandelt.',
       text: ['Die Zahl hinter 78 gibt die Ausgangsspannung an: 7805 → 5 V, 7809 → 9 V, 7812 → 12 V. Der Regler hat drei Anschlüsse: Eingang (IN), Masse (GND) und Ausgang (OUT).',
         'Im Inneren vergleicht eine Schaltung die Ausgangsspannung mit einer festen Referenz und steuert einen Längstransistor so, dass am Ausgang immer dieselbe Spannung anliegt – auch wenn Eingangsspannung oder Laststrom schwanken. Die Brummspannung wird dabei stark gedämpft (laut Datenblatt typisch 62 bis 73 dB bei 120 Hz).',
         'Damit der Regler regeln kann, muss die Eingangsspannung immer mindestens etwa 2 V über der Ausgangsspannung liegen (Dropout-Spannung), auch im tiefsten Punkt der Brummspannung. Die höchste Eingangsspannung beträgt 35 V.',
@@ -1551,7 +1557,8 @@ const Lab = (function () {
     { id: 'mittel', name: '3 · Mittelpunkt' },
     { id: 'bruecke', name: '4 · Brücke' },
     { id: 'glatt', name: '5 · Glätten' },
-    { id: 'quiz', name: '6 · Vergleich & Quiz' },
+    { id: 'fehler', name: '6 · Fehler finden' },
+    { id: 'quiz', name: '7 · Vergleich & Quiz' },
   ];
   const L = {
     step: 0, phase: 0, cycle: 0, play: true, speed: 0.25, raf: 0, last: 0, done: {},
@@ -1670,8 +1677,8 @@ const Lab = (function () {
     const fig = `<div class="lab-box"><b>Schaltung: Einweggleichrichter</b><svg viewBox="0 0 520 270">
         ${ac('u_e', 70, 140)}<path class="sym" d="M70 114V60H200M290 60H420V100M420 180V220H70V166"/>
         ${flowPath('fe1', 'M70 114V60H420V220H70V166')}${flowPath('fe2', 'M70 166V220H420V60H70V114')}
-        <g>${dseg(f ? 290 : 200, 60, f ? 200 : 290, 60, 13)}</g><text class="des" x="245" y="38" text-anchor="middle">V1</text>
-        ${res(420, 100, 180, 'R')}<text class="tl" x="470" y="146">u_a</text><path d="M462 110V170M458 162l4 8 4 -8" class="sym thin"/>
+        <g>${dseg(f ? 290 : 200, 60, f ? 200 : 290, 60, 13)}</g><text class="des" x="245" y="38" text-anchor="middle">R1</text>
+        ${res(420, 100, 180, 'RL')}<text class="tl" x="470" y="146">u_a</text><path d="M462 110V170M458 162l4 8 4 -8" class="sym thin"/>
         <text class="val" x="260" y="256" text-anchor="middle" id="estate"></text></svg>
       <div class="lab-ctrl"><button class="btn" data-lab="play">${L.play ? '❚❚ Pause' : '▶ Abspielen'}</button><button class="btn" data-lab="stepf">Einzelschritt ▸</button><button class="btn" data-lab="eflip">Diode umdrehen</button>
         <label>Zeitlupe <input type="range" id="spd" min="0.05" max="1" step="0.05" value="${L.speed}"></label></div></div>
@@ -1691,7 +1698,7 @@ const Lab = (function () {
     show('fe1', cond && !f); show('fe2', cond && f);
     const ua = f ? Math.min(0, u + VF) : Math.max(0, u - VF);
     txt('re1', fmt(u, 1) + ' V'); txt('re2', fmt(ua, 1) + ' V'); txt('re3', fmt((f ? -1 : 1) * (UPK - VF) / Math.PI, 1) + ' V');
-    txt('estate', (u >= 0 ? 'Positive Halbwelle: ' : 'Negative Halbwelle: ') + (cond ? 'V1 leitet.' : 'V1 sperrt – kein Strom.'));
+    txt('estate', (u >= 0 ? 'Positive Halbwelle: ' : 'Negative Halbwelle: ') + (cond ? 'R1 leitet.' : 'R1 sperrt – kein Strom.'));
     const out = sig((p) => { const x = UPK * Math.sin(p); return f ? Math.min(0, x + VF) : Math.max(0, x - VF); });
     scopeL([{ w: uIn, color: '#5ad1ff', width: 1.4 }, { w: out, color: '#f4d03f', width: 2.4 }]);
     if (L.cycle >= 1) L.e.tasks.a = true;
@@ -1711,8 +1718,8 @@ const Lab = (function () {
         <path class="sym" d="M112 60H210M290 60H440V80M440 130V150H112M112 240H210M290 240H340V60"/>
         ${flowPath('fm1', 'M112 60H440V150H112')}${flowPath('fm2', 'M112 240H340V60H440V150H112')}
         <g>${dseg(210, 60, 290, 60, 12)}</g><g>${dseg(210, 240, 290, 240, 12)}</g>${dot(340, 60)}${dot(112, 150)}
-        <text class="des" x="250" y="40" text-anchor="middle">V1</text><text class="des" x="250" y="272" text-anchor="middle">V2</text>
-        ${res(440, 80, 130, 'R')}<text class="tl" x="122" y="100">a</text><text class="tl" x="122" y="168">M</text><text class="tl" x="122" y="226">b</text>
+        <text class="des" x="250" y="40" text-anchor="middle">R1</text><text class="des" x="250" y="272" text-anchor="middle">R2</text>
+        ${res(440, 80, 130, 'RL')}<text class="tl" x="122" y="100">a</text><text class="tl" x="122" y="168">M</text><text class="tl" x="122" y="226">b</text>
         <text class="val" x="130" y="128">12 V</text><text class="val" x="130" y="198">12 V</text>
         <path id="cupH" d="${coil(112, 60, 6)}" style="fill:none;stroke:var(--accent);stroke-width:3.4;display:none"/><path id="cloH" d="${coil(112, 150, 6)}" style="fill:none;stroke:var(--accent);stroke-width:3.4;display:none"/>
         <text class="val" x="300" y="292" text-anchor="middle" id="mstate"></text></svg>
@@ -1721,7 +1728,7 @@ const Lab = (function () {
       <div class="lab-read"><div><span>Leitende Diode</span><b id="rm1"></b></div><div><span>Ausgang jetzt</span><b id="rm2"></b></div><div><span>Brummfrequenz</span><b>100 Hz</b></div></div></div>`;
     const text = `<span class="kicker">Schritt 3</span><h3>Zwei Dioden: die Mittelpunktschaltung</h3>
       <p>Um auch die negative Halbwelle zu nutzen, braucht der Trafo eine <b>Mittelanzapfung M</b>: Die Sekundärwicklung besteht aus zwei gleichen Hälften (2 × 12 V). Gegenüber M sind die Enden a und b immer entgegengesetzt gepolt.</p>
-      <p>In der einen Halbwelle ist a positiv: <b>V1</b> leitet und die obere Wicklungshälfte liefert den Strom. In der anderen Halbwelle ist b positiv: <b>V2</b> leitet, die untere Hälfte arbeitet.</p>
+      <p>In der einen Halbwelle ist a positiv: <b>R1</b> leitet und die obere Wicklungshälfte liefert den Strom. In der anderen Halbwelle ist b positiv: <b>R2</b> leitet, die untere Hälfte arbeitet.</p>
       <p>Der Strom fließt durch den Widerstand immer in dieselbe Richtung. Es kommen jetzt zwei Buckel pro Periode an – die Brummfrequenz verdoppelt sich auf <b>100 Hz</b>.</p>
       <h4>Vor- und Nachteile</h4><ul><li>Im Strompfad liegt nur eine Diode (0,7 V Verlust).</li><li>Der Trafo braucht die doppelte Wicklung, jede Hälfte arbeitet nur in jeder zweiten Halbwelle – der Trafo wird schlecht ausgenutzt.</li><li>Die Dioden müssen die doppelte Spitzenspannung sperren.</li></ul>
       <p>Geht das auch mit einer einfachen Wicklung? Ja – mit vier Dioden. Weiter zum nächsten Schritt!</p>`;
@@ -1732,8 +1739,8 @@ const Lab = (function () {
     show('fm1', c1); show('fm2', c2);
     const a = document.getElementById('cupH'), b = document.getElementById('cloH');
     if (a) a.style.display = c1 ? '' : 'none'; if (b) b.style.display = c2 ? '' : 'none';
-    txt('rm1', c1 ? 'V1 (a positiv)' : c2 ? 'V2 (b positiv)' : 'keine'); txt('rm2', fmt(Math.max(0, Math.abs(u) - VF), 1) + ' V');
-    txt('mstate', c1 ? 'a ist positiv gegen M: V1 leitet, V2 sperrt.' : c2 ? 'b ist positiv gegen M: V2 leitet, V1 sperrt.' : 'Nulldurchgang: Keine Diode leitet.');
+    txt('rm1', c1 ? 'R1 (a positiv)' : c2 ? 'R2 (b positiv)' : 'keine'); txt('rm2', fmt(Math.max(0, Math.abs(u) - VF), 1) + ' V');
+    txt('mstate', c1 ? 'a ist positiv gegen M: R1 leitet, R2 sperrt.' : c2 ? 'b ist positiv gegen M: R2 leitet, R1 sperrt.' : 'Nulldurchgang: Keine Diode leitet.');
     scopeL([{ w: uIn, color: '#5ad1ff', width: 1.4 }, { w: sig((p) => Math.max(0, Math.abs(UPK * Math.sin(p)) - VF)), color: '#f4d03f', width: 2.4 }]);
     if (L.cycle >= 1) L.done[2] = true;
   }
@@ -1745,14 +1752,14 @@ const Lab = (function () {
     const dio = Object.entries(BD).map(([n, [x1, y1, x2, y2]]) => {
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, ox = (mx < 250 ? -24 : 24), oy = (my < 160 ? -14 : 22);
       const picked = b.pick.has(n);
-      return `<g class="${puz ? 'dpick' : ''}" data-diode="${n}" id="g${n}">${puz ? `<path d="M${x1} ${y1}L${x2} ${y2}" style="stroke:transparent;stroke-width:22"/>` : ''}<g id="hl${n}">${dseg(x1, y1, x2, y2, 12)}</g>${picked ? `<circle cx="${mx}" cy="${my}" r="20" style="fill:none;stroke:var(--accent);stroke-width:3"/>` : ''}<text class="des" x="${mx + ox}" y="${my + oy}" text-anchor="middle">${n}</text></g>`;
+      return `<g class="${puz ? 'dpick' : ''}" data-diode="${n}" id="g${n}">${puz ? `<path d="M${x1} ${y1}L${x2} ${y2}" style="stroke:transparent;stroke-width:22"/>` : ''}<g id="hl${n}">${dseg(x1, y1, x2, y2, 12)}</g>${picked ? `<circle cx="${mx}" cy="${my}" r="20" style="fill:none;stroke:var(--accent);stroke-width:3"/>` : ''}<text class="des" x="${mx + ox}" y="${my + oy}" text-anchor="middle">${n.replace('D', 'R')}</text></g>`;
     }).join('');
     const fig = `<div class="lab-box"><b>Schaltung: Brückengleichrichter (Graetzschaltung, B2)</b><svg viewBox="0 0 540 320" id="bsvg">
         ${ac('u_e', 60, 160)}<path class="sym" d="M60 134V60H250M60 186V260H250M350 160H470V180M470 240V290H150V160"/>
         ${dot(250, 60)}${dot(250, 260)}${dot(350, 160)}${dot(150, 160)}
         ${flowPath('fb1', 'M60 134V60H250L350 160H470V290H150V160L250 260H60V186')}${flowPath('fb2', 'M60 186V260H250L350 160H470V290H150V160L250 60H60V134')}
         ${dio}
-        ${res(470, 180, 240, 'R')}<text class="tl" x="358" y="152">+</text><text class="tl" x="134" y="152">−</text>
+        ${res(470, 180, 240, 'RL')}<text class="tl" x="358" y="152">+</text><text class="tl" x="134" y="152">−</text>
         <text class="val" x="270" y="314" text-anchor="middle" id="bstate"></text></svg>
       <div class="lab-ctrl">${puz ? `<button class="btn primary" data-lab="pcheck">Auswahl prüfen</button><button class="btn" data-lab="pquit">Rätsel beenden</button>` : `<button class="btn" data-lab="play">${L.play ? '❚❚ Pause' : '▶ Abspielen'}</button><button class="btn" data-lab="stepf">Einzelschritt ▸</button><label>Zeitlupe <input type="range" id="spd" min="0.05" max="1" step="0.05" value="${L.speed}"></label>`}</div>
       ${b.msg ? `<p class="small" style="margin:8px 0 0;font-weight:600;color:${b.msgOk ? 'var(--ok)' : 'var(--bad)'}">${esc(b.msg)}</p>` : ''}</div>
@@ -1783,8 +1790,8 @@ const Lab = (function () {
       const g = document.getElementById('hl' + n);
       if (g) g.querySelectorAll('.dmark').forEach((m) => { m.style.stroke = on ? 'var(--accent)' : ''; m.style.fill = on && m.classList.contains('symk') ? 'var(--accent)' : ''; });
     }
-    txt('rb1', c1 ? 'D1 und D3' : c2 ? 'D2 und D4' : 'keine'); txt('rb2', fmt(Math.max(0, Math.abs(u) - 2 * VF), 1) + ' V');
-    txt('bstate', c1 ? 'Positive Halbwelle: D1 und D3 leiten, D2 und D4 sperren.' : c2 ? 'Negative Halbwelle: D2 und D4 leiten, D1 und D3 sperren.' : 'Nulldurchgang: Unter 1,4 V leitet keine Diode.');
+    txt('rb1', c1 ? 'R1 und R3' : c2 ? 'R2 und R4' : 'keine'); txt('rb2', fmt(Math.max(0, Math.abs(u) - 2 * VF), 1) + ' V');
+    txt('bstate', c1 ? 'Positive Halbwelle: R1 und R3 leiten, R2 und R4 sperren.' : c2 ? 'Negative Halbwelle: R2 und R4 leiten, R1 und R3 sperren.' : 'Nulldurchgang: Unter 1,4 V leitet keine Diode.');
     scopeL([{ w: uIn, color: '#5ad1ff', width: 1.4 }, { w: sig((p) => Math.max(0, Math.abs(UPK * Math.sin(p)) - 2 * VF)), color: '#f4d03f', width: 2.4 }]);
     if (b.solved.pos && b.solved.neg) L.done[3] = true;
   }
@@ -1798,7 +1805,7 @@ const Lab = (function () {
         <path class="sym" d="M220 55H440V75M220 135H440V125M310 55V82M310 98V135"/>${dot(310, 55)}${dot(310, 135)}
         <path d="M290 82H330" style="stroke:var(--ink);stroke-width:3"/><rect x="290" y="92" width="40" height="6" class="symk"/><text class="tl" x="294" y="76">+</text>
         <text class="val" x="286" y="112" text-anchor="end" id="gcl">C</text>
-        ${res(440, 75, 125, 'R')}<text class="val" x="460" y="140" id="grl"></text></svg>
+        ${res(440, 75, 125, 'RL')}<text class="val" x="460" y="140" id="grl"></text></svg>
       <div class="lab-ctrl"><label>Kapazität C <input type="range" id="gc" min="0" max="${CS.length - 1}" step="1" value="${g.ci}"><output id="gco"></output></label>
         <label>Last R <input type="range" id="gr" min="0" max="${RS.length - 1}" step="1" value="${g.ri}"><output id="gro"></output></label></div></div>
       <div class="lab-box"><b>Oszilloskop: Spannungen</b><div class="scope"><canvas id="lsc"></canvas><div class="scope-foot"><span><i style="background:#5ad1ff"></i>gleichgerichtet ohne C</span><span><i style="background:#f4d03f"></i>Ausgang mit C</span></div></div>
@@ -1831,6 +1838,37 @@ const Lab = (function () {
     if (g.tasks.a && g.tasks.b && g.tasks.c) L.done[4] = true;
   }
 
+  /* --- Fehler am Oszilloskop finden */
+  const FALL = [
+    { id: 'ok', t: 'Alles in Ordnung', c: 470, e: 'Alle 10 ms kommt ein neuer Buckel (100 Hz). Die Brummspannung ist klein.' },
+    { id: 'diode', t: 'Eine Diode der Brücke ist unterbrochen', c: 470, halb: true, e: 'Nur noch alle 20 ms lädt sich der Elko auf (50 Hz). Eine Halbwelle fehlt. Die Brummspannung ist etwa doppelt so groß.' },
+    { id: 'elko', t: 'Der Elko ist unterbrochen', c: 0, e: 'Die Spannung fällt zwischen den Buckeln bis auf 0 V. Es wird nichts geglättet.' },
+    { id: 'beide', t: 'Eine Diode und der Elko sind unterbrochen', c: 0, halb: true, e: 'Nur alle 20 ms kommt ein Buckel. Dazwischen sind es 0 V.' },
+    { id: 'alt', t: 'Der Elko ist alt und hat zu wenig Kapazität', c: 100, e: 'Es bleibt bei 100 Hz, beide Halbwellen sind da. Aber die Brummspannung ist viel zu groß.' },
+  ];
+  function fallSignal(f) {
+    const Ri = 0.3, dt = 0.02 / 1000, R = 100, out = new Float32Array(N); let v = 0;
+    for (let k = 0; k < 10000; k++) {
+      const s = UPK * Math.sin(2 * Math.PI * (k % 1000) / 1000), r = (f.halb ? s : Math.abs(s)) - 2 * VF;
+      if (f.c > 0) { const i = r > v ? (r - v) / Ri : 0; v += (i - v / R) * dt / (f.c * 1e-6); if (v < 0) v = 0; } else v = Math.max(0, r) * R / (R + Ri);
+      if (k >= 8000 && (k - 8000) % 5 === 0) out[(k - 8000) / 5] = v;
+    }
+    return out;
+  }
+  function neuerFall() { const alt = L.f && L.f.i; let i; do i = Math.floor(Math.random() * FALL.length); while (i === alt); L.f = { i, w: null, n: L.f ? L.f.n : 0, falsch: 0 }; }
+  function pageFehler() {
+    if (!L.f) neuerFall();
+    const f = FALL[L.f.i], ok = L.f.w === f.id;
+    const text = `<span class="kicker">Schritt 6</span><h3>Fehler am Oszilloskop finden</h3>
+      <p>Das Netzteil hat eine Brücke, einen Elko (470 µF) und eine Last (100 Ω). Sieh dir das Bild an. Was ist los?</p>
+      <div class="quiz"><fieldset><legend>Was stimmt?</legend>${FALL.map((x) => `<label><input type="radio" name="fall" value="${x.id}" data-fall="1"${L.f.w === x.id ? ' checked' : ''}${ok ? ' disabled' : ''}> ${esc(x.t)}</label>`).join('')}
+      ${L.f.w ? `<div class="fb ${ok ? 'ok' : 'bad'}">${ok ? '✓ Richtig. ' + esc(f.e) : '✗ Noch nicht. ' + (L.f.falsch > 1 ? 'Zähle die Buckel in 40 ms: 4 Buckel sind 100 Hz, 2 Buckel sind 50 Hz. Fällt die Linie bis auf 0 V?' : 'Achte auf zwei Dinge: Wie viele Buckel siehst du? Wie tief fällt die Linie?')}</div>` : ''}</fieldset></div>
+      ${ok ? '<button class="btn primary" data-lab="fneu">Nächster Fall</button>' : ''}<p class="req-sum">${L.f.n} gefunden</p>`;
+    const fig = `<div class="lab-box"><b>Oszilloskop: Spannung am Elko (40 ms)</b><div class="scope"><canvas id="lsc"></canvas><div class="scope-foot"><span><i style="background:#f4d03f"></i>Ausgang des Netzteils</span>${ok ? '<span><i style="background:#5ad1ff"></i>so wäre es ohne Fehler</span>' : ''}</div></div></div>`;
+    return [text, fig];
+  }
+  function updFehler() { const f = FALL[L.f.i], ch = [{ w: fallSignal(f), color: '#f4d03f', width: 2.4 }]; if (L.f.w === f.id && f.id !== 'ok') ch.unshift({ w: fallSignal(FALL[0]), color: '#5ad1ff', width: 1.2, dash: true }); scopeL(ch); }
+
   /* --- Vergleich und Quiz */
   const QUIZ = [
     { q: 'Wann leitet eine Silizium-Diode?', a: ['Wenn an der Kathode Plus liegt', 'Wenn die Anode um mehr als etwa 0,7 V positiver ist als die Kathode', 'Immer, sobald Spannung anliegt'], r: 1, e: 'Durchlassrichtung: Plus an der Anode, und die Schwellspannung von etwa 0,7 V muss überschritten sein.' },
@@ -1840,7 +1878,7 @@ const Lab = (function () {
     { q: 'Ein Trafo liefert 12 V ~. Etwa welche Gleichspannung misst du ohne Last hinter Brücke und Elko?', a: ['12 V', 'etwa 15,5 V', '24 V'], r: 1, e: 'Der Elko lädt sich auf den Spitzenwert auf: 12 V · √2 ≈ 17 V, minus 2 · 0,7 V ≈ 15,6 V.' },
   ];
   function pageQuiz() {
-    const text = `<span class="kicker">Schritt 6</span><h3>Vergleich der Gleichrichterschaltungen</h3>
+    const text = `<span class="kicker">Schritt 7</span><h3>Vergleich der Gleichrichterschaltungen</h3>
       <table class="cmp"><thead><tr><th></th><th>Einweg (E1)</th><th>Mittelpunkt (M2)</th><th>Brücke (B2)</th></tr></thead><tbody>
       <tr><td>Dioden</td><td>1</td><td>2</td><td>4</td></tr><tr><td>Trafo</td><td>einfache Wicklung</td><td>Mittelanzapfung (2 × U)</td><td>einfache Wicklung</td></tr>
       <tr><td>Genutzte Halbwellen</td><td>eine</td><td>beide</td><td>beide</td></tr><tr><td>Brummfrequenz</td><td>50 Hz</td><td>100 Hz</td><td>100 Hz</td></tr>
@@ -1855,8 +1893,8 @@ const Lab = (function () {
   }
 
   /* ------------------------------------------------ Rahmen */
-  const PAGES = [pageDiode, pageEinweg, pageMittel, pageBruecke, pageGlatt, pageQuiz];
-  const UPD = [updDiode, updEinweg, updMittel, updBruecke, updGlatt, () => {}];
+  const PAGES = [pageDiode, pageEinweg, pageMittel, pageBruecke, pageGlatt, pageFehler, pageQuiz];
+  const UPD = [updDiode, updEinweg, updMittel, updBruecke, updGlatt, updFehler, () => {}];
   function scopeL(chans) {
     const cv = document.getElementById('lsc'); if (!cv) return;
     const anim = L.step >= 1 && L.step <= 3 && !(L.step === 3 && L.b.puzzle);
@@ -1897,6 +1935,7 @@ const Lab = (function () {
     else if (a === 'pol') { L.d.pol *= -1; render(); }
     else if (a === 'flip') { L.d.flip = !L.d.flip; render(); }
     else if (a === 'eflip') { L.e.flip = !L.e.flip; render(); }
+    else if (a === 'fneu') { neuerFall(); render(); }
     else if (a === 'play') { L.play = !L.play; render(); }
     else if (a === 'stepf') { L.play = false; L.phase += 1 / 16; if (L.phase >= 1) { L.phase -= 1; L.cycle++; } render(); }
     else if (a === 'puz') { L.b.puzzle = b.dataset.h; L.b.pick = new Set(); L.b.msg = ''; render(); }
@@ -1916,23 +1955,23 @@ const Lab = (function () {
     else if (id === 'gc') { L.g.ci = Number(e.target.value); updGlatt(); }
     else if (id === 'gr') { L.g.ri = Number(e.target.value); updGlatt(); }
   });
-  el.addEventListener('change', (e) => { const q = e.target.dataset.quiz; if (q != null) { L.q[q] = Number(e.target.value); if (Object.keys(L.q).length === QUIZ.length) L.done[5] = true; render(); } });
+  el.addEventListener('change', (e) => { const q = e.target.dataset.quiz; if (q != null) { L.q[q] = Number(e.target.value); if (Object.keys(L.q).length === QUIZ.length) L.done[6] = true; render(); } if (e.target.dataset.fall) { L.f.w = e.target.value; if (L.f.w === FALL[L.f.i].id) { L.f.n++; if (L.f.n >= 3) L.done[5] = true; } else L.f.falsch++; render(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) close(); });
   window.addEventListener('resize', () => { if (!el.hidden) UPD[L.step](); });
-  return { open, close, L, solveDiode, smooth };
+  return { open, close, L, solveDiode, smooth, FALL, fallSignal };
 })();
 /* ================================================================ Aufgaben mit Prüfungen und Musterlösungen */
-const PRIM_W = ['X1.L-F1.1', 'F1.2-S1.1', 'S1.2-T1.1', 'X1.N-T1.2'];
-const PRIM_C = [['sich', 'F1', 220, 160, { rating: 0.125 }], ['schalter', 'S1', 360, 160], ['trafo', 'T1', 520, 170, { u2: 12, va: 20 }]];
+const PRIM_W = ['X1.L-F1.1', 'F1.2-Q1.1', 'Q1.2-T1.1', 'X1.N-T1.2'];
+const PRIM_C = [['sich', 'F1', 220, 160, { rating: 0.125 }], ['schalter', 'Q1', 360, 160], ['trafo', 'T1', 520, 170, { u2: 12, va: 20 }]];
 const BASE_LABELS = ['Feinsicherung im Außenleiter L vor dem Transformator', 'Netzschalter schaltet den Transformator', 'Transformator primär an L und N angeschlossen', 'Sicherungswert passt zum Transformator', 'Kein Kurzschluss, keine Verpolung'];
-const BASE_HINTS = ['Netzseite: X1.L → Feinsicherung F1 → Netzschalter S1 → T1 Anschluss 1, X1.N → T1 Anschluss 2. PE bleibt hier frei (Schutzklasse II).', 'Sicherung: Nennstrom des Trafos primär I = S / 230 V (20 VA → 87 mA). Wähle eine träge Feinsicherung, die etwas darüber liegt (z. B. T 125 mA).'];
+const BASE_HINTS = ['Netzseite: X1.L → Feinsicherung F1 → Netzschalter Q1 → T1 Anschluss 1, X1.N → T1 Anschluss 2. PE bleibt hier frei (Schutzklasse II).', 'Sicherung: Nennstrom des Trafos primär I = S / 230 V (20 VA → 87 mA). Wähle eine träge Feinsicherung, die etwas darüber liegt (z. B. T 125 mA).'];
 
 const TASKS = [
   {
     id: 'trafo', title: 'Netzseite und Transformator', level: 1,
     kurz: 'Netzspannung über Sicherung und Schalter auf den Trafo.',
-    desc: ['230 V ~ geht über F1 und S1 zum Trafo T1. T1 macht daraus 12 V ~.', 'Schalte im Reiter Messen S1 ein. Miss am Netz und nach dem Trafo. Vergleiche Effektivwert und Spitzenwert.'],
-    legend: ['F1 · Feinsicherung (träge)', 'S1 · Netzschalter', 'T1 · Transformator 230 V / 12 V, 20 VA'],
+    desc: ['230 V ~ geht über F1 und Q1 zum Trafo T1. T1 macht daraus 12 V ~.', 'Schalte im Reiter Messen Q1 ein. Miss am Netz und nach dem Trafo. Vergleiche Effektivwert und Spitzenwert.'],
+    legend: ['F1 · Feinsicherung (träge)', 'Q1 · Netzschalter', 'T1 · Transformator 230 V / 12 V, 20 VA'],
     hints: BASE_HINTS.concat(['Spitzenwert û = U · √2: Netz 325 V, Trafo 17 V.']),
     labels: BASE_LABELS.concat(['Messung am Netz: Wechselspannung ≈ 230 V', 'Messung nach dem Transformator: Wechselspannung ≈ 12 V']),
     parts: PRIM_C,
@@ -1942,12 +1981,12 @@ const TASKS = [
   {
     id: 'einweg', title: 'Einweggleichrichter', level: 2,
     kurz: 'Eine Diode lässt nur eine Halbwelle durch.',
-    desc: ['Die Diode V1 lässt nur die positive Halbwelle zum Lastwiderstand R1 (100 Ω).', 'Miss nach dem Trafo und nach der Diode. Achte auf Form, Mittelwert und Frequenz.'],
-    legend: ['F1 · Feinsicherung', 'S1 · Netzschalter', 'T1 · Transformator 230 V / 12 V', 'V1 · Diode 1N4007', 'R1 · Lastwiderstand 100 Ω'],
+    desc: ['Die Diode R2 lässt nur die positive Halbwelle zum Lastwiderstand R1 (100 Ω).', 'Miss nach dem Trafo und nach der Diode. Achte auf Form, Mittelwert und Frequenz.'],
+    legend: ['F1 · Feinsicherung', 'Q1 · Netzschalter', 'T1 · Transformator 230 V / 12 V', 'R2 · Diode 1N4007', 'R1 · Lastwiderstand 100 Ω'],
     hints: BASE_HINTS.concat(['Anode A an T1.3, Kathode K an R1.1. R1.2 an T1.4.', 'Der Ring markiert die Kathode K.']),
     labels: BASE_LABELS.concat(['Diode an der Trafo-Sekundärseite (Einweggleichrichter)', 'Lastwiderstand am Ausgang der Diode', 'Messung nach dem Transformator', 'Messung nach der Diode: pulsierende Gleichspannung, 50 Hz']),
-    parts: PRIM_C.concat([['diode', 'V1', 740, 160], ['last', 'R1', 960, 260, { r: 100 }]]),
-    solution: { comps: PRIM_C.concat([['diode', 'V1', 740, 160], ['last', 'R1', 960, 260, { r: 100 }]]), wires: PRIM_W.concat(['T1.3-V1.A', 'V1.K-R1.1', 'R1.2-T1.4']) },
+    parts: PRIM_C.concat([['diode', 'R2', 740, 160], ['last', 'R1', 960, 260, { r: 100 }]]),
+    solution: { comps: PRIM_C.concat([['diode', 'R2', 740, 160], ['last', 'R1', 960, 260, { r: 100 }]]), wires: PRIM_W.concat(['T1.3-R2.A', 'R2.K-R1.1', 'R1.2-T1.4']) },
     check(x) {
       return [x.item('Diode an der Trafo-Sekundärseite (Einweggleichrichter)', x.res.mode === 'E1' && x.res.info.e1fwd, x.res.mode === 'E1' ? 'Die Diode ist verkehrt herum eingebaut: Anode A gehört an den Trafo.' : 'Verbinde die Anode A der Diode mit T1 Anschluss 3.'),
         x.loadOn('Lastwiderstand am Ausgang der Diode', 'Pp', 'Pm'),
@@ -1958,12 +1997,12 @@ const TASKS = [
   {
     id: 'bruecke', title: 'Brückengleichrichter', level: 2,
     kurz: 'Vier Dioden nutzen beide Halbwellen.',
-    desc: ['Der Brückengleichrichter V1 hat vier Dioden. Der Strom durch R1 (100 Ω) fließt immer in dieselbe Richtung.', 'Miss nach dem Gleichrichter und an R1. Vergleiche mit dem Einweggleichrichter.'],
-    legend: ['F1 · Feinsicherung', 'S1 · Netzschalter', 'T1 · Transformator 230 V / 12 V', 'V1 · Brückengleichrichter B80C1500', 'R1 · Lastwiderstand 100 Ω'],
+    desc: ['Der Brückengleichrichter T2 hat vier Dioden. Der Strom durch R1 (100 Ω) fließt immer in dieselbe Richtung.', 'Miss nach dem Gleichrichter und an R1. Vergleiche mit dem Einweggleichrichter.'],
+    legend: ['F1 · Feinsicherung', 'Q1 · Netzschalter', 'T1 · Transformator 230 V / 12 V', 'T2 · Brückengleichrichter B80C1500', 'R1 · Lastwiderstand 100 Ω'],
     hints: BASE_HINTS.concat(['T1.3 und T1.4 an ~ ~. Plus und Minus an R1.']),
     labels: BASE_LABELS.concat(['Brückengleichrichter an der Trafo-Sekundärseite', 'Lastwiderstand an + und −', 'Messung nach dem Brückengleichrichter: pulsierend, 100 Hz', 'Messung am Lastwiderstand']),
-    parts: PRIM_C.concat([['bruecke', 'V1', 740, 170], ['last', 'R1', 960, 260, { r: 100 }]]),
-    solution: { comps: PRIM_C.concat([['bruecke', 'V1', 740, 170], ['last', 'R1', 960, 260, { r: 100 }]]), wires: PRIM_W.concat(['T1.3-V1.~1', 'T1.4-V1.~2', 'V1.+-R1.1', 'V1.--R1.2']) },
+    parts: PRIM_C.concat([['bruecke', 'T2', 740, 170], ['last', 'R1', 960, 260, { r: 100 }]]),
+    solution: { comps: PRIM_C.concat([['bruecke', 'T2', 740, 170], ['last', 'R1', 960, 260, { r: 100 }]]), wires: PRIM_W.concat(['T1.3-T2.~1', 'T1.4-T2.~2', 'T2.+-R1.1', 'T2.--R1.2']) },
     check(x) {
       return [x.item('Brückengleichrichter an der Trafo-Sekundärseite', x.res.mode === 'B2', 'Beide Anschlüsse ~ des Brückengleichrichters gehören an T1 Anschluss 3 und 4.'),
         x.loadOn('Lastwiderstand an + und −', 'Pp', 'Pm'),
@@ -1975,16 +2014,16 @@ const TASKS = [
     id: 'glaettung', title: 'Glättung mit Ladekondensator', level: 3,
     kurz: 'Der Elko füllt die Lücken zwischen den Halbwellen.',
     desc: ['Der Elko C1 liegt parallel zum Ausgang. Er glättet die Spannung für R1 (47 Ω).', 'Wähle C1 so, dass die Brummspannung höchstens 1,5 V (Spitze–Spitze) beträgt. Achte auf die Polung und die Spannungsfestigkeit.', 'Faustformel: U_Br ≈ I / (100 Hz · C).'],
-    legend: ['F1 · Feinsicherung', 'S1 · Netzschalter', 'T1 · Transformator 230 V / 12 V', 'V1 · Brückengleichrichter', 'C1 · Elko (Wert selbst wählen)', 'R1 · Lastwiderstand 47 Ω'],
-    hints: BASE_HINTS.concat(['C1 + an V1 +, C1 − an V1 −. Der weiße Streifen ist Minus.', 'Strom: 15 V / 47 Ω ≈ 0,32 A. C ≥ 0,32 A / (100 Hz · 1,5 V) ≈ 2100 µF.', 'Spitze hinter der Brücke ≈ 15,5 V. Mit 20 % Reserve: mindestens 25 V.']),
+    legend: ['F1 · Feinsicherung', 'Q1 · Netzschalter', 'T1 · Transformator 230 V / 12 V', 'T2 · Brückengleichrichter', 'C1 · Elko (Wert selbst wählen)', 'R1 · Lastwiderstand 47 Ω'],
+    hints: BASE_HINTS.concat(['C1 + an T2 +, C1 − an T2 −. Der weiße Streifen ist Minus.', 'Strom: 15 V / 47 Ω ≈ 0,32 A. C ≥ 0,32 A / (100 Hz · 1,5 V) ≈ 2100 µF.', 'Spitze hinter der Brücke ≈ 15,5 V. Mit 20 % Reserve: mindestens 25 V.']),
     labels: BASE_LABELS.concat(['Brückengleichrichter angeschlossen', 'Elko richtig gepolt parallel zum Ausgang', 'Spannungsfestigkeit des Elkos mit Reserve (≥ 1,2 · û)', 'Lastwiderstand 47 Ω am Ausgang', 'Brummspannung höchstens 1,5 V (Spitze–Spitze)', 'Messung nach dem Elko: geglättete Gleichspannung', 'Messung am Lastwiderstand']),
-    parts: PRIM_C.concat([['bruecke', 'V1', 740, 170], ['elko', 'C1', 960, 260, { c: 470, u: 16 }], ['last', 'R1', 1100, 260, { r: 47 }]]),
-    solution: { comps: PRIM_C.concat([['bruecke', 'V1', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 25 }], ['last', 'R1', 1100, 260, { r: 47 }]]), wires: PRIM_W.concat(['T1.3-V1.~1', 'T1.4-V1.~2', 'V1.+-C1.+', 'V1.--C1.-', 'C1.+-R1.1', 'C1.--R1.2']) },
+    parts: PRIM_C.concat([['bruecke', 'T2', 740, 170], ['elko', 'C1', 960, 260, { c: 470, u: 16 }], ['last', 'R1', 1100, 260, { r: 47 }]]),
+    solution: { comps: PRIM_C.concat([['bruecke', 'T2', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 25 }], ['last', 'R1', 1100, 260, { r: 47 }]]), wires: PRIM_W.concat(['T1.3-T2.~1', 'T1.4-T2.~2', 'T2.+-C1.+', 'T2.--C1.-', 'C1.+-R1.1', 'C1.--R1.2']) },
     check(x) {
       const e = x.elkoMain();
       const rip = x.out('last');
       return [x.item('Brückengleichrichter angeschlossen', x.res.mode === 'B2', 'Der Brückengleichrichter muss an T1 Anschluss 3 und 4 liegen.'),
-        x.item('Elko richtig gepolt parallel zum Ausgang', !!e, 'C1 + an V1 +, C1 − an V1 −.'),
+        x.item('Elko richtig gepolt parallel zum Ausgang', !!e, 'C1 + an T2 +, C1 − an T2 −.'),
         x.elkoRating(),
         x.loadOn('Lastwiderstand 47 Ω am Ausgang', 'Pp', 'Pm', 47),
         x.item('Brummspannung höchstens 1,5 V (Spitze–Spitze)', rip && rip.ok && rip.pp <= 1.5 && e, rip && rip.ok ? 'Die Brummspannung beträgt ' + Engine.fmt(rip.pp, 2) + ' V. Nimm einen größeren Elko.' : 'Erst messbar, wenn Elko und Last angeschlossen sind.'),
@@ -1995,14 +2034,14 @@ const TASKS = [
   {
     id: 'regler', title: 'Stabilisierung mit 7805', level: 4,
     kurz: 'Ein Regler macht daraus stabile 5 V.',
-    desc: ['Der Regler IC1 (7805) macht aus der welligen Spannung glatte 5 V. Überschüssige Spannung wird zu Wärme: P = (U_E − U_A) · I.', 'Setze 0,33 µF an den Eingang und 0,1 µF an den Ausgang. Last: R1 = 22 Ω.', 'Braucht der Regler einen Kühlkörper? Ohne Kühlkörper hält er etwa 1,5 W aus.'],
-    legend: ['F1, S1, T1 · Netzseite und Trafo 12 V', 'V1 · Brückengleichrichter', 'C1 · Elko 2200 µF / 25 V', 'C2 · Keramikkondensator 330 nF (Eingang)', 'IC1 · Festspannungsregler 7805', 'C3 · Keramikkondensator 100 nF (Ausgang)', 'R1 · Lastwiderstand 22 Ω'],
+    desc: ['Der Regler K1 (7805) macht aus der welligen Spannung glatte 5 V. Überschüssige Spannung wird zu Wärme: P = (U_E − U_A) · I.', 'Setze 0,33 µF an den Eingang und 0,1 µF an den Ausgang. Last: R1 = 22 Ω.', 'Braucht der Regler einen Kühlkörper? Ohne Kühlkörper hält er etwa 1,5 W aus.'],
+    legend: ['F1, Q1, T1 · Netzseite und Trafo 12 V', 'T2 · Brückengleichrichter', 'C1 · Elko 2200 µF / 25 V', 'C2 · Keramikkondensator 330 nF (Eingang)', 'K1 · Festspannungsregler 7805', 'C3 · Keramikkondensator 100 nF (Ausgang)', 'R1 · Lastwiderstand 22 Ω'],
     hints: BASE_HINTS.concat(['IN an Plus, GND an Minus, OUT an R1.1. R1.2 an Minus.', 'C2 zwischen IN und GND, C3 zwischen OUT und GND.', 'Verlust ≈ (14,7 V − 5 V) · 0,23 A ≈ 2,2 W → Kühlkörper nötig.']),
     labels: BASE_LABELS.concat(['Gleichrichter und Ladeelko angeschlossen', 'Spannungsregler 7805 richtig angeschlossen (IN, GND, OUT)', 'Keramikkondensatoren an Eingang und Ausgang des Reglers', 'Lastwiderstand 22 Ω am Reglerausgang', 'Ausgangsspannung 5 V (± 5 %), Brummspannung < 10 mV', 'Regler bleibt in der Regelung (Eingang ≥ 7 V)', 'Verlustleistung beherrscht (Kühlkörper ab 1,5 W)', 'Messung vor dem Regler (am Elko)', 'Messung nach dem Regler: stabile 5 V', 'Messung am Lastwiderstand']),
-    parts: PRIM_C.concat([['bruecke', 'V1', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 25 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'IC1', 1180, 200, { typ: '7805' }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 22 }]]),
+    parts: PRIM_C.concat([['bruecke', 'T2', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 25 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'K1', 1180, 200, { typ: '7805' }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 22 }]]),
     solution: {
-      comps: PRIM_C.concat([['bruecke', 'V1', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 25 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'IC1', 1180, 200, { typ: '7805', kk: true }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 22 }]]),
-      wires: PRIM_W.concat(['T1.3-V1.~1', 'T1.4-V1.~2', 'V1.+-C1.+', 'V1.--C1.-', 'C1.+-C2.1', 'C1.--C2.2', 'C2.1-IC1.IN', 'C2.2-IC1.GND', 'IC1.OUT-C3.1', 'IC1.GND-C3.2', 'C3.1-R1.1', 'C3.2-R1.2']),
+      comps: PRIM_C.concat([['bruecke', 'T2', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 25 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'K1', 1180, 200, { typ: '7805', kk: true }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 22 }]]),
+      wires: PRIM_W.concat(['T1.3-T2.~1', 'T1.4-T2.~2', 'T2.+-C1.+', 'T2.--C1.-', 'C1.+-C2.1', 'C1.--C2.2', 'C2.1-K1.IN', 'C2.2-K1.GND', 'K1.OUT-C3.1', 'K1.GND-C3.2', 'C3.1-R1.1', 'C3.2-R1.2']),
     },
     check(x) { return x.regChecks(5, 22); },
   },
@@ -2010,13 +2049,13 @@ const TASKS = [
     id: 'komplett', title: '12-V-Netzteil dimensionieren', level: 5, extra: true,
     kurz: 'Trafo, Elko, Regler und Sicherung selbst wählen.',
     desc: ['Baue ein Netzteil mit 12 V für 24 Ω (0,5 A). Wähle selbst: Trafo, Elko, Regler, Sicherung, Kühlkörper.', 'Der Regler braucht am Eingang immer mindestens 14 V. Der Trafo darf nicht überlastet sein. Der Elko braucht Reserve.', 'Miss am Ende nach jedem Bauteil.'],
-    legend: ['F1 · Feinsicherung (Wert wählen)', 'S1 · Netzschalter', 'T1 · Transformator (Spannung und Leistung wählen)', 'V1 · Brückengleichrichter', 'C1 · Elko (Wert wählen)', 'C2, C3 · Keramikkondensatoren', 'IC1 · Festspannungsregler 7812', 'R1 · Lastwiderstand 24 Ω'],
+    legend: ['F1 · Feinsicherung (Wert wählen)', 'Q1 · Netzschalter', 'T1 · Transformator (Spannung und Leistung wählen)', 'T2 · Brückengleichrichter', 'C1 · Elko (Wert wählen)', 'C2, C3 · Keramikkondensatoren', 'K1 · Festspannungsregler 7812', 'R1 · Lastwiderstand 24 Ω'],
     hints: BASE_HINTS.concat(['Mit 12 V ~ sind es nach der Brücke nur etwa 15,5 V. Das reicht nicht. Nimm einen 15-V-Trafo.', 'Trafoleistung: 15 V · 0,5 A · 1,8 ≈ 14 VA → 20 VA.', 'Spitze ≈ 19,7 V → Elko mindestens 25 V, besser 35 V.']),
     labels: BASE_LABELS.concat(['Spannungsregler 7812 mit Last 24 Ω (0,5 A)', 'Ausgangsspannung 12 V (± 5 %), Brummspannung < 10 mV', 'Regler bleibt in der Regelung (Eingang ≥ 14 V)', 'Transformator nicht überlastet', 'Spannungsfestigkeit des Elkos mit Reserve (≥ 1,2 · û)', 'Verlustleistung beherrscht (Kühlkörper ab 1,5 W)', 'Spannung nach jedem Bauteil gemessen (Netz, Trafo, Gleichrichter/Elko, Regler, Last)']),
-    parts: [['sich', 'F1', 220, 160, { rating: 0.05 }], ['schalter', 'S1', 360, 160], ['trafo', 'T1', 520, 170, { u2: 6, va: 5 }], ['bruecke', 'V1', 740, 170], ['elko', 'C1', 960, 260, { c: 100, u: 16 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'IC1', 1180, 200, { typ: '7812' }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 24 }]],
+    parts: [['sich', 'F1', 220, 160, { rating: 0.05 }], ['schalter', 'Q1', 360, 160], ['trafo', 'T1', 520, 170, { u2: 6, va: 5 }], ['bruecke', 'T2', 740, 170], ['elko', 'C1', 960, 260, { c: 100, u: 16 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'K1', 1180, 200, { typ: '7812' }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 24 }]],
     solution: {
-      comps: [['sich', 'F1', 220, 160, { rating: 0.125 }], ['schalter', 'S1', 360, 160], ['trafo', 'T1', 520, 170, { u2: 15, va: 20 }], ['bruecke', 'V1', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 35 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'IC1', 1180, 200, { typ: '7812', kk: true }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 24 }]],
-      wires: PRIM_W.concat(['T1.3-V1.~1', 'T1.4-V1.~2', 'V1.+-C1.+', 'V1.--C1.-', 'C1.+-C2.1', 'C1.--C2.2', 'C2.1-IC1.IN', 'C2.2-IC1.GND', 'IC1.OUT-C3.1', 'IC1.GND-C3.2', 'C3.1-R1.1', 'C3.2-R1.2']),
+      comps: [['sich', 'F1', 220, 160, { rating: 0.125 }], ['schalter', 'Q1', 360, 160], ['trafo', 'T1', 520, 170, { u2: 15, va: 20 }], ['bruecke', 'T2', 740, 170], ['elko', 'C1', 960, 260, { c: 2200, u: 35 }], ['kond', 'C2', 1060, 260, { c: 330 }], ['regler', 'K1', 1180, 200, { typ: '7812', kk: true }], ['kond', 'C3', 1360, 260, { c: 100 }], ['last', 'R1', 1460, 260, { r: 24 }]],
+      wires: PRIM_W.concat(['T1.3-T2.~1', 'T1.4-T2.~2', 'T2.+-C1.+', 'T2.--C1.-', 'C1.+-C2.1', 'C1.--C2.2', 'C2.1-K1.IN', 'C2.2-K1.GND', 'K1.OUT-C3.1', 'K1.GND-C3.2', 'C3.1-R1.1', 'C3.2-R1.2']),
     },
     check(x) {
       const r = x.regChecks(12, 24, true);
@@ -2134,6 +2173,12 @@ function checkTask(model, task, proto, sig) {
   const snapshot = () => JSON.stringify({ v: 1, comps: S.model.comps, wires: S.model.wires, seq: S.model.seq });
   const sig = () => JSON.stringify([S.model.comps.map((c) => [c.id, c.type, c.props]), S.model.wires.map((w) => [w.a, w.b])]);
   function restore(json) { const o = JSON.parse(json); S.model = { v: 1, comps: o.comps, wires: o.wires, seq: o.seq || 1000 }; }
+  /* V1.10: gespeicherte Pläne mit alten Kennbuchstaben (V, IC, S) auf DIN EN IEC 81346-2 umsetzen */
+  function neueBez(m) {
+    const alt = { diode: 'V', bruecke: 'V', regler: 'IC', schalter: 'S' };
+    for (const c of m.comps) if (alt[c.type] && new RegExp('^' + alt[c.type] + '\\d+$').test(c.des)) { c.des = ''; c.des = Engine.nextDes(m, c.type); }
+    return m;
+  }
   const valid = (o) => o && Array.isArray(o.comps) && o.comps.some((c) => c.type === 'netz') && o.comps.every((c) => D[c.type]);
   function persist() {
     try {
@@ -2144,7 +2189,7 @@ function checkTask(model, task, proto, sig) {
     try {
       const o = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (o && valid(o.model)) {
-        S.model = { v: 1, comps: o.model.comps, wires: o.model.wires || [], seq: o.model.seq || 1000 };
+        S.model = neueBez({ v: 1, comps: o.model.comps, wires: o.model.wires || [], seq: o.model.seq || 1000 });
         if (o.taskId && TASKS.some((t) => t.id === o.taskId)) S.taskId = o.taskId;
         if (Array.isArray(o.proto)) S.proto = o.proto;
         return;
@@ -2441,6 +2486,8 @@ function checkTask(model, task, proto, sig) {
     h += `</ul>`;
     h += r ? `<p class="req-sum">${nOk} von ${t.labels.length} Anforderungen erfüllt</p>` + (r.passed ? `<div class="banner ok">Alle Anforderungen erfüllt.</div>` : '') : `<p class="req-sum">Noch nicht geprüft</p>`;
     h += `<div class="btn-row"><button class="btn primary" data-pa="check">Plan prüfen</button></div>`;
+    if (t.id === 'glaettung') h += `<div class="btn-row"><button class="btn" data-pa="labc">Kondensatorgröße ausprobieren</button></div>`;
+    if (t.id === 'bruecke' || t.id === 'glaettung') h += `<div class="btn-row"><button class="btn" data-pa="labf">Fehler am Oszilloskop finden</button></div>`;
     h += `<details class="hint"><summary>Tipps</summary><ul>${t.hints.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
     if (S.solNote) h += `<p class="small">${esc(S.solNote)}</p>`;
     else if (solAllowed()) {
@@ -2488,6 +2535,8 @@ function checkTask(model, task, proto, sig) {
     switch (a) {
       case 'check': S.taskResult = checkTask(S.model, t, S.proto, sig()); S.solStep = 0; S.solNote = ''; renderSide(); break;
       case 'provide': { pushUndo(); buildFrom(t.parts, [], S.model); commit(); break; }
+      case 'labc': Lab.open(4); break;
+      case 'labf': Lab.open(5); break;
       case 'sol0': S.solStep = 0; renderReq(); break;
       case 'sol1': S.solStep = 1; renderReq(); break;
       case 'sol2': S.solStep = 2; renderReq(); break;
@@ -2515,7 +2564,7 @@ function checkTask(model, task, proto, sig) {
         catch (e) { S.projMsg = 'Speichern im Browser ist hier nicht möglich. Nutze „Plan als Text ausgeben“.'; }
         renderSide(); break;
       }
-      case 'load': { const p = savedProjects()[el.dataset.name]; if (p && valid(p.model)) { pushUndo(); S.model = { v: 1, comps: p.model.comps, wires: p.model.wires, seq: p.model.seq || 1000 }; S.sel = null; S.projMsg = 'Geladen: ' + el.dataset.name; commit(); fit(); } break; }
+      case 'load': { const p = savedProjects()[el.dataset.name]; if (p && valid(p.model)) { pushUndo(); S.model = neueBez({ v: 1, comps: p.model.comps, wires: p.model.wires, seq: p.model.seq || 1000 }); S.sel = null; S.projMsg = 'Geladen: ' + el.dataset.name; commit(); fit(); } break; }
       case 'del-proj': {
         const n = el.dataset.name;
         if (S.confirm !== 'del:' + n) { S.confirm = 'del:' + n; renderSide(); break; }

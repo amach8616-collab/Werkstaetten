@@ -1,5 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid">
-<meta name="version" content="2.44">
+<meta name="version" content="2.45">
+<!-- Version 2.45: „Verriegelung mit 3 Schützen“ prüft jetzt auch Band 2; Zeitrelais müssen die Zeit aus der Aufgabe haben; Kommentare sind im PDF lesbar; neu: Fehlersuche an fertiger Schaltung und Rückmeldung, wo der Stromweg unterbrochen ist; dunkleres Orange, größere Tippflächen -->
 <!-- Version 2.44: Schaltzeichen für die Raste sauber gezeichnet (rastender Taster, Not-Halt, Drehschalter, Schlüsselschalter): die gestrichelte Wirklinie läuft nicht mehr über das V -->
 <!-- Version 2.43: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen; der Name für das PDF wird nicht mehr im Browser gespeichert -->
 <!-- Version 2.42: Beschreibung des Schützes mit Animation „So zieht das Schütz an und fällt ab“ (Anziehen und Abfallen in je vier Schritten, Aufbau wie im Schaubild; Motorschutzschalter-Animation geprüft) -->
@@ -72,7 +73,7 @@
   --muted: #5b6978;
   --line: #cdd5de;
   --line-strong: #aeb9c6;
-  --accent: #d9480f;
+  --accent: #c2410c;
   --accent-soft: #ffe8dc;
   --on-accent: #ffffff;
   --ok: #17803d;
@@ -633,9 +634,14 @@ details.px-det p { margin: 6px 0; }
 <div class="ndlg" id="ndlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="ndlg-h"><div class="ndlg-box"><h2 id="ndlg-h">Neue Aufgabe öffnen?</h2><p id="ndlg-t"></p><div class="ndlg-btns"><button class="btn" id="ndlg-no" type="button">Abbrechen</button><button class="btn primary" id="ndlg-yes" type="button">Leeres Blatt öffnen</button></div></div></div>
 <div class="start" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-h"><div class="start-card" id="startcard"></div></div>
 <div class="app">
-  <header class="top">
+  <style>
+.lic-link{display:inline-block;padding:7px 2px;margin:-7px -2px}
+.pal-info::after { content: ''; position: absolute; inset: -9px; }
+@media (pointer: coarse) { .btn, .tab, .tbtn { min-height: 40px; } .tbtn { min-width: 40px; } .pal-info { width: 30px; height: 30px; line-height: 28px; } }
+</style>
+<header class="top">
     <div class="brand">
-      <h1>Schaltungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 2.44 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
+      <h1>Schaltungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 2.45 · <a href="#" class="lic-link">Lizenz &amp; Hinweise</a></small>
       <p>Schützschaltungen in aufgelöster Darstellung verdrahten und prüfen</p>
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Arbeitsbereich">
@@ -1595,7 +1601,53 @@ const Engine = (function () {
     return 0;
   }
 
-  function runScenario(model, steps) {
+  /* V2.45 Rückmeldung zum Stromweg: Wo ist der Weg von der Quelle zu diesem Anschluss unterbrochen? */
+  function wegText(model, rt, an, c, tid, soll, quelle) {
+    const k0 = key(c, tid), nm = (k) => { const [id, t] = k.split('.'), x = model.comps.find((q) => q.id === id); return x ? x.des + ':' + t : k; };
+    if (!model.wires.some((w) => w.a === k0 || w.b === k0)) return 'An ' + nm(k0) + ' ist keine Leitung angeschlossen';
+    const hat = (k) => [...an.srcOf(k)].some(soll);
+    if (hat(k0)) return '';
+    const ziel = an.find(k0), offen = [];
+    for (const x of model.comps) {
+      if (x === c || DEFS[x.type].fixed) continue;
+      const zu = closedPairs(x, rt).map((q) => q.join('/'));
+      for (const [a, b] of allPairs(x)) {
+        const s = a + '/' + b; if (zu.includes(s)) continue;
+        const ka = key(x, a), kb = key(x, b);
+        if ((an.find(ka) === ziel && hat(kb)) || (an.find(kb) === ziel && hat(ka))) { const n = x.des + ' ' + s; if (!offen.includes(n)) offen.push(n); }
+      }
+    }
+    /* zuerst: Kontakt, der nur auf einer Seite angeschlossen ist (dort fehlt eine Leitung) */
+    const conn = reachable(model, (x) => DEFS[x.type].fixed), enden = [], leer = (k) => !model.wires.some((w) => w.a === k || w.b === k);
+    for (const x of model.comps) {
+      if (DEFS[x.type].fixed || x.type === 'motor') continue;
+      const paare = allPairs(x);
+      for (const [a, b] of paare) for (const [q, r] of [[a, b], [b, a]]) {
+        const kq = key(x, q), kr = key(x, r);
+        if (!leer(kq) || leer(kr) || !conn(kr, k0) || enden.includes(nm(kq))) continue;
+        /* Wechsler: die andere Seite wird schon benutzt */
+        if (paare.some((p) => p.includes(r) && !p.includes(q) && !leer(key(x, p[0] === r ? p[1] : p[0])))) continue;
+        enden.push(nm(kq));
+      }
+    }
+    if (enden.length) return 'An ' + enden.slice(0, 2).join(' oder ') + ' fehlt eine Leitung. Deshalb bekommt ' + nm(k0) + ' keine Spannung';
+    if (offen.length) return nm(k0) + ' bekommt keine Spannung. Offen ist: ' + offen.slice(0, 3).join(', ');
+    return nm(k0) + ' hat keine Verbindung zu ' + quelle;
+  }
+  function wegHinweis(model, rt, an, exp) {
+    if (rt.shortSeen || !an.find || !an.srcOf) return '';
+    for (const k of Object.keys(exp)) {
+      const c = byDes(model, k), v = exp[k]; if (!c || !v || v === 'aus') continue;
+      if ((isCoil(c) && !rt.coil[c.id]) || (c.type === 'lampe' && !an.lamps[c.id].lit)) {
+        const [t1, t2] = c.type === 'lampe' ? ['X1', 'X2'] : ['A1', 'A2'];
+        const r = wegText(model, rt, an, c, t2, (s) => s === '0V', '0 V') || wegText(model, rt, an, c, t1, (s) => s === '+24V', '+24 V'); if (r) return r;
+      }
+      if (c.type === 'motor' && !an.motors[c.id].run) for (const t of ['U1', 'V1', 'W1']) { const r = wegText(model, rt, an, c, t, (s) => /^L[123]$/.test(s), 'L1, L2, L3'); if (r) return r; }
+    }
+    return '';
+  }
+  function runScenario(model, steps, mitWeg) {
+    let weg = '';
     const rt = newRuntime();
     rt.power = true;
     /* Motorschutzschalter werden vor der Prüfung eingeschaltet */
@@ -1623,6 +1675,7 @@ const Engine = (function () {
       if (st.expect) {
         an = step(model, rt, 0);
         const fails = checkExpect(model, rt, an, st.expect);
+        if (fails.length && mitWeg && !weg) { weg = wegHinweis(model, rt, an, st.expect); if (weg) fails.push('Stromweg: ' + weg); }
         items.push({ ok: fails.length === 0, label: st.label, hint: st.hint || '', details: fails });
       }
     }
@@ -3546,6 +3599,14 @@ TASKS.push(
       {'release': 'S4', 'wait': 200},
       {'press': 'S1', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 0, 'Q3': 0}, 'label': 'S1: alle Motoren schalten ab', 'hint': 'S1 muss vor allen Selbsthaltungen liegen.'},
       {'release': 'S1', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 0, 'Q3': 0}, 'label': 'Nach S1 bleibt alles aus'},
+      {'press': 'S3', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 1, 'Q3': 0, 'M2': 'rechts'}, 'label': 'S3: M2 läuft an', 'hint': 'Prüfe den Weg F1 → Motorschutzschalter-Hilfsschalter → S1 → S3 → Q2 A1 und den Hauptstromkreis von M2.'},
+      {'release': 'S3', 'wait': 200, 'expect': {'Q2': 1, 'M2': 'rechts'}, 'label': 'M2 hält sich selbst', 'hint': 'Selbsthaltung von Q2: 13/14 parallel zu S3.'},
+      {'press': 'S2', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 1, 'Q3': 0, 'M2': 'rechts'}, 'label': 'S2 bei laufendem M2: M1 darf nicht anlaufen', 'hint': 'Lege einen Öffner von Q2 in Reihe vor A1 von Q1.'},
+      {'release': 'S2', 'wait': 200},
+      {'press': 'S4', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 1, 'Q3': 0, 'M2': 'rechts'}, 'label': 'S4 bei laufendem M2: M3 darf nicht anlaufen', 'hint': 'Lege einen Öffner von Q2 in Reihe vor A1 von Q3.'},
+      {'release': 'S4', 'wait': 200},
+      {'trip': 'F3', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 0, 'Q3': 0}, 'label': 'F3 löst aus: M2 steht', 'hint': 'Der Hilfsschalter 13/14 von F3 gehört in den Steuerstromkreis.'},
+      {'press': 'F3', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 0, 'Q3': 0}, 'label': 'F3 wieder ein: kein selbsttätiger Wiederanlauf'},
       {'press': 'S4', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 0, 'Q3': 1, 'M3': 'rechts'}, 'label': 'S4: M3 läuft an (nach dem Abschalten)', 'hint': 'Prüfe den Weg F1 → Motorschutzschalter-Hilfsschalter → S1 → S4 → Q3 A1 und den Hauptstromkreis von M3.'},
       {'release': 'S4', 'wait': 200, 'expect': {'Q3': 1}, 'label': 'M3 hält sich selbst', 'hint': 'Selbsthaltung von Q3: 13/14 parallel zu S4.'},
       {'press': 'S2', 'wait': 200, 'expect': {'Q1': 0, 'Q2': 0, 'Q3': 1, 'M3': 'rechts'}, 'label': 'S2 bei laufendem M3: M1 darf nicht anlaufen', 'hint': 'Lege einen Öffner von Q3 in Reihe vor A1 von Q1.'},
@@ -3659,6 +3720,8 @@ TASKS.push(
       { press: 'S2', wait: 200, expect: { Q1: 0, Q2: 1, M1: 'links' }, label: 'Nach Ablauf von KT1: S2 startet den Linkslauf', hint: 'Q2 muss zwei Außenleiter vertauschen (L1 und L3). KT1 muss nach der Zeit wieder freigeben.' },
       { release: 'S2', wait: 200, expect: { Q2: 1, M1: 'links' }, label: 'Linkslauf hält sich selbst' },
       { press: 'B2', wait: 200, expect: { Q1: 0, Q2: 0, M1: 'aus' }, label: 'B2 (Tor zu) wird betätigt: Linkslauf stoppt', hint: 'Der Öffner 11/12 von B2 muss in der Spule von Q2 liegen.' },
+      { press: 'S1', wait: 200, expect: { Q1: 0, M1: 'aus' }, label: 'Gleich danach S1: Rechtslauf gesperrt, der Motor läuft noch aus', hint: 'KT1 muss auch über Q2 43/44 angesteuert werden.' },
+      { release: 'S1', wait: 200 },
       { press: 'B2', wait: 'KT1+800', expect: { Q2: 0, M1: 'aus' }, label: 'Endlage verlassen: kein selbsttätiger Wiederanlauf' },
       { press: 'S2', wait: 200, expect: { Q2: 1, M1: 'links' }, label: 'Nach der Auslaufzeit: S2 startet den Linkslauf wieder' },
       { release: 'S2', wait: 200 },
@@ -4416,6 +4479,14 @@ function permsOf(list, k) {
   rec([], []);
   return out;
 }
+/* V2.45: Zeitrelais müssen auf die Zeit aus der Aufgabe eingestellt sein */
+for (const t of TASKS) for (const [type, des, , pr] of t.solution.comps) {
+  if (!/^(zeit|zeit_r|zeit_ar|blink)$/.test(type)) continue;
+  const q = Object.assign({}, pr || (t.id === 'sterndreieck' ? { time: 3 } : {})), n = Object.keys(q); if (!n.length) continue;
+  const nm = { time: type === 'zeit_ar' ? 'Anzug ' : '', toff: 'Abfall ', ti: 'Impuls ', tp: 'Pause ' };
+  q.hint = 'Stelle ' + des + ' auf ' + n.map((k) => (nm[k] || '') + q[k] + ' s').join(' und ') + ' ein (' + des + ' anklicken).';
+  t.requireProps = Object.assign({}, t.requireProps, { [des]: Object.assign({}, (t.requireProps || {})[des], q) });
+}
 function checkTask(model, task) {
   syncMotors(model, task);
   const fixed = {}, groups = [];
@@ -4455,9 +4526,10 @@ function checkTask(model, task) {
   for (const combo of combos) {
     if (++tries > 240) break;
     const map = apply(combo), r = evalNow(), score = r.items.filter((i) => i.ok).length;
-    if (!best || score > best.score || (r.passed && !best.r.passed)) best = { r, score, map };
+    if (!best || score > best.score || (r.passed && !best.r.passed)) best = { r, score, map, combo };
     if (r.passed) break;
   }
+  if (best && !best.r.passed) { apply(best.combo); const w = Engine.runScenario(model, task.scenario, true); w.items.forEach((x, i) => { best.r.items[i] = x; }); }
   for (const [c, d] of orig) c.des = d;
   const r = best ? best.r : evalNow();
   /* Texte mit den Bezeichnungen des Plans statt der Platzhalter ausgeben */
@@ -6052,7 +6124,7 @@ const Draw = (function () {
     S.sideGroup = nt && nt.logik ? 'logik' : nt && nt.verr ? 'verr' : nt && nt.zr ? 'zeit' : false; S.solLoadedFor = null;
     pushUndo();
     S.model = Engine.newModel();
-    S.taskId = id; S.taskResult = null; S.confirm = null; S.sel = null; S.example = false; S.resume = false;
+    S.rep = null; S.taskId = id; S.taskResult = null; S.confirm = null; S.sel = null; S.example = false; S.resume = false;
     applyGeo();
     $('#start').hidden = true;
     commit();
@@ -6320,6 +6392,40 @@ const Draw = (function () {
     const own = S.model.comps.some((c) => !D[c.type].fixed && !D[c.type].rail) && S.model.wires.length > 0;
     return !!(r && !r.passed && own && !S.example);
   }
+  /* V2.45 Fehlersuche: fertige Schaltung mit genau einem Fehler, den „Plan prüfen“ erkennt */
+  function repListe(t) {
+    const base = Engine.buildFromSolution(t.solution), l = [], nm = (k) => { const [id, x] = k.split('.'), c = base.comps.find((q) => q.id === id); return c ? (D[c.type].fixed ? c.des : c.des + ':' + x) : k; };
+    const mk = (txt, fn) => l.push(() => { const m = Engine.buildFromSolution(t.solution); fn(m); return { m, txt }; });
+    base.wires.forEach((w, i) => mk('Die Leitung ' + nm(w.a) + ' – ' + nm(w.b) + ' fehlte', (m) => { m.wires.splice(i, 1); }));
+    const used = (k) => base.wires.some((w) => w.a === k || w.b === k);
+    for (const c of base.comps) {
+      if (c.type === 'schuetz') for (const [von, nach] of [[['21', '22'], ['43', '44']], [['43', '44'], ['31', '32']], [['13', '14'], ['31', '32']]]) {
+        if (!von.every((x) => used(c.id + '.' + x)) || nach.some((x) => used(c.id + '.' + x))) continue;
+        mk('An ' + c.des + ' war ' + nach.join('/') + ' statt ' + von.join('/') + ' angeschlossen', (m) => { for (const w of m.wires) for (const e of ['a', 'b']) von.forEach((x, j) => { if (w[e] === c.id + '.' + x) w[e] = c.id + '.' + nach[j]; }); });
+      }
+    }
+    const tast = base.comps.filter((c) => c.type === 'taster_s');
+    for (let a = 0; a < tast.length; a++) for (let b = a + 1; b < tast.length; b++) mk('Die Leitungen an ' + tast[a].des + ':14 und ' + tast[b].des + ':14 waren vertauscht', (m) => { const x = tast[a].id + '.14', y = tast[b].id + '.14'; for (const w of m.wires) for (const e of ['a', 'b']) w[e] = w[e] === x ? y : w[e] === y ? x : w[e]; });
+    return l;
+  }
+  function makeRep(t, rnd) {
+    const l = repListe(t); rnd = rnd || Math.random;
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    for (const f of l) { const o = f(), r = checkTask(o.m, t); if (!r.missing.length && !r.passed) return o; }
+    return null;
+  }
+  function startRep(t) {
+    const o = makeRep(t); if (!o) return;
+    const own = S.model.comps.some((c) => !D[c.type].fixed && !D[c.type].rail) && S.model.wires.length > 0;
+    if (own && !S.rep) { try { const all = savedProjects(); all['Eigener Plan vor Fehlersuche – ' + taskLabel(t)] = { model: JSON.parse(snapshot()), ts: Date.now() }; localStorage.setItem(PROJ, JSON.stringify(all)); } catch (e) { /* ignorieren */ } }
+    pushUndo(); S.model = o.m; S.sel = null; if (S.tab !== 'bauen') setTab('bauen'); commit(); S.solLoadedFor = t.id; S.rep = { txt: o.txt, id: t.id, show: false }; renderSide(); fit();
+  }
+  function repBlock(t) {
+    const q = S.rep && S.rep.id === t.id ? S.rep : null, r = S.taskResult;
+    if (!q) return t.logik && !logikOpen(t) ? '' : `<div class="sol-box"><h3>Fehlersuche</h3><p class="small muted">Eine fertige Schaltung hat einen Fehler. Finde ihn und repariere sie.</p><div class="btn-row"><button class="btn" data-pa="rep">Fehlersuche starten</button></div></div>`;
+    if (r && r.passed) return `<div class="sol-box"><h3>Fehlersuche</h3><div class="banner ok">Repariert! ${esc(q.txt)}.</div><div class="btn-row"><button class="btn primary" data-pa="rep">Nächster Fehler</button><button class="btn" data-pa="repend">Beenden</button></div></div>`;
+    return `<div class="sol-box"><h3>Fehlersuche läuft</h3><p class="small">In der Schaltung steckt ein Fehler. Teste sie. Repariere sie. Klicke dann auf „Plan prüfen“.</p>${q.show ? `<p class="small"><b>Der Fehler:</b> ${esc(q.txt)}.</p>` : ''}<div class="btn-row">${r && !q.show ? '<button class="btn" data-pa="repshow">Fehler zeigen</button>' : ''}<button class="btn" data-pa="repend">Beenden</button></div></div>`;
+  }
   function solBlock() {
     if (S.solNote) return `<div class="sol-box"><p class="small">${esc(S.solNote)}</p></div>`;
     if (!solAllowed()) return '';
@@ -6365,7 +6471,8 @@ const Draw = (function () {
     else h += `<p class="req-sum">Noch nicht geprüft</p>`;
     h += `<div class="btn-row"><button class="btn primary" data-pa="check">Plan prüfen</button></div>`;
     h += `<details class="hint"><summary>Tipps</summary><ul>${t.hints.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
-    h += solBlock();
+    if (!(S.rep && S.rep.id === t.id)) h += solBlock();
+    h += repBlock(t);
     el.innerHTML = h;
     el.scrollTop = keep;
   }
@@ -6397,6 +6504,9 @@ const Draw = (function () {
         break;
       }
       /* Musterlösung: nur nach einer fehlgeschlagenen Prüfung eines eigenen Plans, mit zwei Bestätigungen */
+      case 'rep': startRep(task); break;
+      case 'repshow': if (S.rep) S.rep.show = true; renderReq(); break;
+      case 'repend': S.rep = null; chooseTask(task.id); break;
       case 'sol0': S.solStep = 0; renderReq(); break;
       case 'sol1': if (solAllowed()) { S.solStep = 1; renderReq(); } break;
       case 'sol2': if (solAllowed() && S.solStep === 1) { S.solStep = 2; renderReq(); } break;
@@ -8724,7 +8834,7 @@ return {mount};
   S.pdfMsg = '';
   const PDF_W = 842, PDF_H = 595, PDF_PX = 3;
   const STYLE_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity',
-    'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
+    'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'letter-spacing', 'paint-order'];
   function planSvgString() {
     const root = document.documentElement, prevTheme = root.getAttribute('data-theme'), prevTab = S.tab, prevSel = S.sel;
     root.setAttribute('data-theme', 'light');
@@ -8773,12 +8883,12 @@ return {mount};
     return y;
   }
   function pageHead(g, title, sub, nr, total) {
-    g.fillStyle = '#d9480f'; g.fillRect(28, 26, 4, 30);
+    g.fillStyle = '#c2410c'; g.fillRect(28, 26, 4, 30);
     g.fillStyle = '#1b2430'; g.font = PF(16, 700); g.fillText(title, 40, 40);
     g.fillStyle = '#5b6875'; g.font = PF(9.5); g.fillText(sub, 40, 54);
     g.strokeStyle = '#c9d1da'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(28, 64); g.lineTo(PDF_W - 28, 64); g.stroke();
     g.font = PF(8); g.fillStyle = '#7a8692';
-    g.fillText('Schaltungswerkstatt 2.4 · aufgelöste Darstellung · 24 V DC Steuerstromkreis, 3~ 400 V Laststromkreis', 28, PDF_H - 16);
+    g.fillText('Schaltungswerkstatt ' + (document.querySelector('meta[name="version"]') || { content: '' }).content + ' · aufgelöste Darstellung · 24 V DC Steuerstromkreis, 3~ 400 V Laststromkreis', 28, PDF_H - 16);
     g.textAlign = 'right'; g.fillText('Seite ' + nr + ' von ' + total, PDF_W - 28, PDF_H - 16); g.textAlign = 'left';
   }
   function jpegBytes(c) {
@@ -8848,7 +8958,7 @@ return {mount};
       for (const para of (t.praxis ? ['Stufe ' + t.level + ' von 5 · ' + PRAXIS_STUFE[t.level], 'Einsatz in der Praxis: ' + t.app, 'Ziel: ' + t.ziel] : []).concat(t.desc)) { y = wrapText(g, para, lx, y, colW, 12.5); y += 5; }
       y += 6; g.fillStyle = '#1b2430'; g.font = PF(11, 700); g.fillText('Benötigte Bauteile', lx, y); y += 15;
       g.font = PF(9.5); g.fillStyle = '#2a3440';
-      for (const l of t.legend) { g.fillStyle = '#d9480f'; g.fillRect(lx, y - 6, 4, 4); g.fillStyle = '#2a3440'; y = wrapText(g, l, lx + 10, y, colW - 10, 12.5); }
+      for (const l of t.legend) { g.fillStyle = '#c2410c'; g.fillRect(lx, y - 6, 4, 4); g.fillStyle = '#2a3440'; y = wrapText(g, l, lx + 10, y, colW - 10, 12.5); }
       let yr = 86;
       g.fillStyle = '#1b2430'; g.font = PF(11, 700); g.fillText('Das wird geprüft (Stand ' + date + ', ' + time + ')', rx, yr); yr += 15;
       if (r.missing.length) {
@@ -8911,7 +9021,7 @@ return {mount};
   openStart();
   setInterval(tick, 100);
   requestAnimationFrame(frame);
-  window.__sw = { S, Engine, Route, TASKS, checkTask, setTab, fit, applyGeo, Draw, openInfo, addAt, addAtViewCenter, commit, recompute, renderAll, snapshot, restore, pushUndo };
+  window.__sw = { makeRep, repListe, S, Engine, Route, TASKS, checkTask, setTab, fit, applyGeo, Draw, openInfo, addAt, addAtViewCenter, commit, recompute, renderAll, snapshot, restore, pushUndo };
 })();
 </script><style id="lic-css">
 .lic-link{color:inherit;text-decoration:underline;cursor:pointer;white-space:nowrap}

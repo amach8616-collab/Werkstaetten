@@ -1,5 +1,8 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Prüfungswerkstatt</title>
-<meta name="author" content="Alexander Machleid"><meta name="version" content="1.29">
+<meta name="author" content="Alexander Machleid"><meta name="license" content="CC BY-NC-SA 4.0 · Alexander Machleid"><meta name="version" content="1.33">
+<!-- Version 1.33: Prüfnormen aktualisiert (DIN EN 50678/VDE 0701 nach Reparatur, DIN EN 50699/VDE 0702 für Wiederholungsprüfungen) -->
+<!-- Version 1.31: Bezeichnungen in fünf Aufgaben passend zur Ausgangssituation (Elevatormotor, Kälteanlage, Winkelschleifer, Löschwasserbehälter, Wickelwelle); kleine Ergebnisse werden genauer geprüft -->
+<!-- Version 1.30: Aufgabensatz R: 23 fehlende richtige Antworten eingetragen; Zufallswerte ohne unmögliche Ergebnisse; Tausenderpunkt wird erkannt; neu: Rechenweg in Schritten, automatische Wiederholung falscher Aufgaben; bessere Kontraste, größere Tippflächen -->
 <!-- Version 1.29: Datenschutz: Schriften sind in die Datei eingebaut, beim Öffnen wird nichts mehr von Google geladen; Programmteile für den PDF-Export sind eingebaut (kein Abruf bei Cloudflare) -->
 <!-- Änderungsprotokoll:
   1.28 Zusammenführung: Fassung 1.27 (prüfungsnaher Randomiser, Aufgabensatz R, WiSo W7 und W8) und Reiter Fachgespräch Fragen (Übungsfall Pumpenantrieb mit 15 Fachfragen und 5 Berechnungen, Selbsteinschätzung, Filter, Fortschritt) in einer Datei; ohne Zugangscode.
@@ -69,7 +72,7 @@
    Farben: kühles Schiefergrau als Grund, Signalorange als einziger Akzent. */
 :root {
   --bg: #e9edf1; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #1b2430; --muted: #3c4856;
-  --line: #cdd5de; --line-strong: #aeb9c6; --accent: #d9480f; --accent-soft: #ffe8dc; --on-accent: #ffffff;
+  --line: #cdd5de; --line-strong: #aeb9c6; --accent: #c2410c; --accent-soft: #ffe8dc; --on-accent: #ffffff;
   --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf; --bad: #c92a2a; --bad-soft: #ffe1e1;
   --canvas: #f8fafc; --slab: #27323f; --slab-ink: #e8edf3; --slab-muted: #cdd5de; --slab-2: #323f4e; --slab-line: #4a5866;
   --grid: #dfe5ec;
@@ -298,7 +301,7 @@ table.rt td.r, table.rt th.r { text-align: right; }
 .pp-ov .card { min-width: 260px; text-align: center; }
 .pp-host { position: fixed; left: 0; top: 0; z-index: 1; }
 .pp-page { width: 794px; height: 1123px; overflow: hidden; position: relative; background: #ffffff; color: #15191f; padding: 48px 56px 60px; font: 12.5px/1.45 'IBM Plex Sans', Arial, sans-serif; box-sizing: border-box; }
-.pp-page { --bg: #ffffff; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #15191f; --muted: #3c4856; --line: #cdd5de; --line-strong: #8893a0; --accent: #d9480f; --accent-soft: #ffe8dc; --on-accent: #ffffff; --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf; --bad: #c92a2a; --bad-soft: #ffe1e1; --canvas: #ffffff; --grid: #dfe5ec; color-scheme: light; }
+.pp-page { --bg: #ffffff; --panel: #ffffff; --panel-2: #f3f5f8; --ink: #15191f; --muted: #3c4856; --line: #cdd5de; --line-strong: #8893a0; --accent: #c2410c; --accent-soft: #ffe8dc; --on-accent: #ffffff; --ok: #17803d; --ok-soft: #dff5e6; --warn: #a96300; --warn-soft: #fff0cf; --bad: #c92a2a; --bad-soft: #ffe1e1; --canvas: #ffffff; --grid: #dfe5ec; color-scheme: light; }
 .pp-page *, .pp-page *::before, .pp-page *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; zoom: 1 !important; }
 .pp-page .plate { display: inline-grid; grid-template-columns: repeat(3, auto); max-width: none; padding: 4px; border: 2.5px solid #15191f; border-radius: 0; background: #ffffff !important; color: #000000 !important; font: 600 13px/1.35 'IBM Plex Mono', Consolas, monospace; }
 .plate > .mk { grid-column: 1 / -1; font-weight: 700; letter-spacing: .02em; text-align: center; }
@@ -312,7 +315,7 @@ table.rt td.r, table.rt th.r { text-align: right; }
 .pp-page ul, .pp-page ol { margin: 4px 0 8px; padding-left: 20px; }
 .pp-page .frac > span:first-child { border-bottom-color: #15191f; }
 .pp-cover h1 { font: 700 30px/1.15 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif; margin: 6px 0 4px; }
-.pp-kicker { font: 600 12px/1.2 'Barlow Semi Condensed', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #d9480f; border-bottom: 3px solid #d9480f; padding-bottom: 8px; }
+.pp-kicker { font: 600 12px/1.2 'Barlow Semi Condensed', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #c2410c; border-bottom: 3px solid #c2410c; padding-bottom: 8px; }
 .pp-sub { font-size: 13px; color: #4a5562; margin-bottom: 18px; }
 .pp-name { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
 .pp-name td { border: 1px solid #8893a0; padding: 10px 8px; font-size: 12px; color: #4a5562; }
@@ -322,7 +325,7 @@ table.rt td.r, table.rt th.r { text-align: right; }
 .pp-tab th, .pp-tab td { border: 1px solid #8893a0; padding: 6px 8px; text-align: left; }
 .pp-tab th { background: #eef1f4; font-weight: 600; }
 .pp-noten td, .pp-noten th { text-align: center; font-size: 11px; }
-.pp-th { display: flex; justify-content: space-between; gap: 12px; font: 700 18px/1.2 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif; border-bottom: 2px solid #d9480f; padding-bottom: 4px; }
+.pp-th { display: flex; justify-content: space-between; gap: 12px; font: 700 18px/1.2 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif; border-bottom: 2px solid #c2410c; padding-bottom: 4px; }
 .pp-src { font-size: 10px; color: #6b7684; margin: 3px 0 8px; }
 .pp-intro { max-width: 100%; }
 .pp-fig { margin: 0; text-align: center; }
@@ -334,7 +337,7 @@ table.rt td.r, table.rt th.r { text-align: right; }
 .pp-intro .fig { margin: 8px 0; text-align: center; border: 0; background: #fff; padding: 0; }
 .pp-intro .fig figcaption { font-size: 10.5px; color: #4a5562; }
 .pp-q { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; margin-bottom: 6px; }
-.pp-q > b { color: #d9480f; }
+.pp-q > b { color: #c2410c; }
 .pp-q > span { font: 600 11px 'IBM Plex Mono', Consolas, monospace; color: #4a5562; white-space: nowrap; }
 .pp-hint { font-size: 10.5px; color: #6b7684; margin: 0 0 4px 32px; }
 .pp-grid { margin-left: 32px; border: 1px solid #b8c0c9; background-repeat: repeat; }
@@ -371,7 +374,7 @@ table.rt td.r, table.rt th.r { text-align: right; }
 /* Fortschritt: XP und Prüfungsreife */
 .xpchip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 999px; font: 500 11.5px/1.4 var(--font-mono); background: var(--slab-2); color: var(--slab-ink); border: 1px solid var(--slab-line); cursor: pointer; white-space: nowrap; }
 .xpchip:hover { border-color: var(--accent); }
-.xpchip b { color: var(--accent); }
+.xpchip b { color: #ffb088; }
 .xpchip .xpbar { width: 56px; }
 .xpbar { display: inline-block; height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden; vertical-align: middle; }
 .xpbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
@@ -405,8 +408,8 @@ b.xp-ok { color: var(--ok); } b.xp-warn { color: var(--warn); } b.xp-bad { color
 .xpbd.on i { color: var(--accent); }
 #xptoast { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 8px; pointer-events: none; }
 .xpt { display: grid; padding: 8px 14px; border-radius: 8px; background: var(--slab); color: var(--slab-ink); border-left: 4px solid var(--accent); box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: 13px; animation: xpin .25s ease-out; transition: opacity .4s, transform .4s; }
-.xpt b { font: 700 15px/1.2 var(--font-mono); color: var(--accent); }
-.xpt.lv, .xpt.bd { border-left-color: var(--ok); } .xpt.lv b, .xpt.bd b { color: var(--ok); }
+.xpt b { font: 700 15px/1.2 var(--font-mono); color: #ffb088; }
+.xpt.lv, .xpt.bd { border-left-color: var(--ok); } .xpt.lv b, .xpt.bd b { color: #7be0a0; }
 .xpt.out { opacity: 0; transform: translateY(8px); }
 @keyframes xpin { from { opacity: 0; transform: translateY(10px); } }
 .modesw { display: inline-flex; border: 1px solid var(--slab-line); border-radius: 8px; overflow: hidden; margin-right: 6px; }
@@ -423,9 +426,14 @@ b.xp-ok { color: var(--ok); } b.xp-warn { color: var(--warn); } b.xp-bad { color
 @media print { .xpchip, #xptoast { display: none !important; } }
 </style>
 <div class="app">
-  <header class="top">
+  <style>
+.brand .author a { color: #ffc9a8; text-decoration: underline; display: inline-block; padding: 7px 2px; margin: -7px -2px; }
+.btn[aria-pressed="true"]#uns { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+@media (pointer: coarse) { .btn, .btn.sm, .tab, .xpchip, #modesw button { min-height: 40px; } .tchip { min-height: 36px; padding: 6px 12px; } .orow .mv button { width: 40px; height: 40px; } .opt, .titem { min-height: 44px; } }
+</style>
+<header class="top">
     <div class="brand">
-      <h1>Prüfungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.29 · Lizenz <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></small>
+      <h1>Prüfungswerkstatt</h1><small class="author">Autor: Alexander Machleid · Version 1.33 · Lizenz <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></small>
       <p>Gesellenprüfung Teil 1 und Teil 2 · WiSo · Elektroniker/in Energie- und Gebäudetechnik</p>
     </div>
     <div class="modesw" id="modesw" role="radiogroup" aria-label="Prüfungsteil">
@@ -954,7 +962,7 @@ const FIG = {
     s += DOT(400, 106) + L(400, 106, 400, 250) + DOT(450, 128) + L(450, 128, 450, 230) + L(450, 230, 470, 230) + L(470, 230, 470, 250);
     s += L(420, 210, 420, 230) + L(420, 230, 500, 230) + L(500, 230, 500, 250);
     s += R(380, 250, 140, 40) + T(392, 304, '-X5', 'b') + C(400, 270, 5) + T(400, 286, 'N', 'sm', 'middle') + C(470, 270, 5) + T(470, 286, 'PE', 'sm', 'middle') + C(500, 270, 5) + T(500, 286, 'L', 'sm', 'middle');
-    s += R(180, 230, 120, 70) + R(196, 244, 56, 26, 'fs', 'ac') + T(224, 262, '0,52 Ω', 'tx', 'middle') + T(240, 292, 'Prüfgerät DIN EN 61557', 'sm', 'middle');
+    s += R(180, 230, 120, 70) + R(196, 244, 56, 26, 'fs', 'ac') + T(224, 262, '0,52 Ω', 'tx', 'middle') + T(240, 292, 'DIN EN 61557', 'sm', 'middle');
     s += `<path class="s ac" d="M300,265 C360,330 440,320 470,276"/><path class="s ac" d="M300,280 C380,350 480,340 500,276"/>`;
     return SV(520, 320, s, 'Messung bei der Inbetriebnahme');
   },
@@ -1823,27 +1831,27 @@ const AUFGABEN = [
   intro: v => `${MUSTER}<p>Herr Hollmann meldet sich in Ihrem Betrieb: Der Wäschetrockner schaltet mitten im Programm ab, und jedes Mal löst der Leitungsschutzschalter aus. Laut Typschild hat das Heizregister des Trockners ${f(v.P, 0)} W.</p>`,
   parts: [
     { id: 'a', type: 'multi', pts: 3, q: 'Welche Angaben gehören auf den Reparaturannahmeschein?', options: [{ t: 'Name und Anschrift des Kunden', ok: true }, { t: 'Telefonnummer des Kunden', ok: true }, { t: 'Gerätedaten wie Hersteller, Typ, Baujahr, Seriennummer, Bemessungsdaten', ok: true }, { t: 'Angaben über auftretende Fehler und Annahmedatum', ok: true }, { t: 'Bankverbindung des Kunden', ok: false }] },
-    { id: 'b', type: 'order', pts: 4, q: 'Die Fehlersuche soll systematisch erfolgen. Legen Sie die Reihenfolge der Schritte fest (Fehler unbekannt).', items: ['Fehlervermutung aus Erfahrung', 'Systematische Fehlersuche durch Besichtigung, Messen und Prüfen', 'Fehlerbeurteilung: Ist die Reparatur noch zweckmäßig?', 'Fehlerbehebung durch Reparatur oder Austausch (Original-Ersatzteile verwenden)', 'Funktionsprüfung und Prüfung nach DIN VDE 0701; Prüfprotokoll für instandgesetzte Elektrogeräte erstellen'] },
+    { id: 'b', type: 'order', pts: 4, q: 'Die Fehlersuche soll systematisch erfolgen. Legen Sie die Reihenfolge der Schritte fest (Fehler unbekannt).', items: ['Fehlervermutung aus Erfahrung', 'Systematische Fehlersuche durch Besichtigung, Messen und Prüfen', 'Fehlerbeurteilung: Ist die Reparatur noch zweckmäßig?', 'Fehlerbehebung durch Reparatur oder Austausch (Original-Ersatzteile verwenden)', 'Funktionsprüfung und Prüfung nach DIN EN 50678 (VDE 0701); Prüfprotokoll für instandgesetzte Elektrogeräte erstellen'] },
     { id: 'c', type: 'num', pts: 3, unit: 'Ω', q: 'Wie gehen Sie vor, um ein defektes Heizregister zu erkennen? Welchen Sollwert hat der Heizwiderstand?', ans: v => 230 * 230 / v.P,
       sol: v => `<ul><li>Beachtung der Sicherheitsregeln: Gerät freischalten, gegen Wiedereinschalten sichern, Spannungsfreiheit feststellen</li><li>Heizregister abklemmen oder ausbauen</li><li>Sollwert rechnerisch ermitteln: <span class="eq">R = ${F('U²', 'P')} = ${F('(230 V)²', `${f(v.P, 0)} W`)} = <b>${f(52900 / v.P, 2)} Ω</b></span></li><li>Widerstandswert messen: Messwert ca. ${f(52900 / v.P, 0)} Ω → in Ordnung; Messwert ∞ Ω → Widerstand defekt</li><li>Austauschen und wieder einbauen</li></ul>` },
-    { id: 'd', type: 'multi', pts: 3, q: 'Welche Mess- und Prüfgeräte benötigen Sie für die fachgerechte Reparatur und Prüfung nach DIN VDE 0701?', options: [{ t: 'Zweipoliger Spannungsprüfer', ok: true }, { t: 'Durchgangsprüfer', ok: true }, { t: 'Analoges oder digitales Multimeter', ok: true }, { t: 'Gerätetester nach DIN VDE 0701-0702', ok: true }, { t: 'Einpoliger Spannungsprüfer (Phasenprüfer) als Messgerät', ok: false }] },
+    { id: 'd', type: 'multi', pts: 3, q: 'Welche Mess- und Prüfgeräte benötigen Sie für die fachgerechte Reparatur und Prüfung nach DIN EN 50678 (VDE 0701)?', options: [{ t: 'Zweipoliger Spannungsprüfer', ok: true }, { t: 'Durchgangsprüfer', ok: true }, { t: 'Analoges oder digitales Multimeter', ok: true }, { t: 'Gerätetester für Prüfungen nach VDE 0701 und VDE 0702', ok: true }, { t: 'Einpoliger Spannungsprüfer (Phasenprüfer) als Messgerät', ok: false }] },
   ] },
 
-{ id: 'SE-FSA-4', pr: 'SE', ber: 'FSA', nr: 4, titel: 'Prüfung nach DIN VDE 0701-0702', themen: ['Prüfen nach VDE 0701/0702'],
+{ id: 'SE-FSA-4', pr: 'SE', ber: 'FSA', nr: 4, titel: 'Prüfung nach Reparatur (VDE 0701)', themen: ['Prüfen nach VDE 0701/0702'],
   vars: { orig: { l: 10, rsl: 0.18, ri: 1.8, ia: 0.8 }, gen: r => ({ l: r.pick([2, 5, 10, 15]), rsl: r.pick([0.1, 0.18, 0.25, 0.4]), ri: r.pick([0.4, 1.8, 5.6, 25]), ia: r.pick([0.06, 0.8, 2.1]) }) },
-  intro: v => `<p>Nach der Reparatur wird der Wäschetrockner (Schutzklasse I, 230 V, 2,5 kW, mit Heizelement) nach DIN VDE 0701 geprüft. Die Anschlussleitung ist ${v.l} m lang. Messergebnisse: R<sub>SL</sub> = ${f(v.rsl, 2)} Ω, R<sub>ISO</sub> = ${f(v.ri, 1)} MΩ, I<sub>A</sub> = ${f(v.ia, 2)} mA.</p>`,
+  intro: v => `<p>Nach der Reparatur wird der Wäschetrockner (Schutzklasse I, 230 V, 2,5 kW, mit Heizelement) nach DIN EN 50678 (VDE 0701) geprüft. Die Anschlussleitung ist ${v.l} m lang. Messergebnisse: R<sub>SL</sub> = ${f(v.rsl, 2)} Ω, R<sub>ISO</sub> = ${f(v.ri, 1)} MΩ, I<sub>A</sub> = ${f(v.ia, 2)} mA.</p>`,
   parts: [
-    { id: 'a', type: 'multi', pts: 3, q: 'Welche Prüfschritte gehören zur Prüfung nach DIN VDE 0701?', options: [{ t: 'Sichtprüfung', ok: true }, { t: 'Prüfung des Schutzleiters an Geräten der Schutzklasse I', ok: true }, { t: 'Messung des Isolationswiderstands', ok: true }, { t: 'Messung des Ersatzableitstroms', ok: true }, { t: 'Funktionsprüfung', ok: true }, { t: 'Messung der Schleifenimpedanz am Gerät', ok: false }] },
+    { id: 'a', type: 'multi', pts: 3, q: 'Welche Prüfschritte gehören zur Prüfung nach DIN EN 50678 (VDE 0701)?', options: [{ t: 'Sichtprüfung', ok: true }, { t: 'Prüfung des Schutzleiters an Geräten der Schutzklasse I', ok: true }, { t: 'Messung des Isolationswiderstands', ok: true }, { t: 'Messung des Ersatzableitstroms', ok: true }, { t: 'Funktionsprüfung', ok: true }, { t: 'Messung der Schleifenimpedanz am Gerät', ok: false }] },
     { id: 'b', type: 'num', pts: 3, unit: 'Ω', q: 'Welchen Schutzleiterwiderstand darf der Trockner höchstens aufweisen?', ans: v => Math.min(1, 0.3 + 0.1 * Math.max(0, Math.ceil((v.l - 5) / 7.5))),
       sol: v => `<p>Bei Geräten der Schutzklasse I gilt: R<sub>SL</sub> ≤ 0,3 Ω bis 5 m Leitungslänge, je weitere 7,5 m zusätzlich 0,1 Ω, höchstens 1 Ω.</p><p class="eq">Leitungslänge ${v.l} m → <b>R<sub>SL,max</sub> = ${f(Math.min(1, 0.3 + 0.1 * Math.max(0, Math.ceil((v.l - 5) / 7.5))), 1)} Ω</b></p>`,
-      note: () => 'Nach DIN VDE 0701-0702 beträgt der Zuschlag 0,1 Ω je weitere 7,5 m Leitungslänge, insgesamt höchstens 1 Ω.' },
+      note: () => 'Nach DIN EN 50678 (VDE 0701) beträgt der Zuschlag 0,1 Ω je weitere 7,5 m Leitungslänge, insgesamt höchstens 1 Ω.' },
     { id: 'c', type: 'multi', pts: 4, q: 'Beurteilen Sie die Messergebnisse. Welche Aussagen treffen zu? (Grenzwerte: R<sub>ISO</sub> ≥ 1 MΩ, bei Schutzklasse I mit Heizelementen ≥ 0,3 MΩ; I<sub>A</sub> ≤ 3,5 mA)', options: v => { const rmax = Math.min(1, 0.3 + 0.1 * Math.max(0, Math.ceil((v.l - 5) / 7.5))); return [{ t: `Der Schutzleiterwiderstand ist ${v.rsl <= rmax ? '' : 'nicht '}in Ordnung.`, ok: true }, { t: `Der Isolationswiderstand ist ${v.ri >= 0.3 ? '' : 'nicht '}in Ordnung.`, ok: true }, { t: `Der Ersatzableitstrom ist ${v.ia <= 3.5 ? '' : 'nicht '}in Ordnung.`, ok: true }, { t: `Der Schutzleiterwiderstand ist ${v.rsl <= rmax ? 'nicht ' : ''}in Ordnung.`, ok: false }, { t: `Der Isolationswiderstand ist ${v.ri >= 0.3 ? 'nicht ' : ''}in Ordnung.`, ok: false }]; } },
     { id: 'd', type: 'mc', pts: 2, q: 'Worauf müssen Sie während der Schutzleitermessung achten?', options: ['Die ortsveränderlichen Leitungen sind während der Messung zu bewegen, um lose Verbindungs- und Bruchstellen durch eine Veränderung des Widerstandsmesswertes festzustellen.', 'Das Gerät muss während der Messung eingeschaltet sein.', 'Der Schutzleiter muss vor der Messung abgeklemmt werden.'], correct: 0 },
   ] },
 
 { id: 'SE-FSA-5', pr: 'SE', ber: 'FSA', nr: 5, titel: 'Reparaturrechnung', themen: ['Kalkulation'],
   vars: { orig: { h: 58, hs: 64.3, an: 28 }, gen: r => ({ h: r.pick([46, 52, 58, 64]), hs: r.pick([52.9, 64.3, 71.8]), an: r.pick([18, 28, 38]) }) },
-  intro: v => `<p>Für die Reparatur des Trockners sind folgende Positionen abzurechnen:</p><table class="dt"><tr><th>Pos.</th><th>Menge</th><th>Bezeichnung</th><th>EP in €</th></tr><tr><td>01</td><td>1</td><td>Heizregister</td><td>${f(v.hs, 2)}</td></tr><tr><td>02</td><td>1</td><td>Kleinmaterial</td><td>2,25</td></tr><tr><td>03</td><td>0,5 h</td><td>Fehlersuche</td><td>${f(v.h, 2)}</td></tr><tr><td>04</td><td>0,5 h</td><td>Austausch des Heizstabs</td><td>${f(v.h, 2)}</td></tr><tr><td>05</td><td>0,3 h</td><td>Geräteprüfung nach DIN VDE 0701</td><td>${f(v.h, 2)}</td></tr><tr><td>06</td><td>0,25 h</td><td>Geräteprüfung nach DIN VDE 0702</td><td>${f(v.h, 2)}</td></tr><tr><td>07</td><td>1</td><td>Anfahrpauschale</td><td>${f(v.an, 2)}</td></tr></table>`,
+  intro: v => `<p>Für die Reparatur des Trockners sind folgende Positionen abzurechnen:</p><table class="dt"><tr><th>Pos.</th><th>Menge</th><th>Bezeichnung</th><th>EP in €</th></tr><tr><td>01</td><td>1</td><td>Heizregister</td><td>${f(v.hs, 2)}</td></tr><tr><td>02</td><td>1</td><td>Kleinmaterial</td><td>2,25</td></tr><tr><td>03</td><td>0,5 h</td><td>Fehlersuche</td><td>${f(v.h, 2)}</td></tr><tr><td>04</td><td>0,5 h</td><td>Austausch des Heizstabs</td><td>${f(v.h, 2)}</td></tr><tr><td>05</td><td>0,3 h</td><td>Geräteprüfung nach DIN EN 50678 (VDE 0701)</td><td>${f(v.h, 2)}</td></tr><tr><td>06</td><td>0,25 h</td><td>Geräteprüfung nach DIN EN 50699 (VDE 0702)</td><td>${f(v.h, 2)}</td></tr><tr><td>07</td><td>1</td><td>Anfahrpauschale</td><td>${f(v.an, 2)}</td></tr></table>`,
   parts: [
     { id: 'a', type: 'num', pts: 3, unit: '€', q: 'Vervollständigen Sie die Rechnung. Wie hoch ist der Nettobetrag?', ans: v => v.hs + 2.25 + v.h * 1.55 + v.an, tol: 0.005,
       sol: v => `<p class="eq">Netto = ${f(v.hs, 2)} € + 2,25 € + (0,5 + 0,5 + 0,3 + 0,25) h · ${f(v.h, 2)} €/h + ${f(v.an, 2)} € = <b>${f(v.hs + 2.25 + v.h * 1.55 + v.an, 2)} €</b></p>` },
@@ -1852,8 +1860,8 @@ const AUFGABEN = [
   ] },
 
 /* ============================ SATZ E · Systementwurf ============================ */
-{ id: 'SE-SE-1', pr: 'SE', ber: 'SE', nr: 1, titel: 'Wiederholungsprüfung nach DIN VDE 0702', themen: ['Prüfen nach VDE 0701/0702'],
-  intro: () => `<p>In einem Handwerksbetrieb führen Sie die wiederkehrende Prüfung ortsveränderlicher Geräte nach DIN VDE 0702 und BetrSichV durch. Das nächste Gerät ist eine Bohrmaschine der Schutzklasse I.</p>`,
+{ id: 'SE-SE-1', pr: 'SE', ber: 'SE', nr: 1, titel: 'Wiederholungsprüfung nach DIN EN 50699 (VDE 0702)', themen: ['Prüfen nach VDE 0701/0702'],
+  intro: () => `<p>In einem Handwerksbetrieb führen Sie die wiederkehrende Prüfung ortsveränderlicher Geräte nach DIN EN 50699 (VDE 0702) und BetrSichV durch. Das nächste Gerät ist eine Bohrmaschine der Schutzklasse I.</p>`,
   parts: [
     { id: 'a', type: 'order', pts: 5, q: 'Legen Sie die Reihenfolge der Prüfschritte für das Flussdiagramm fest.', items: ['Sichtprüfung', 'Messung des Isolationswiderstandes (falls anwendbar)', 'Messung des Berührungsstroms', 'Prüfung der Aufschriften', 'Funktionsprüfung (nach Instandsetzung)', 'Dokumentation'] },
     { id: 'b', type: 'mc', pts: 2, q: 'Welcher Prüfschritt kommt nur nach einer Instandsetzung hinzu?', options: ['Funktionsprüfung', 'Sichtprüfung', 'Dokumentation'], correct: 0 },
@@ -2081,7 +2089,7 @@ const PV = `<p>Für ein neues Ärztehaus sollen eine Brandmeldeanlage und eine F
 const BMA = `<p>Im neuen Ärztehaus soll eine Brandmeldeanlage nach DIN VDE 0833-2 errichtet werden, die auf die örtliche Meldeanlage der Feuerwehr aufzuschalten ist.</p>`;
 function hk(t) { return 46 - (t + 16) * 2 / 3; }
 const SILO = `<p>Ein Landhandel errichtet eine Futtermischanlage, in die eine Förderschnecke das Getreide aus dem Silo einträgt. Ihr Betrieb ist für Anschluss, Prüfung und Inbetriebnahme zuständig. Ihr Bauleiter bittet Sie, die Funktionsbeschreibung der Steuerung und die Berechnungen zum Motoranschluss zu kontrollieren. Netz: 230/400 V, TN-S-System; Fehlerschutz durch automatische Abschaltung mit RCD.</p>`;
-const MUSTER = `<p>Familie Hollmann hat eine ältere Doppelhaushälfte geerbt und beauftragt Ihren Betrieb mit der Modernisierung. Dazu gehören: eine Einbruchmeldeanlage, die Reparatur des Wäschetrockners mit anschließender Prüfung nach DIN VDE 0701-0702, eine neue Telekommunikationsanlage und eine SAT-Empfangsanlage.</p>`;
+const MUSTER = `<p>Familie Hollmann hat eine ältere Doppelhaushälfte geerbt und beauftragt Ihren Betrieb mit der Modernisierung. Dazu gehören: eine Einbruchmeldeanlage, die Reparatur des Wäschetrockners mit anschließender Prüfung nach DIN EN 50678 (VDE 0701), eine neue Telekommunikationsanlage und eine SAT-Empfangsanlage.</p>`;
 const HEIZ = `<p><b>Planen und modellhafte Installation einer Trockenkammer.</b> In einer Keramikwerkstatt werden frisch glasierte Werkstücke in einer Trockenkammer vorgetrocknet. Ein Elektro-Heizregister erwärmt die Luft, ein Umluftventilator verteilt sie in der Kammer.</p><p><b>Funktionsbeschreibung:</b></p><ul><li>Das Heizregister hat zwei Heizstufen (3 kW und 1,5 kW).</li><li>Die kleine Heizstufe wird mit einem Taster „Ein“ und einem Taster „Aus“ geschaltet.</li><li>Ein Thermostat schaltet die zweite Heizstufe zu, sobald die Kammertemperatur unter 28 °C sinkt.</li><li>Ein Lastabwurfrelais überwacht, ob eine festgelegte Stromstärke des Heizregisters überschritten wird. In diesem Fall wird der Ventilator einmalig nach 4 Sekunden für 12 Sekunden eingeschaltet.</li><li>Außerhalb der Verteilung zeigen Leuchtmelder die Zustände „Heizung kleine Stufe“, „Heizung große Stufe“ und „Ventilator in Betrieb“ an.</li></ul>`;
 /* Gemeinsame Texte Satz B */
 const GEPAECK = `<p><b>Paketförderband im Versandlager:</b> Ein Steigförderband verbindet das Untergeschoss eines Versandlagers mit der Laderampe im Erdgeschoss. Mit dem Taster S3 im Untergeschoss läuft das Band eine einstellbare Zeit aufwärts (Q1, Rechtslauf), mit dem Taster S4 an der Rampe läuft es abwärts (Q2, Linkslauf). Werden beide Taster gleichzeitig betätigt, bleibt das Band stehen, bis einer der Taster zuerst betätigt wird. Der Lagerleiter schaltet die Anlage mit S1 (AUS) und S2 (EIN) frei; die Kontrollleuchte P1 meldet den EIN-Zustand. Der Antriebsmotor ist gegen Überlast zu schützen. Solange das Band läuft, ist die Bandbeleuchtung eingeschaltet. Im Untergeschoss ist zusätzlich eine Steckdose 230 V/16 A vorzusehen.</p>`;
@@ -3148,7 +3156,7 @@ LIB.KOMP = [
 { key: 'komp-gruppe', titel: 'Gruppenkompensation zweier Motoren', themen: ['Kompensation', 'Motoren'],
   vars: { orig: { I1: 6.6, I2: 12.8, c: 0.84, c2: 0.95 }, gen: r => ({ I1: r.pick([6.4, 7.8, 8.5]), I2: r.pick([11.5, 14.5, 21]), c: r.pick([0.82, 0.85]), c2: r.pick([0.92, 0.95]) }) },
   intro: v => `<p>In einer Futtermühle laufen ein Elevatormotor und ein Mahlwerksmotor immer gleichzeitig und räumlich nebeneinander (Leistungsschilder siehe Abbildung). Gefordert ist cos φ = ${fz(v.c2, 2)}; Netz 400 V.</p>`,
-  fig: v => LF.blocks(LF.mplate({ U: 'Δ 400 V', I: `${fz(v.I1, 1)} A`, P: `${fz(Math.sqrt(3) * 400 * v.I1 * v.c * 0.84 / 1000, 1)} kW`, c: fz(v.c, 2), n: '1435 min⁻¹', nr: '1102-01' }, 'Leistungsschild Förderbandmotor'), LF.mplate({ U: 'Δ 400 V', I: `${fz(v.I2, 1)} A`, P: `${fz(Math.sqrt(3) * 400 * v.I2 * v.c * 0.87 / 1000, 1)} kW`, c: fz(v.c, 2), n: '1455 min⁻¹', nr: '1102-02' }, 'Leistungsschild Mühlenmotor')),
+  fig: v => LF.blocks(LF.mplate({ U: 'Δ 400 V', I: `${fz(v.I1, 1)} A`, P: `${fz(Math.sqrt(3) * 400 * v.I1 * v.c * 0.84 / 1000, 1)} kW`, c: fz(v.c, 2), n: '1435 min⁻¹', nr: '1102-01' }, 'Leistungsschild Elevatormotor'), LF.mplate({ U: 'Δ 400 V', I: `${fz(v.I2, 1)} A`, P: `${fz(Math.sqrt(3) * 400 * v.I2 * v.c * 0.87 / 1000, 1)} kW`, c: fz(v.c, 2), n: '1455 min⁻¹', nr: '1102-02' }, 'Leistungsschild Mühlenmotor')),
   parts: [
     { id: '1', type: 'mc', pts: 2, q: 'Welche Kompensationsart schlagen Sie vor?', options: ['Gruppenkompensation – beide Motoren laufen gleichzeitig, liegen nah beieinander, geringerer Aufwand', 'Zentralkompensation mit Regler', 'Reihenkompensation', 'Keine Kompensation nötig'], correct: 0 },
     { id: '2', type: 'num', pts: 3, unit: 'kW', q: 'Berechnen Sie die gesamte zugeführte Wirkleistung.', ans: v => Math.sqrt(3) * 400 * (v.I1 + v.I2) * v.c / 1000,
@@ -3161,10 +3169,10 @@ LIB.KOMP = [
 
 { key: 'komp-reserve', titel: 'Leistungsreserve durch Kompensation', themen: ['Kompensation', 'Leistung und Energie'],
   vars: { orig: { I: 36, c1: 0.78, c2: 0.97 }, gen: r => ({ I: r.pick([32, 41, 50]), c1: r.pick([0.75, 0.8]), c2: r.pick([0.95, 0.98]) }) },
-  intro: v => `<p>Die ältere Kälteanlage eines Supermarkts nimmt am Netz 400 V/50 Hz einen Strom von <b>${v.I} A</b> bei cos φ<sub>1</sub> = <b>${f(v.c1, 2)}</b> auf. Ohne Änderung der Installation (Strom bleibt auf ${v.I} A begrenzt) soll eine Elektroheizung ergänzt werden. Dazu wird die Lüftungsanlage auf cos φ<sub>2</sub> = <b>${f(v.c2, 2)}</b> kompensiert.</p>`,
+  intro: v => `<p>Die ältere Kälteanlage eines Supermarkts nimmt am Netz 400 V/50 Hz einen Strom von <b>${v.I} A</b> bei cos φ<sub>1</sub> = <b>${f(v.c1, 2)}</b> auf. Ohne Änderung der Installation (Strom bleibt auf ${v.I} A begrenzt) soll eine Elektroheizung ergänzt werden. Dazu wird die Kälteanlage auf cos φ<sub>2</sub> = <b>${f(v.c2, 2)}</b> kompensiert.</p>`,
   parts: [
     { id: '1', type: 'num', pts: 2, unit: 'kVA', q: 'Berechnen Sie die Scheinleistung der bestehenden Anlage.', ans: v => Math.sqrt(3) * 400 * v.I / 1000, sol: v => `<p class="eq">S<sub>1</sub> = √3 · 400 V · ${v.I} A = <b>${f(Math.sqrt(3) * 400 * v.I / 1000, 2)} kVA</b></p>` },
-    { id: '2', type: 'num', pts: 2, unit: 'kW', q: 'Berechnen Sie die Wirkleistung der Lüftungsanlage.', ans: v => Math.sqrt(3) * 400 * v.I * v.c1 / 1000, sol: v => `<p class="eq">P<sub>1</sub> = S<sub>1</sub> · cos φ<sub>1</sub> = <b>${f(Math.sqrt(3) * 400 * v.I * v.c1 / 1000, 2)} kW</b></p>` },
+    { id: '2', type: 'num', pts: 2, unit: 'kW', q: 'Berechnen Sie die Wirkleistung der Kälteanlage.', ans: v => Math.sqrt(3) * 400 * v.I * v.c1 / 1000, sol: v => `<p class="eq">P<sub>1</sub> = S<sub>1</sub> · cos φ<sub>1</sub> = <b>${f(Math.sqrt(3) * 400 * v.I * v.c1 / 1000, 2)} kW</b></p>` },
     { id: '3', type: 'num', pts: 3, unit: 'kvar', q: 'Welche kapazitive Blindleistung ist erforderlich?', ans: v => Math.sqrt(3) * 400 * v.I * v.c1 / 1000 * (tanOf(v.c1) - tanOf(v.c2)),
       sol: v => { const P = Math.sqrt(3) * 400 * v.I * v.c1 / 1000; return `<p class="eq">Q<sub>1</sub> = P · tan φ<sub>1</sub> = ${f(P * tanOf(v.c1), 2)} kvar; Q<sub>2</sub> = P · tan φ<sub>2</sub> = ${f(P * tanOf(v.c2), 2)} kvar</p><p class="eq">Q<sub>C</sub> = Q<sub>1</sub> − Q<sub>2</sub> = <b>${f(P * (tanOf(v.c1) - tanOf(v.c2)), 2)} kvar</b></p>`; } },
     { id: '4', type: 'num', pts: 4, unit: 'kW', q: 'Welche Heizleistung (cos φ = 1) kann bei unverändertem Strom zusätzlich angeschlossen werden?', ans: v => { const S = Math.sqrt(3) * 400 * v.I / 1000, P = S * v.c1, Q2 = P * tanOf(v.c2); return Math.sqrt(S * S - Q2 * Q2) - P; },
@@ -3375,18 +3383,18 @@ LIB.SCHUTZ = [
 { key: 'sm-pruefung', titel: 'Wiederholungsprüfung von Geräten', themen: ['Prüfen nach VDE 0701/0702'],
   vars: { orig: { l: 10 }, gen: r => ({ l: r.pick([5, 10, 15]) }) },
   intro: v => `<p>In einer Schlosserei sollen elektrische Betriebsmittel geprüft werden: ein schutzisolierter Winkelschleifer, ein Heizlüfter der Schutzklasse I (2 kW, Anschlussleitung ${v.l} m) und eine fest angeschlossene Bandsäge. Die Grenzwerte sind der Tabelle zu entnehmen.</p>`,
-  fig: () => LF.blocks(LF.tab(['Prüfung', 'Grenzwert'], [['Schutzleiterwiderstand (Leitung bis 5 m)', '≤ 0,3 Ω'], ['… je weitere 7,5 m', '+ 0,1 Ω (höchstens 1 Ω)'], ['Isolationswiderstand SK I', '≥ 1 MΩ'], ['Isolationswiderstand SK I mit Heizelementen', '≥ 0,3 MΩ'], ['Isolationswiderstand SK II', '≥ 2 MΩ'], ['Schutzleiterstrom SK I', '≤ 3,5 mA (Heizgeräte > 3,5 kW: 1 mA/kW)'], ['Berührungsstrom SK II', '≤ 0,5 mA']], 'Tabelle: Grenzwerte nach DIN VDE 0701-0702', 'Quelle: Grenzwerte nach DIN VDE 0701-0702 (Auszug), vgl. TU Braunschweig, „Hilfe zur Prüfung gem. DGUV Vorschrift 3“, tu-braunschweig.de')),
+  fig: () => LF.blocks(LF.tab(['Prüfung', 'Grenzwert'], [['Schutzleiterwiderstand (Leitung bis 5 m)', '≤ 0,3 Ω'], ['… je weitere 7,5 m', '+ 0,1 Ω (höchstens 1 Ω)'], ['Isolationswiderstand SK I', '≥ 1 MΩ'], ['Isolationswiderstand SK I mit Heizelementen', '≥ 0,3 MΩ'], ['Isolationswiderstand SK II', '≥ 2 MΩ'], ['Schutzleiterstrom SK I', '≤ 3,5 mA (Heizgeräte > 3,5 kW: 1 mA/kW, höchstens 10 mA)'], ['Berührungsstrom SK II', '≤ 0,5 mA']], 'Tabelle: Grenzwerte nach DIN EN 50699 (VDE 0702)', 'Quelle: Grenzwerte nach DIN EN 50699 (VDE 0702) (Auszug), vgl. Gossen Metrawatt, „Prüfabläufe nach DIN EN 50699 (VDE 0702)“')),
   parts: [
-    { id: '1', type: 'match', pts: 2, q: 'Nach welcher Norm wird geprüft?', rows: [{ l: 'Ortsveränderliche Geräte (Handbohrmaschine, Heizgerät)', a: 'DIN VDE 0701-0702' }, { l: 'Ortsfeste Betriebsmittel (Ständerbohrmaschine)', a: 'DIN VDE 0105-100' }], extra: ['DIN VDE 0100-600'] },
-    { id: '2', type: 'order', pts: 3, q: 'Bringen Sie die Prüfschritte für das Heizgerät in die richtige Reihenfolge.', items: ['Sichtprüfung', 'Schutzleiterwiderstand messen', 'Isolationswiderstand messen', 'Schutzleiterstrom messen (falls nötig)', 'Funktionsprüfung', 'Dokumentation'] },
-    { id: '3', type: 'num', pts: 2, unit: 'Ω', q: 'Welchen Schutzleiterwiderstand darf die Anschlussleitung des Heizgeräts höchstens haben?', ans: v => Math.min(1, 0.3 + Math.ceil(Math.max(0, v.l - 5) / 7.5) * 0.1), sol: v => `<p class="eq">R<sub>PE</sub> ≤ <b>${f(Math.min(1, 0.3 + Math.ceil(Math.max(0, v.l - 5) / 7.5) * 0.1), 1)} Ω</b></p>` },
-    { id: '4', type: 'num', pts: 2, unit: 'MΩ', q: 'Welchen Isolationswiderstand muss das Heizgerät mindestens aufweisen?', ans: () => 0.3, sol: () => '<p>Tabelle: Schutzklasse I mit Heizelementen → <b>0,3 MΩ</b></p>' },
-    { id: '4b', type: 'num', pts: 1, unit: 'MΩ', q: 'Welchen Isolationswiderstand muss die Handbohrmaschine mindestens aufweisen?', ans: () => 2, sol: () => '<p>Tabelle: Schutzklasse II → <b>2 MΩ</b></p>' },
+    { id: '1', type: 'match', pts: 2, q: 'Nach welcher Norm wird geprüft?', rows: [{ l: 'Ortsveränderliche Geräte (Winkelschleifer, Heizlüfter)', a: 'DIN EN 50699 (VDE 0702)' }, { l: 'Ortsfeste Betriebsmittel (Bandsäge)', a: 'DIN VDE 0105-100' }], extra: ['DIN VDE 0100-600'] },
+    { id: '2', type: 'order', pts: 3, q: 'Bringen Sie die Prüfschritte für den Heizlüfter in die richtige Reihenfolge.', items: ['Sichtprüfung', 'Schutzleiterwiderstand messen', 'Isolationswiderstand messen', 'Schutzleiterstrom messen (falls nötig)', 'Funktionsprüfung', 'Dokumentation'] },
+    { id: '3', type: 'num', pts: 2, unit: 'Ω', q: 'Welchen Schutzleiterwiderstand darf die Anschlussleitung des Heizlüfters höchstens haben?', ans: v => Math.min(1, 0.3 + Math.ceil(Math.max(0, v.l - 5) / 7.5) * 0.1), sol: v => `<p class="eq">R<sub>PE</sub> ≤ <b>${f(Math.min(1, 0.3 + Math.ceil(Math.max(0, v.l - 5) / 7.5) * 0.1), 1)} Ω</b></p>` },
+    { id: '4', type: 'num', pts: 2, unit: 'MΩ', q: 'Welchen Isolationswiderstand muss der Heizlüfter mindestens aufweisen?', ans: () => 0.3, sol: () => '<p>Tabelle: Schutzklasse I mit Heizelementen → <b>0,3 MΩ</b></p>' },
+    { id: '4b', type: 'num', pts: 1, unit: 'MΩ', q: 'Welchen Isolationswiderstand muss der Winkelschleifer mindestens aufweisen?', ans: () => 2, sol: () => '<p>Tabelle: Schutzklasse II → <b>2 MΩ</b></p>' },
     { id: '5', type: 'mc', pts: 1, q: 'Wofür steht DGUV?', options: ['Deutsche Gesetzliche Unfallversicherung', 'Deutscher Gewerbe- und Unternehmerverband', 'Deutsche Gerätesicherheits-Untersuchungs-Verordnung'], correct: 0 },
   ] },
 
 { key: 'sm-motor', titel: 'Motor nach Instandsetzung prüfen', themen: ['Prüfen nach VDE 0701/0702', 'Leitungen und Kennzeichnung'],
-  intro: () => '<p>Am Motor einer Kreissäge (Leistungsschild siehe Abbildung) wurden die Lager getauscht. Danach ist eine Prüfung nach DIN VDE 0701-0702 erforderlich. Die beschädigte Anschlussleitung wird durch eine H07RN-F ersetzt.</p>',
+  intro: () => '<p>Am Motor einer Kreissäge (Leistungsschild siehe Abbildung) wurden die Lager getauscht. Danach ist eine Prüfung nach DIN EN 50678 (VDE 0701) erforderlich. Die beschädigte Anschlussleitung wird durch eine H07RN-F ersetzt.</p>',
   fig: () => LF.blocks(LF.mplate({ U: 'Δ/Y 230/400 V', I: '4,2/2,4 A', P: '1,1 kW', c: '0,80', n: '1420 min⁻¹', ip: 44, kl: 'B', nr: '2210-08' })),
   parts: [
     { id: '1', type: 'match', pts: 2, q: 'Erklären Sie die Schutzart IP44.', rows: [{ l: 'Erste Ziffer 4', a: 'Schutz gegen feste Fremdkörper ≥ 1 mm' }, { l: 'Zweite Ziffer 4', a: 'Schutz gegen Spritzwasser aus allen Richtungen' }], extra: ['Staubdicht', 'Schutz gegen Strahlwasser'] },
@@ -3429,7 +3437,7 @@ LIB.REGEL = [
     { id: '1', type: 'num', pts: 2, unit: 'm', q: 'Ermitteln Sie den oberen Füllstand.', ans: v => v.H * v.Uo / v.Umax, tol: 0.05, sol: v => `<p class="eq">x<sub>o</sub> = ${f(v.H, 1)} m · ${F(`${v.Uo} V`, `${v.Umax} V`)} = <b>${f(v.H * v.Uo / v.Umax, 2)} m</b></p>` },
     { id: '2', type: 'num', pts: 2, unit: 'm', q: 'Ermitteln Sie den unteren Füllstand.', ans: v => v.H * v.Uu / v.Umax, tol: 0.05, sol: v => `<p class="eq">x<sub>u</sub> = ${f(v.H, 1)} m · ${F(`${v.Uu} V`, `${v.Umax} V`)} = <b>${f(v.H * v.Uu / v.Umax, 2)} m</b></p>` },
     { id: '3', type: 'num', pts: 1, unit: 'm', q: 'Wie groß ist die Hysterese der Regelgröße?', ans: v => v.H * (v.Uo - v.Uu) / v.Umax, tol: 0.1, sol: v => `<p class="eq">x<sub>d</sub> = <b>${f(v.H * (v.Uo - v.Uu) / v.Umax, 2)} m</b></p>` },
-    { id: '4', type: 'order', pts: 3, q: 'Bringen Sie die Glieder des Regelkreises in Signalflussrichtung, beginnend beim Vergleicher.', items: ['Vergleicher (bildet e = w − r)', 'Regler (Zweipunktregler)', 'Stellglied (Pumpenschütz)', 'Regelstrecke (Zisterne)', 'Messeinrichtung (Füllstandssensor) – Rückführung zum Vergleicher'] },
+    { id: '4', type: 'order', pts: 3, q: 'Bringen Sie die Glieder des Regelkreises in Signalflussrichtung, beginnend beim Vergleicher.', items: ['Vergleicher (bildet e = w − r)', 'Regler (Zweipunktregler)', 'Stellglied (Pumpenschütz)', 'Regelstrecke (Löschwasserbehälter)', 'Messeinrichtung (Füllstandssensor) – Rückführung zum Vergleicher'] },
   ] },
 
 { key: 'rg-ntc', titel: 'Temperaturerfassung mit NTC-Brückenschaltung', themen: ['Regelungstechnik', 'Sensorik'],
@@ -3586,7 +3594,7 @@ LIB.FR = [
     { id: '1', type: 'num', pts: 2, unit: 'V', q: 'Berechnen Sie die induzierte Gegenspannung im Leerlauf.', ans: v => v.U - v.I0 * v.RA - v.UB, sol: v => `<p class="eq">U<sub>i</sub> = U − I · R<sub>A</sub> − U<sub>B</sub> = ${v.U} V − ${f(v.I0 * v.RA, 1)} V − 2 V = <b>${f(v.U - v.I0 * v.RA - v.UB, 1)} V</b></p>` },
     { id: '2', type: 'num', pts: 3, unit: '1/min', q: 'Im Bemessungsbetrieb nimmt der Anker den auf dem Leistungsschild angegebenen Strom auf. Welche Drehzahl stellt sich ein (Fluss konstant, n ~ U<sub>i</sub>)?', ans: v => v.n0 * (v.U - 20 * v.RA - v.UB) / (v.U - v.I0 * v.RA - v.UB), sol: v => `<p class="eq">U<sub>i</sub> = ${v.U} V − 20 A · ${f(v.RA, 1)} Ω − 2 V = ${f(v.U - 20 * v.RA - 2, 1)} V</p><p class="eq">n = ${v.n0} min⁻¹ · ${F(f(v.U - 20 * v.RA - 2, 1), f(v.U - v.I0 * v.RA - 2, 1))} = <b>${f(v.n0 * (v.U - 20 * v.RA - v.UB) / (v.U - v.I0 * v.RA - v.UB), 0)} min⁻¹</b></p>` },
     { id: '3', type: 'mc', pts: 1, q: 'Wie verhält sich die Drehzahl des Nebenschlussmotors bei Belastung?', options: ['Sie sinkt nur wenig (drehzahlsteifes Verhalten).', 'Sie sinkt stark (Reihenschlussverhalten).', 'Sie steigt.', 'Sie bleibt exakt konstant.'], correct: 0 },
-    { id: '4', type: 'num', pts: 2, unit: 'kW', q: 'Die Pumpe benötigt bei 1600 min⁻¹ ein Moment von 44 Nm. Welche Antriebsleistung ist nötig?', ans: () => 44 * 1600 / 9549, sol: () => `<p class="eq">P = ${F('M · n', '9549')} = ${F('44 · 1600', '9549')} kW = <b>${f(44 * 1600 / 9549, 2)} kW</b></p>` },
+    { id: '4', type: 'num', pts: 2, unit: 'kW', q: 'Die Wickelwelle benötigt bei 1600 min⁻¹ ein Moment von 44 Nm. Welche Antriebsleistung ist nötig?', ans: () => 44 * 1600 / 9549, sol: () => `<p class="eq">P = ${F('M · n', '9549')} = ${F('44 · 1600', '9549')} kW = <b>${f(44 * 1600 / 9549, 2)} kW</b></p>` },
   ] },
 
 { key: 'fr-hebebuehne', titel: 'Antriebsmotor für einen Scherenhubtisch auswählen', themen: ['Motoren', 'Leistung und Energie'],
@@ -4321,7 +4329,7 @@ LIB.ATA = [
   intro: () => '<p>Nach dem Umbau einer Anlage im TN-C-S-System muss vor der Übergabe die Erstprüfung durchgeführt werden.</p>',
   parts: [
     { id: '1', type: 'order', pts: 3, q: 'Bringen Sie die drei Bestandteile der Prüfung in die richtige Reihenfolge.', items: ['Besichtigen', 'Erproben und Messen', 'Dokumentieren (Prüfprotokoll)'] },
-    { id: '2', type: 'multi', pts: 4, q: 'Welche Messungen sind im TN-C-S-System durchzuführen?', options: [{ t: 'Durchgängigkeit der Schutzleiter und Schutzpotentialausgleichsleiter', ok: true }, { t: 'Isolationswiderstand', ok: true }, { t: 'Schleifenimpedanz bzw. Kurzschlussstrom', ok: true }, { t: 'Auslösen der RCD (Auslösestrom und -zeit)', ok: true }, { t: 'Ableitstrom jedes Verbrauchers nach DIN VDE 0701', ok: false }, { t: 'Drehmoment der Motoren', ok: false }] },
+    { id: '2', type: 'multi', pts: 4, q: 'Welche Messungen sind im TN-C-S-System durchzuführen?', options: [{ t: 'Durchgängigkeit der Schutzleiter und Schutzpotentialausgleichsleiter', ok: true }, { t: 'Isolationswiderstand', ok: true }, { t: 'Schleifenimpedanz bzw. Kurzschlussstrom', ok: true }, { t: 'Auslösen der RCD (Auslösestrom und -zeit)', ok: true }, { t: 'Ableitstrom jedes Verbrauchers nach DIN EN 50678 (VDE 0701)', ok: false }, { t: 'Drehmoment der Motoren', ok: false }] },
     { id: '3', type: 'multi', pts: 3, q: 'Was prüfen Sie beim Besichtigen?', options: [{ t: 'Betriebsmittel unbeschädigt', ok: true }, { t: 'Schutzart für den Einsatzort ausreichend', ok: true }, { t: 'Schutzleiter durchgehend grün-gelb gekennzeichnet', ok: true }, { t: 'Höhe des Isolationswiderstands', ok: false }, { t: 'Auslösezeit der RCD', ok: false }] },
   ] },
 { key: 'ata-sps-vps', titel: 'SPS statt Schützsteuerung', themen: ['Steuerungstechnik'],
@@ -5089,33 +5097,33 @@ AUFGABEN.push(
     { id: '1', type: 'order', pts: 3, q: 'Bringen Sie die Prüfschritte in eine sinnvolle Reihenfolge.', items: ['Besichtigen (Auswahl der Betriebsmittel, Schutzarten, Kennzeichnung)', 'Durchgängigkeit der Schutzleiter und des Schutzpotentialausgleichs messen', 'Isolationswiderstand messen', 'Schleifenimpedanz bzw. Kurzschlussstrom messen', 'RCD prüfen und Drehfeld kontrollieren', 'Funktionsprüfung, Prüfprotokoll und Übergabe'] },
     { id: '2', type: 'multi', pts: 3, q: 'Was ist vor der Isolationsmessung im Abgang zum Frequenzumrichter zu beachten?', options: [{ t: 'Frequenzumrichter abklemmen bzw. nach Herstellerangabe vorgehen, damit die Elektronik nicht beschädigt wird', ok: true }, { t: 'Anlage freischalten, gegen Wiedereinschalten sichern, Spannungsfreiheit feststellen', ok: true }, { t: 'Nach dem Abschalten die Entladezeit der Zwischenkreiskondensatoren abwarten', ok: true }, { t: 'Den Schutzleiter am Motor abklemmen', ok: false }, { t: 'Mit 1000 V DC messen, damit Fehler sicher erkannt werden', ok: false }] },
     { id: '3', type: 'match', pts: 2, q: 'Ordnen Sie die Grenzwerte für die Isolationsmessung zu.', rows: [{ l: 'Motorstromkreise 400 V', a: 'Messspannung 500 V DC, mindestens 1 MΩ' }, { l: 'Steuerstromkreis 24 V PELV', a: 'Messspannung 250 V DC, mindestens 0,5 MΩ' }], extra: ['Messspannung 1000 V DC, mindestens 1 kΩ'] },
-    { id: '4', type: 'mc', pts: 2, q: 'Warum muss die Durchgängigkeit des Schutzleiters zu den Pumpenmotoren mit einem Messstrom von mindestens 0,2 A geprüft werden?', options: ['Damit auch schlechte Klemmstellen mit Übergangswiderstand erkannt werden', 'Damit der Motor dabei anläuft', 'Damit die RCD auslöst', 'Weil das Messgerät sonst nicht anzeigt'] },
+    { id: '4', type: 'mc', correct: 0, pts: 2, q: 'Warum muss die Durchgängigkeit des Schutzleiters zu den Pumpenmotoren mit einem Messstrom von mindestens 0,2 A geprüft werden?', options: ['Damit auch schlechte Klemmstellen mit Übergangswiderstand erkannt werden', 'Damit der Motor dabei anläuft', 'Damit die RCD auslöst', 'Weil das Messgerät sonst nicht anzeigt'] },
   ] },
 { id: 'SR-KA-2', pr: P, ber: 'KA', nr: 2, titel: 'Fachfragen Brunnenpumpe', themen: ['Motoren', 'Schutzorgane'],
   intro: () => SIT(M2),
   parts: [
-    { id: '1', type: 'mc', pts: 2, q: 'Warum kann die Brunnenpumpe -M2 am Netz 400/230 V mit Stern-Dreieck angelassen werden?', options: ['Ihre Wicklungen sind für 400 V ausgelegt; im Betrieb läuft sie in Dreieck.', 'Sie hat eine Bemessungsleistung über 10 kW.', 'Ihre Wicklungen sind für 230 V ausgelegt.', 'Weil sie mit 2930 min⁻¹ läuft.'] },
-    { id: '2', type: 'mc', pts: 2, q: 'Wo wird das Motorschutzrelais -F2 eingebaut?', options: ['In den Strangleitungen hinter dem Netzschütz -Q1 (zu U1, V1, W1)', 'Vor dem Netzschütz in der Zuleitung', 'In der Brücke des Sternschützes', 'Im Steuerstromkreis anstelle der Steuersicherung'] },
+    { id: '1', type: 'mc', correct: 0, pts: 2, q: 'Warum kann die Brunnenpumpe -M2 am Netz 400/230 V mit Stern-Dreieck angelassen werden?', options: ['Ihre Wicklungen sind für 400 V ausgelegt; im Betrieb läuft sie in Dreieck.', 'Sie hat eine Bemessungsleistung über 10 kW.', 'Ihre Wicklungen sind für 230 V ausgelegt.', 'Weil sie mit 2930 min⁻¹ läuft.'] },
+    { id: '2', type: 'mc', correct: 0, pts: 2, q: 'Wo wird das Motorschutzrelais -F2 eingebaut?', options: ['In den Strangleitungen hinter dem Netzschütz -Q1 (zu U1, V1, W1)', 'Vor dem Netzschütz in der Zuleitung', 'In der Brücke des Sternschützes', 'Im Steuerstromkreis anstelle der Steuersicherung'] },
     { id: '3', type: 'num', pts: 2, unit: 'A', q: 'Auf welchen Strom stellen Sie -F2 ein?', ans: () => 20.8 / Math.sqrt(3), sol: () => `<p class="eq">I<sub>e</sub> = ${F('20,8 A', '√3')} = <b>12,0 A</b> (Strangstrom in Dreieck)</p>` },
-    { id: '4', type: 'mc', pts: 2, q: 'Welche Aufgabe hat die Verriegelung zwischen -Q2 und -Q3?', options: ['Sie verhindert, dass Stern- und Dreieckschütz gleichzeitig anziehen (Kurzschluss).', 'Sie verhindert das Anlaufen bei zu niedrigem Wasserstand.', 'Sie schaltet den Motor bei Überlast ab.', 'Sie verlängert die Umschaltzeit.'] },
-    { id: '5', type: 'mc', pts: 2, q: 'Der Kunde fragt nach einer Alternative zur Stern-Dreieck-Schaltung, die Druckstöße in der Leitung beim Anlauf und Auslauf vermeidet. Was empfehlen Sie?', options: ['Einen Sanftstarter mit einstellbarer Hochlauf- und Auslauframpe', 'Einen größeren Motor', 'Eine Sicherung mit K-Charakteristik', 'Einen Spartransformator'] },
+    { id: '4', type: 'mc', correct: 0, pts: 2, q: 'Welche Aufgabe hat die Verriegelung zwischen -Q2 und -Q3?', options: ['Sie verhindert, dass Stern- und Dreieckschütz gleichzeitig anziehen (Kurzschluss).', 'Sie verhindert das Anlaufen bei zu niedrigem Wasserstand.', 'Sie schaltet den Motor bei Überlast ab.', 'Sie verlängert die Umschaltzeit.'] },
+    { id: '5', type: 'mc', correct: 0, pts: 2, q: 'Der Kunde fragt nach einer Alternative zur Stern-Dreieck-Schaltung, die Druckstöße in der Leitung beim Anlauf und Auslauf vermeidet. Was empfehlen Sie?', options: ['Einen Sanftstarter mit einstellbarer Hochlauf- und Auslauframpe', 'Einen größeren Motor', 'Eine Sicherung mit K-Charakteristik', 'Einen Spartransformator'] },
   ] },
 { id: 'SR-KA-3', pr: P, ber: 'KA', nr: 3, titel: 'Fachfragen Frequenzumrichter und Drucksensor', themen: ['Motoren', 'Leistungselektronik', 'Sensorik'],
   intro: () => SIT(M1, SENS),
   parts: [
-    { id: '1', type: 'mc', pts: 2, q: 'In welcher Schaltung wird -M1 an den FU (Ausgang 3 × 400 V) angeschlossen?', options: ['Dreieck', 'Stern', 'Stern-Dreieck', 'Dahlander'] },
-    { id: '2', type: 'mc', pts: 2, q: 'Welche Fehlerstrom-Schutzeinrichtung ist für den FU-Abgang zu wählen?', options: ['RCD Typ B (allstromsensitiv), weil im Fehlerfall glatte Gleichfehlerströme auftreten können', 'RCD Typ AC', 'RCD Typ A mit 300 mA', 'Keine, ein FU darf nie über RCD betrieben werden'] },
+    { id: '1', type: 'mc', pts: 2, q: 'In welcher Schaltung wird -M1 an den FU (Ausgang 3 × 400 V) angeschlossen?', correct: 1, options: ['Stern', 'Dreieck', 'Stern-Dreieck', 'Dahlander'] },
+    { id: '2', type: 'mc', correct: 0, pts: 2, q: 'Welche Fehlerstrom-Schutzeinrichtung ist für den FU-Abgang zu wählen?', options: ['RCD Typ B (allstromsensitiv), weil im Fehlerfall glatte Gleichfehlerströme auftreten können', 'RCD Typ AC', 'RCD Typ A mit 300 mA', 'Keine, ein FU darf nie über RCD betrieben werden'] },
     { id: '3', type: 'multi', pts: 3, q: 'Welche Maßnahmen dienen der EMV beim Frequenzumrichter?', options: [{ t: 'Geschirmte Motorleitung, Schirm beidseitig großflächig aufgelegt', ok: true }, { t: 'Netzfilter am FU-Eingang', ok: true }, { t: 'Motorleitung getrennt von Sensorleitungen verlegen', ok: true }, { t: 'Sensorleitung -B1 im selben Kabel wie die Motorleitung führen', ok: false }] },
-    { id: '4', type: 'mc', pts: 1, q: 'Warum liefert der Drucksensor 4 mA und nicht 0 mA bei 0 bar?', options: ['Ein Drahtbruch (0 mA) ist vom Druck 0 bar unterscheidbar.', 'Damit der Sensor schneller reagiert.', 'Weil 0 mA nicht übertragen werden können.', 'Damit der FU schneller hochläuft.'] },
+    { id: '4', type: 'mc', correct: 0, pts: 1, q: 'Warum liefert der Drucksensor 4 mA und nicht 0 mA bei 0 bar?', options: ['Ein Drahtbruch (0 mA) ist vom Druck 0 bar unterscheidbar.', 'Damit der Sensor schneller reagiert.', 'Weil 0 mA nicht übertragen werden können.', 'Damit der FU schneller hochläuft.'] },
     { id: '5', type: 'match', pts: 2, q: 'Ordnen Sie die Größen des Druckregelkreises zu.', rows: [{ l: 'Regelgröße', a: 'Netzdruck' }, { l: 'Stellgröße', a: 'Ausgangsfrequenz des FU' }, { l: 'Störgröße', a: 'Wasserentnahme in den Gewächshäusern' }], extra: ['Stromaufnahme der Brunnenpumpe'] },
   ] },
 { id: 'SR-KA-4', pr: P, ber: 'KA', nr: 4, titel: 'Fachfragen Steuerspannung und Schutzorgane', themen: ['Schutzmaßnahmen', 'Schutzorgane'],
   intro: () => SIT(),
   parts: [
-    { id: '1', type: 'mc', pts: 2, q: 'Die Steuerspannung 24 V DC wird als PELV ausgeführt. Was unterscheidet PELV von SELV?', options: ['Der PELV-Stromkreis darf geerdet sein (z. B. 0 V an PE).', 'PELV darf mit einem Spartransformator erzeugt werden.', 'PELV ist nur bis 12 V zulässig.', 'PELV benötigt keine sichere Trennung.'] },
+    { id: '1', type: 'mc', correct: 0, pts: 2, q: 'Die Steuerspannung 24 V DC wird als PELV ausgeführt. Was unterscheidet PELV von SELV?', options: ['Der PELV-Stromkreis darf geerdet sein (z. B. 0 V an PE).', 'PELV darf mit einem Spartransformator erzeugt werden.', 'PELV ist nur bis 12 V zulässig.', 'PELV benötigt keine sichere Trennung.'] },
     { id: '2', type: 'match', pts: 3, q: 'Welcher LS-Schalter passt zu welchem Stromkreis?', rows: [{ l: 'Beleuchtung Pumpenhaus', a: 'B 10 A' }, { l: 'CEE-Steckdose 16 A', a: 'B 16 A, 3-polig' }, { l: 'Netzteil -T2 mit hohem Einschaltstrom', a: 'C 6 A' }], extra: ['K 63 A'] },
-    { id: '3', type: 'mc', pts: 2, q: 'Welche Aufgabe hat der Schließer 97–98 des Motorschutzrelais -F2?', options: ['Er meldet die Auslösung, z. B. an eine Störmeldeleuchte.', 'Er schaltet den Hauptstromkreis ab.', 'Er bildet die Selbsthaltung von -Q1.', 'Er schützt gegen Kurzschluss.'] },
-    { id: '4', type: 'mc', pts: 2, q: 'Im Lager liegt nur ein Schütz mit der Spule 24 V AC. Kann es in der 24-V-DC-Steuerung eingesetzt werden?', options: ['Nein, an Gleichspannung fehlt der induktive Blindwiderstand; die Spule wird überlastet.', 'Ja, die Spannung stimmt.', 'Ja, es zieht nur langsamer an.', 'Nein, es zieht an Gleichspannung gar nicht an.'] },
+    { id: '3', type: 'mc', correct: 0, pts: 2, q: 'Welche Aufgabe hat der Schließer 97–98 des Motorschutzrelais -F2?', options: ['Er meldet die Auslösung, z. B. an eine Störmeldeleuchte.', 'Er schaltet den Hauptstromkreis ab.', 'Er bildet die Selbsthaltung von -Q1.', 'Er schützt gegen Kurzschluss.'] },
+    { id: '4', type: 'mc', correct: 0, pts: 2, q: 'Im Lager liegt nur ein Schütz mit der Spule 24 V AC. Kann es in der 24-V-DC-Steuerung eingesetzt werden?', options: ['Nein, an Gleichspannung fehlt der induktive Blindwiderstand; die Spule wird überlastet.', 'Ja, die Spannung stimmt.', 'Ja, es zieht nur langsamer an.', 'Nein, es zieht an Gleichspannung gar nicht an.'] },
   ] },
 { id: 'SR-KA-5', pr: P, ber: 'KA', nr: 5, titel: 'Berechnungen: Zuleitung und Abschaltbedingung', themen: ['Leitungsdimensionierung', 'Schutzmaßnahmen'],
   vars: { orig: { Zs: 0.95 }, gen: r => ({ Zs: r.pick([0.6, 0.95, 1.3, 1.7]) }) },
@@ -5124,7 +5132,7 @@ AUFGABEN.push(
     { id: '1', type: 'num', pts: 3, unit: 'A', q: 'Berechnen Sie die Stromaufnahme von -M1 aus Bemessungsleistung, Wirkungsgrad und Leistungsfaktor (Leistungsschild).', ans: () => 7500 / 0.896 / (Math.sqrt(3) * 400 * 0.84), sol: () => `<p class="eq">I = ${F('P', '√3 · U · cos φ · η')} = ${F('7500 W', '√3 · 400 V · 0,84 · 0,896')} = <b>${f(7500 / 0.896 / (Math.sqrt(3) * 400 * 0.84), 1)} A</b> (Leistungsschild: 14,4 A)</p>` },
     { id: '2', type: 'num', pts: 3, unit: 'V', q: 'Beide Pumpen laufen mit Bemessungsstrom (cos φ ≈ 0,85). Berechnen Sie den Spannungsfall auf der Zuleitung zur UV-P (κ = 56 m/(Ω·mm²)).', ans: () => Math.sqrt(3) * 52 * (14.4 + 20.8) * 0.85 / (56 * 10), sol: () => `<p class="eq">ΔU = ${F('√3 · l · I · cos φ', 'κ · A')} = ${F('√3 · 52 m · 35,2 A · 0,85', '56 · 10 mm²')} = <b>${f(Math.sqrt(3) * 52 * 35.2 * 0.85 / 560, 2)} V</b> (${f(Math.sqrt(3) * 52 * 35.2 * 0.85 / 560 / 4, 2)} %)</p>` },
     { id: '3', type: 'num', pts: 2, unit: 'A', q: 'Berechnen Sie den Kurzschlussstrom am FU-Eingang.', ans: v => 230 / v.Zs, sol: v => `<p class="eq">I<sub>k</sub> = ${F('230 V', `${f(v.Zs, 2)} Ω`)} = <b>${f(230 / v.Zs, 0)} A</b></p>` },
-    { id: '4', type: 'mc', pts: 2, q: 'Ist die Abschaltbedingung erfüllt (Tabelle)?', sol: () => '<p>Tabelle: gG 20 A, 0,4 s → I<sub>a</sub> = 147 A.</p>', options: v => 230 / v.Zs >= 147 ? ['Ja, I<sub>k</sub> ist größer als der erforderliche Abschaltstrom I<sub>a</sub>.', 'Nein, I<sub>k</sub> ist kleiner als der erforderliche Abschaltstrom I<sub>a</sub>.'] : ['Nein, I<sub>k</sub> ist kleiner als der erforderliche Abschaltstrom I<sub>a</sub>.', 'Ja, I<sub>k</sub> ist größer als der erforderliche Abschaltstrom I<sub>a</sub>.'] },
+    { id: '4', type: 'mc', pts: 2, q: 'Ist die Abschaltbedingung erfüllt (Tabelle)?', sol: () => '<p>Tabelle: gG 20 A, 0,4 s → I<sub>a</sub> = 147 A.</p>', options: ['Ja, I<sub>k</sub> ist größer als der erforderliche Abschaltstrom I<sub>a</sub>.', 'Nein, I<sub>k</sub> ist kleiner als der erforderliche Abschaltstrom I<sub>a</sub>.'], correct: v => (230 / v.Zs >= 147 ? 0 : 1) },
   ] },
 { id: 'SR-KA-6', pr: P, ber: 'KA', nr: 6, titel: 'Berechnungen: Drucksensor und Drehzahl', themen: ['Sensorik', 'Motoren'],
   vars: { orig: { p: 4.5, fr: 40 }, gen: r => ({ p: r.pick([3.5, 4, 4.5, 5.5]), fr: r.pick([35, 40, 45]) }) },
@@ -5143,7 +5151,7 @@ AUFGABEN.push(
     { id: '1', type: 'num', pts: 3, unit: 'N·m', q: 'Berechnen Sie das Bemessungsdrehmoment von -M1.', ans: () => 9550 * 7.5 / 2920, sol: () => `<p class="eq">M = ${F('9550 · P', 'n')} = ${F('9550 · 7,5', '2920')} N·m = <b>${f(9550 * 7.5 / 2920, 1)} N·m</b></p>` },
     { id: '2', type: 'num', pts: 2, unit: '%', q: 'Berechnen Sie den Schlupf.', ans: () => (3000 - 2920) / 30, sol: () => '<p class="eq">s = (3000 − 2920) / 3000 = <b>2,67 %</b></p>' },
     { id: '3', type: 'num', pts: 3, unit: 'kW', q: 'Welche elektrische Leistung nimmt -M1 bei Bemessungsbetrieb auf?', ans: () => 7.5 / 0.896, sol: () => `<p class="eq">P<sub>zu</sub> = ${F('7,5 kW', '0,896')} = <b>${f(7.5 / 0.896, 2)} kW</b></p>` },
-    { id: '4', type: 'mc', pts: 2, q: 'Was bedeutet die Angabe IE3?', options: ['Effizienzklasse „Premium“ nach IEC 60034-30', 'Isolierstoffklasse E', 'Schutzart gegen Eindringen von Wasser', 'Betriebsart Aussetzbetrieb'] },
+    { id: '4', type: 'mc', correct: 0, pts: 2, q: 'Was bedeutet die Angabe IE3?', options: ['Effizienzklasse „Premium“ nach IEC 60034-30', 'Isolierstoffklasse E', 'Schutzart gegen Eindringen von Wasser', 'Betriebsart Aussetzbetrieb'] },
   ] },
 { id: 'SR-FSA-2', pr: P, ber: 'FSA', nr: 2, titel: 'Blindleistungskompensation der Brunnenpumpe', themen: ['Kompensation', 'Motoren'],
   intro: () => `${SIT(M2)}<p>Der Netzbetreiber stellt der Gärtnerei Blindarbeit in Rechnung. Die Brunnenpumpe -M2 soll einzeln auf cos φ = 0,95 kompensiert werden. Die Kondensatoren werden in Dreieck geschaltet.</p>`,
@@ -5151,31 +5159,31 @@ AUFGABEN.push(
     { id: '1', type: 'num', pts: 2, unit: 'kW', q: 'Welche Wirkleistung nimmt -M2 auf?', ans: () => 11 / 0.9, sol: () => `<p class="eq">P = ${F('11 kW', '0,90')} = <b>${f(11 / 0.9, 2)} kW</b></p>` },
     { id: '2', type: 'num', pts: 4, unit: 'kvar', q: 'Welche Blindleistung müssen die Kondensatoren liefern?', ans: () => 11 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))), sol: () => `<p class="eq">Q<sub>C</sub> = P · (tan φ<sub>1</sub> − tan φ<sub>2</sub>) = 12,22 kW · (0,620 − 0,329) = <b>${f(11 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))), 2)} kvar</b></p>` },
     { id: '3', type: 'num', pts: 3, unit: 'µF', q: 'Berechnen Sie die Kapazität eines Kondensators.', tol: 0.03, ans: () => 11000 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))) / (3 * 160000 * 2 * Math.PI * 50) * 1e6, sol: () => `<p class="eq">C = ${F('Q<sub>C</sub>', '3 · U² · 2π f')} = <b>${f(11000 / 0.9 * (Math.tan(Math.acos(0.85)) - Math.tan(Math.acos(0.95))) / (3 * 160000 * 2 * Math.PI * 50) * 1e6, 1)} µF</b> je Kondensator</p>` },
-    { id: '4', type: 'mc', pts: 1, q: 'Warum wird die Druckerhöhungspumpe -M1 nicht mit Kondensatoren kompensiert?', options: ['Am FU-Ausgang sind Kondensatoren unzulässig; der FU nimmt netzseitig ohnehin kaum Grundschwingungs-Blindleistung auf.', 'Weil -M1 kleiner als 10 kW ist.', 'Weil -M1 in Dreieck läuft.', 'Weil -M1 keine Blindleistung benötigt.'] },
+    { id: '4', type: 'mc', correct: 0, pts: 1, q: 'Warum wird die Druckerhöhungspumpe -M1 nicht mit Kondensatoren kompensiert?', options: ['Am FU-Ausgang sind Kondensatoren unzulässig; der FU nimmt netzseitig ohnehin kaum Grundschwingungs-Blindleistung auf.', 'Weil -M1 kleiner als 10 kW ist.', 'Weil -M1 in Dreieck läuft.', 'Weil -M1 keine Blindleistung benötigt.'] },
   ] },
 { id: 'SR-FSA-3', pr: P, ber: 'FSA', nr: 3, titel: 'Steuerung der Stern-Dreieck-Schaltung', themen: ['Steuerungstechnik', 'Motoren'],
   intro: () => SIT(M2),
   parts: [
     { id: '1', type: 'order', pts: 4, q: 'Bringen Sie den Ablauf beim Einschalten der Brunnenpumpe in die richtige Reihenfolge.', items: ['Start-Taster betätigt: -Q2 (Stern) und das Zeitrelais ziehen an', '-Q1 (Netz) zieht an, der Motor läuft in Stern hoch', 'Nach Ablauf der Zeit fällt -Q2 ab', 'Nach kurzer Umschaltpause zieht -Q3 (Dreieck) an', 'Der Motor läuft mit Bemessungsleistung in Dreieck'] },
-    { id: '2', type: 'mc', pts: 2, q: 'Welche Spitzenbelastung tritt beim Umschalten von Stern auf Dreieck auf?', options: ['Ein kurzzeitiger Stromstoß, weil der Motor in der stromlosen Pause langsamer wird', 'Eine Überspannung von 690 V', 'Keine', 'Ein Kurzschluss über -Q2'] },
-    { id: '3', type: 'mc', pts: 2, q: 'Das Sternschütz -Q2 klebt (Hauptkontakte verschweißt). Was verhindert einen Kurzschluss beim Umschalten?', options: ['Der Öffner von -Q2 im Strompfad von -Q3 (Schützverriegelung) lässt -Q3 nicht anziehen.', 'Das Motorschutzrelais -F2.', 'Der Drucksensor -B1.', 'Die RCD im FU-Abgang.'] },
-    { id: '4', type: 'mc', pts: 2, q: 'Die Pumpe läuft in Stern an, schaltet aber nie auf Dreieck um und das Motorschutzrelais löst nach einiger Zeit aus. Welche Ursache ist wahrscheinlich?', options: ['Das Zeitrelais ist defekt bzw. sein Wechsler schaltet nicht um.', 'Ein Außenleiter fehlt.', 'Die Sicherung -F1 ist zu groß.', 'Die Drehrichtung ist falsch.'] },
+    { id: '2', type: 'mc', correct: 0, pts: 2, q: 'Welche Spitzenbelastung tritt beim Umschalten von Stern auf Dreieck auf?', options: ['Ein kurzzeitiger Stromstoß, weil der Motor in der stromlosen Pause langsamer wird', 'Eine Überspannung von 690 V', 'Keine', 'Ein Kurzschluss über -Q2'] },
+    { id: '3', type: 'mc', correct: 0, pts: 2, q: 'Das Sternschütz -Q2 klebt (Hauptkontakte verschweißt). Was verhindert einen Kurzschluss beim Umschalten?', options: ['Der Öffner von -Q2 im Strompfad von -Q3 (Schützverriegelung) lässt -Q3 nicht anziehen.', 'Das Motorschutzrelais -F2.', 'Der Drucksensor -B1.', 'Die RCD im FU-Abgang.'] },
+    { id: '4', type: 'mc', correct: 0, pts: 2, q: 'Die Pumpe läuft in Stern an, schaltet aber nie auf Dreieck um und das Motorschutzrelais löst nach einiger Zeit aus. Welche Ursache ist wahrscheinlich?', options: ['Das Zeitrelais ist defekt bzw. sein Wechsler schaltet nicht um.', 'Ein Außenleiter fehlt.', 'Die Sicherung -F1 ist zu groß.', 'Die Drehrichtung ist falsch.'] },
   ] },
 { id: 'SR-FSA-4', pr: P, ber: 'FSA', nr: 4, titel: 'Fehlersuche an der Brunnenpumpe', themen: ['Fehlersuche', 'Motoren'],
   intro: () => `${SIT(M2)}<p>Nach einigen Monaten löst das Motorschutzrelais der Brunnenpumpe immer wieder aus. Sie klemmen den Motor ab und messen die Wicklungswiderstände: U1–U2 = 1,92 Ω, V1–V2 = 1,90 Ω, W1–W2 = 1,21 Ω.</p>`,
   parts: [
-    { id: '1', type: 'mc', pts: 3, q: 'Welcher Fehler liegt vor?', options: ['Windungsschluss im Strang W', 'Unterbrechung im Strang W', 'Körperschluss im Strang U', 'Kein Fehler, die Werte sind normal'] },
+    { id: '1', type: 'mc', correct: 0, pts: 3, q: 'Welcher Fehler liegt vor?', options: ['Windungsschluss im Strang W', 'Unterbrechung im Strang W', 'Körperschluss im Strang U', 'Kein Fehler, die Werte sind normal'] },
     { id: '2', type: 'multi', pts: 4, q: 'Welche weiteren Ursachen können zum Auslösen des Motorschutzrelais führen?', options: [{ t: 'Lagerschaden, die Welle läuft schwer', ok: true }, { t: 'Ausfall eines Außenleiters (Zweiphasenlauf)', ok: true }, { t: 'Zu häufiges Anlaufen oder zu lange Anlaufzeit', ok: true }, { t: 'Zu großer Querschnitt der Zuleitung', ok: false }, { t: 'Zu kleiner Wert der Schleifenimpedanz', ok: false }] },
-    { id: '3', type: 'mc', pts: 3, q: 'Womit messen Sie den Isolationswiderstand der Wicklung gegen das Gehäuse?', options: ['Mit einem Isolationsmessgerät bei 500 V DC zwischen den Wicklungsanschlüssen und PE', 'Mit dem Durchgangsprüfer des Multimeters', 'Mit einem Drehfeldmessgerät', 'Mit einer Stromzange im Betrieb'] },
+    { id: '3', type: 'mc', correct: 0, pts: 3, q: 'Womit messen Sie den Isolationswiderstand der Wicklung gegen das Gehäuse?', options: ['Mit einem Isolationsmessgerät bei 500 V DC zwischen den Wicklungsanschlüssen und PE', 'Mit dem Durchgangsprüfer des Multimeters', 'Mit einem Drehfeldmessgerät', 'Mit einer Stromzange im Betrieb'] },
   ] },
 { id: 'SR-FSA-5', pr: P, ber: 'FSA', nr: 5, titel: 'Körperschluss an der Pumpe', themen: ['Schutzmaßnahmen', 'Netzsysteme'],
   vars: { orig: { Rk: 1000, Rs: 1000 }, gen: r => ({ Rk: r.pick([750, 1000, 1500]), Rs: r.pick([500, 1000]) }) },
   intro: v => `${SIT()}<p>Bei Arbeiten im Pumpenhaus wird festgestellt, dass der Schutzleiter am Klemmbrett von -M2 nicht angeschlossen war. Gleichzeitig hat die Wicklung von -M2 Körperschluss. Ein Gärtner fasst das Motorgehäuse an (Körperwiderstand ${f(v.Rk, 0)} Ω, Standortübergangswiderstand ${f(v.Rs, 0)} Ω).</p>`,
   parts: [
     { id: '1', type: 'num', pts: 3, unit: 'mA', q: 'Welcher Strom fließt durch den Körper des Gärtners?', ans: v => 230 / (v.Rk + v.Rs) * 1000, sol: v => `<p class="eq">I = ${F('230 V', `${f(v.Rk, 0)} Ω + ${f(v.Rs, 0)} Ω`)} = <b>${f(230 / (v.Rk + v.Rs) * 1000, 0)} mA</b> – lebensgefährlich</p>` },
-    { id: '2', type: 'mc', pts: 3, q: 'Warum schaltet die Sicherung -F1 in diesem Fall nicht ab?', options: ['Ohne Schutzleiter fehlt der niederohmige Fehlerstromkreis; der Strom über den Menschen ist viel zu klein für die Sicherung.', 'Weil die Sicherung defekt ist.', 'Weil -M2 in Dreieck läuft.', 'Weil das Motorschutzrelais vorher auslöst.'] },
-    { id: '3', type: 'mc', pts: 2, q: 'Welche zusätzliche Schutzeinrichtung hätte den Gärtner geschützt?', options: ['Eine RCD mit I<sub>Δn</sub> ≤ 30 mA im Abgang der Pumpe', 'Ein größerer Leiterquerschnitt', 'Ein Sanftstarter', 'Eine Kondensatorbatterie'] },
-    { id: '4', type: 'mc', pts: 2, q: 'Wofür steht im TN-C-S-System das „C-S“?', options: ['Neutralleiter- und Schutzleiterfunktion sind zunächst im PEN kombiniert und werden später getrennt.', 'Kupferleitung mit Schirm', 'Die Körper sind getrennt geerdet.', 'Das Netz ist isoliert.'] },
+    { id: '2', type: 'mc', correct: 0, pts: 3, q: 'Warum schaltet die Sicherung -F1 in diesem Fall nicht ab?', options: ['Ohne Schutzleiter fehlt der niederohmige Fehlerstromkreis; der Strom über den Menschen ist viel zu klein für die Sicherung.', 'Weil die Sicherung defekt ist.', 'Weil -M2 in Dreieck läuft.', 'Weil das Motorschutzrelais vorher auslöst.'] },
+    { id: '3', type: 'mc', correct: 0, pts: 2, q: 'Welche zusätzliche Schutzeinrichtung hätte den Gärtner geschützt?', options: ['Eine RCD mit I<sub>Δn</sub> ≤ 30 mA im Abgang der Pumpe', 'Ein größerer Leiterquerschnitt', 'Ein Sanftstarter', 'Eine Kondensatorbatterie'] },
+    { id: '4', type: 'mc', correct: 0, pts: 2, q: 'Wofür steht im TN-C-S-System das „C-S“?', options: ['Neutralleiter- und Schutzleiterfunktion sind zunächst im PEN kombiniert und werden später getrennt.', 'Kupferleitung mit Schirm', 'Die Körper sind getrennt geerdet.', 'Das Netz ist isoliert.'] },
   ] },
 { id: 'SR-FSA-6', pr: P, ber: 'FSA', nr: 6, titel: 'Energiesparen mit dem Frequenzumrichter', themen: ['Leistung und Energie', 'Motoren'],
   vars: { orig: { h: 3000, k: 0.28 }, gen: r => ({ h: r.pick([2000, 3000, 4000]), k: r.pick([0.25, 0.28, 0.32]) }) },
@@ -5183,7 +5191,7 @@ AUFGABEN.push(
   parts: [
     { id: '1', type: 'num', pts: 3, unit: 'kW', q: 'Welche Leistung nimmt -M1 bei 80 % Drehzahl auf? (Ausgangswert: aufgenommene Leistung bei Bemessungsbetrieb)', ans: () => 7.5 / 0.896 * 0.512, sol: () => `<p class="eq">P = ${f(7.5 / 0.896, 2)} kW · 0,8³ = <b>${f(7.5 / 0.896 * 0.512, 2)} kW</b></p>` },
     { id: '2', type: 'num', pts: 4, unit: '€', q: 'Wie viel Energiekosten spart die Gärtnerei im Jahr?', tol: 0.03, ans: v => 7.5 / 0.896 * (1 - 0.512) * v.h * v.k, sol: v => `<p class="eq">ΔW = (${f(7.5 / 0.896, 2)} − ${f(7.5 / 0.896 * 0.512, 2)}) kW · ${v.h} h = ${f(7.5 / 0.896 * 0.488 * v.h, 0)} kWh; Einsparung = <b>${f(7.5 / 0.896 * 0.488 * v.h * v.k, 0)} €</b></p>` },
-    { id: '3', type: 'mc', pts: 3, q: 'Warum braucht -M1 bei dauerhaft kleiner Drehzahl unter Umständen einen Fremdlüfter?', options: ['Der Eigenlüfter auf der Welle fördert bei kleiner Drehzahl zu wenig Kühlluft.', 'Weil der FU dann mehr Strom liefert.', 'Weil die Pumpe sonst rückwärts läuft.', 'Weil der Leistungsfaktor sinkt.'] },
+    { id: '3', type: 'mc', correct: 0, pts: 3, q: 'Warum braucht -M1 bei dauerhaft kleiner Drehzahl unter Umständen einen Fremdlüfter?', options: ['Der Eigenlüfter auf der Welle fördert bei kleiner Drehzahl zu wenig Kühlluft.', 'Weil der FU dann mehr Strom liefert.', 'Weil die Pumpe sonst rückwärts läuft.', 'Weil der Leistungsfaktor sinkt.'] },
   ] },
 );
 
@@ -5227,6 +5235,11 @@ function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charC
 function shuffled(n, seed) { const r = rng(seed), a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const val = (x, v) => typeof x === 'function' ? x(v) : x;
 for (const t of AUFGABEN) if (t.parts.every(p => /^\d/.test(p.id))) t.parts.sort((x, y) => parseInt(x.id) - parseInt(y.id) || x.id.localeCompare(y.id));
+/* V1.30: nur Zahlenwerte zulassen, bei denen alle Ergebnisse sinnvoll sind (kein negativer Widerstand oder Erlös) */
+for (const [id, ok] of [['SP-KA-1', v => v.q * v.IL * v.R2 <= .8 * v.U], ['SP-KA-3'], ['SA-SE-1']]) {
+  const t = AUFGABEN.find(x => x.id === id), g = t.vars.gen;
+  t.vars.gen = r => { let v, n = 0; do v = g(r); while (++n < 300 && !((!ok || ok(v)) && t.parts.every(p => p.type !== 'num' || [].concat(p.ans(v)).every(y => y > 0)))); return v; };
+}
 const BYID = Object.fromEntries(AUFGABEN.map(t => [t.id, t]));
 const NOTEN = [[92, 'sehr gut', 1], [81, 'gut', 2], [67, 'befriedigend', 3], [50, 'ausreichend', 4], [30, 'mangelhaft', 5], [0, 'ungenügend', 6]];
 const note = pct => NOTEN.find(([g]) => pct >= g);
@@ -5257,6 +5270,8 @@ function varsOf(t, ctx) {
 
 /* ---------- Bewertung einer Teilaufgabe ---------- */
 function parseNum(s) { if (s == null) return NaN; s = String(s).trim().replace(/\s/g, '').replace(/[^0-9,.\-−]/g, '').replace('−', '-'); if (/,/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s); }
+/* V1.30: „4.320“ kann 4320 (Tausenderpunkt) oder 4,32 heißen; beide Lesarten werden geprüft */
+function numLesarten(a) { const x = parseNum(a), s = String(a ?? '').trim().replace(/[^0-9,.\-−]/g, '').replace('−', '-'); return /^-?\d{1,3}(\.\d{3})+$/.test(s) ? [x, parseFloat(s.replace(/\./g, ''))] : [x]; }
 function optsOf(p, v) { return val(p.options, v); }
 function corrOf(p, v) { const c = val(p.correct, v); return [].concat(c); }
 function permOf(t, p, v) { const o = optsOf(p, v); if (p.type === 'multi') return shuffled(o.length, hash(t.id + p.id + SALT)); if (typeof p.options === 'function' || !o.some(x => String(x).length > 25)) return [...o.keys()]; return shuffled(o.length, hash(t.id + p.id + SALT)); }
@@ -5266,7 +5281,7 @@ function orderStart(t, p) { let o = shuffled(p.items.length, hash(t.id + p.id + 
 function evalPart(t, p, v, a, selfRate) {
   const n0 = { score: 0, done: false };
   switch (p.type) {
-    case 'num': { const x = parseNum(a); if (isNaN(x)) return n0; const tol = p.tol ?? 0.02; const ok = [].concat(p.ans(v)).some(y => Math.abs(x - y) <= Math.max(Math.abs(y) * tol, 0.005)); return { score: ok ? 1 : 0, done: true }; }
+    case 'num': { const x = parseNum(a); if (isNaN(x)) return n0; const tol = p.tol ?? 0.02; const ok = numLesarten(a).some(x => [].concat(p.ans(v)).some(y => Math.abs(x - y) <= Math.max(Math.abs(y) * tol, p.unit === '€' || Math.abs(y) >= 0.05 ? 0.0051 : Math.abs(y) * .05))); return { score: ok ? 1 : 0, done: true }; }
     case 'mc': { if (a == null) return n0; return { score: corrOf(p, v).includes(+a) ? 1 : 0, done: true }; }
     case 'multi': { const sel = a || []; if (!sel.length) return n0; const o = optsOf(p, v); const nOk = o.filter(x => x.ok).length; let hit = 0, wrong = 0; sel.forEach(i => o[i].ok ? hit++ : wrong++); return { score: Math.max(0, (hit - wrong) / nOk), done: true }; }
     case 'match': { const sel = a || []; if (!sel.some(Boolean)) return n0; const r = p.rows.map((row, i) => (sel[i] || '').trim() === row.a.trim()); return { score: r.filter(Boolean).length / p.rows.length, done: true, marks: r }; }
@@ -5281,6 +5296,23 @@ const pkey = (t, p) => t.id + '|' + p.id;
 const ptsOf = t => t.parts.reduce((a, p) => a + p.pts, 0);
 function taskScore(t, resMap) { let got = 0, done = 0; for (const p of t.parts) { const r = resMap[pkey(t, p)]; if (r && r.done) { got += p.pts * r.score; done++; } } return { got, max: ptsOf(t), done, n: t.parts.length }; }
 
+/* V1.30 Rechenweg in Schritten: aus dem Lösungsweg, das Ergebnis bleibt verdeckt */
+function wegSchritte(t, p, v) {
+  if (p.type !== 'num' || !p.sol) return [];
+  const div = document.createElement('div'); div.innerHTML = val(p.sol, v);
+  const ps = [...div.querySelectorAll('p.eq')]; if (!ps.length) return [];
+  const out = [], roh = x => { const c = document.createElement('i'); c.innerHTML = x; c.querySelectorAll('sub,sup').forEach(e => e.remove()); return c.textContent; };
+  for (const e of ps) {
+    const ziel = !!e.querySelector('b'); e.querySelectorAll('b').forEach(b => { b.outerHTML = '<b>?</b>'; });
+    let h = e.innerHTML.trim(); const cut = h.indexOf('<b>?</b>'); if (cut >= 0) h = h.slice(0, cut) + '<b>?</b>';
+    const seg = h.split(' = ');
+    if (seg.length >= 3 && !/\d[\d.,]*\s*(?:[a-zA-ZΩµ€%°]|$)/.test(roh(seg[1]).replace(/·\s*(?:60|100|1000)\b/g, ''))) out.push(seg[0] + ' = ' + seg[1]);
+    if (seg.length >= 2) out.push(h);
+    if (ziel) break;
+  }
+  const res = [].concat(p.ans(v)).map(x => f(x, 2));
+  return out.filter((h, i) => out.indexOf(h) === i && !/^[^=]*=\s*\?$/.test(roh(h).trim()) && !roh(h).split(/[^\d.,]+/).some(z => res.includes(z.replace(/[.,]$/, '')) && !String(roh(val(p.q, v))).includes(z)));
+}
 /* ---------- Teilaufgabe zeichnen ---------- */
 function partHTML(t, p, v, ctx) {
   const k = pkey(t, p), a = ctx.ans[k], ui = UI[k] || {}, showFb = ctx.mode === 'exam' ? ctx.submitted : ui.chk, r = showFb ? evalPart(t, p, v, a, ctx.self[k]) : null;
@@ -5316,6 +5348,8 @@ function partHTML(t, p, v, ctx) {
   if (r && r.done && p.type !== 'text' && p.type !== 'draw') h += r.score >= 0.999 ? `<div class="fb ok">Richtig. ${f(p.pts, 1)} von ${f(p.pts, 1)} Punkten.</div>` : r.score > 0 ? `<div class="fb part">Teilweise richtig: ${f(p.pts * r.score, 2)} von ${f(p.pts, 1)} Punkten.</div>` : `<div class="fb bad">Noch nicht richtig. ${ctx.mode === 'ueben' ? 'Prüfen Sie Ihren Ansatz oder lassen Sie sich die Lösung zeigen.' : ''}</div>`;
   if (showFb && r && !r.done && p.type !== 'text' && p.type !== 'draw' && ctx.mode === 'exam') h += `<div class="fb bad">Nicht bearbeitet.</div>`;
   if (ui.hint && p.hint && ctx.mode === 'ueben') h += `<div class="hint"><b>Tipp:</b> ${p.hint}</div>`;
+  const weg = ctx.mode === 'ueben' ? wegSchritte(t, p, v) : [], ws = Math.min(ui.weg || 0, weg.length);
+  if (ws && !ui.sol) h += `<div class="hint"><b>Rechenweg:</b>${weg.slice(0, ws).map((x, i) => `<p class="eq">${i + 1}) ${x}</p>`).join('')}</div>`;
   const showSol = ctx.mode === 'exam' ? ctx.submitted : ui.sol;
   if (showSol) {
     h += `<div class="sol"><span class="lab">${p.type === 'text' || p.type === 'draw' ? 'Musterlösung' : 'Lösung'}</span>${solHTML(t, p, v)}</div>`;
@@ -5326,6 +5360,7 @@ function partHTML(t, p, v, ctx) {
     h += `<div class="btn-row">`;
     if (p.type !== 'text' && p.type !== 'draw') h += `<button class="btn primary sm" data-act="check">Prüfen</button>`;
     if (p.hint) h += `<button class="btn sm" data-act="hint">${ui.hint ? 'Tipp ausblenden' : 'Tipp'}</button>`;
+    if (ws < weg.length && !ui.sol) h += `<button class="btn sm" data-act="weg">${ws ? 'Nächster Schritt' : 'Rechenweg: 1. Schritt'}</button>`;
     h += `<button class="btn ghost sm" data-act="sol">${ui.sol ? 'Lösung ausblenden' : p.type === 'text' || p.type === 'draw' ? 'Musterlösung zeigen' : 'Lösung zeigen'}</button></div>`;
   }
   return h + `</div></div>`;
@@ -5348,6 +5383,7 @@ function matchSol(p) { return p.rows.map(r => r.a); }
 function taskHTML(t, ctx) {
   const v = varsOf(t, ctx), sc = taskScore(t, ctx.mode === 'exam' ? ctx.resMap : S.res);
   let h = `<article class="card" id="task" data-id="${t.id}"><div class="thead"><div><div class="crumb">${ctx.crumb ? ctx.crumb(t) : `${PRUEFUNGEN[t.pr].name} · ${BEREICHE[t.ber]} · Aufgabe ${t.nr}`}</div><h2>${t.titel}</h2><div class="bezug">${RECHT.bezug(t)}</div></div><div style="text-align:right"><div class="pts" style="margin-top:6px">${f(sc.max, 1)} Punkte</div></div></div>`;
+  if (ctx.mode === 'ueben' && S.wdhTask === t.id) h += `<div class="varbar"><span><b>Wiederholung:</b> Diese Aufgabe war noch nicht vollständig richtig.${t.vars ? ' Die Zahlenwerte sind neu.' : ''}</span></div>`;
   if (t.vars && ctx.mode === 'ueben') h += `<div class="varbar"><span>Zahlenwerte: <b>${S.vars[t.id] == null ? 'Ausgangswerte' : 'neu gewürfelt'}</b></span><button class="btn sm" data-act="dice">Neue Werte würfeln</button>${S.vars[t.id] == null ? '' : '<button class="btn ghost sm" data-act="orig">Ausgangswerte</button>'}</div>`;
   h += `<div class="intro">${val(t.intro, v) ?? ''}</div>`;
   if (t.fig) h += `<figure class="fig ${t.wide ? 'wide' : ''}">${t.fig(v)}${t.cap ? `<figcaption>${t.cap}</figcaption>` : ''}</figure>`;
@@ -5378,7 +5414,8 @@ function bindTask(root, ctx, rerender) {
   function act(part, a, b) {
     const t = BYID[root.querySelector('#task').dataset.id], k = part ? part.dataset.k : null, p = k ? t.parts.find(x => pkey(t, x) === k) : null, v = varsOf(t, ctx);
     const u = k ? (UI[k] = UI[k] || {}) : null;
-    if (a === 'check') { u.chk = true; const r = evalPart(t, p, v, ctx.ans[k], ctx.self[k]); if (r.done) { S.res[k] = { score: r.score, done: true, at: Date.now() }; xpPart(t, p, k, ctx); } save(); }
+    if (a === 'check') { u.chk = true; const r = evalPart(t, p, v, ctx.ans[k], ctx.self[k]); if (r.done) { S.res[k] = { score: r.score, done: true, at: Date.now() }; xpPart(t, p, k, ctx); } wdhMerken(t, k, r); save(); }
+    if (a === 'weg') { u.weg = (u.weg || 0) + 1; u.hintSeen = true; }
     if (a === 'hint') { u.hint = !u.hint; if (u.hint) u.hintSeen = true; }
     if (a === 'sol') { u.sol = !u.sol; if (u.sol && ctx.mode === 'ueben' && typeof xpS === 'function' && !(xpS().best[k] >= .999)) { xpS().seen[k] = String(S.vars[t.id] ?? ''); save(); } }
     if (a === 'self') { ctx.self[k] = +b.dataset.s; if (ctx.mode === 'ueben') { S.res[k] = { score: +b.dataset.s, done: true, at: Date.now() }; xpPart(t, p, k, ctx); } else ctx.onSelf && ctx.onSelf(); save(); }
@@ -5386,15 +5423,36 @@ function bindTask(root, ctx, rerender) {
     if (a === 'dice') { S.vars[t.id] = Math.floor(Math.random() * 1e9); clearTask(t); save(); }
     if (a === 'orig') { delete S.vars[t.id]; clearTask(t); save(); }
     if (a === 'reset') { clearTask(t); save(); }
-    if (a === 'next') { const list = filtered(); const i = list.findIndex(x => x.id === t.id); S.cur = list[(i + 1) % list.length].id; save(); render(); window.scrollTo(0, 0); return; }
+    if (a === 'next') {
+      const list = filtered(), i = list.findIndex(x => x.id === (S.wdhVon || t.id)), w = wdhNaechste(t);
+      if (w) { S.wdhVon = S.wdhVon || t.id; S.wdhTask = w.id; S.cur = w.id; }
+      else { S.cur = (list[(i + 1) % list.length] || t).id; delete S.wdhVon; delete S.wdhTask; }
+      save(); render(); window.scrollTo(0, 0); return; }
     rerender();
   }
+}
+/* V1.30 Wiederholung: falsch gelöste Aufgaben kommen nach drei anderen Aufgaben von selbst wieder, Rechenaufgaben mit neuen Werten */
+function wdhMerken(t, k, r) {
+  const W = S.wdh || (S.wdh = {}); if (!r.done) return;
+  const w = W[t.id];
+  if (r.score < .999) { const o = w || { off: [] }; if (!o.off.includes(k)) o.off.push(k); o.nach = (S.zaehl || 0) + 4; W[t.id] = o; }
+  else if (w) { w.off = w.off.filter(x => x !== k); if (!w.off.length) delete W[t.id]; }
+}
+const unsicher = () => modeTasks().filter(t => (S.wdh || {})[t.id]);
+function wdhNaechste(t) {
+  S.zaehl = (S.zaehl || 0) + 1;
+  const l = unsicher().filter(x => x.id !== t.id && S.wdh[x.id].nach <= S.zaehl).sort((x, y) => S.wdh[x.id].nach - S.wdh[y.id].nach)[0];
+  if (!l) return null;
+  if (l.vars) S.vars[l.id] = Math.floor(Math.random() * 1e9);
+  for (const k of S.wdh[l.id].off.slice()) { const p = l.parts.find(q => pkey(l, q) === k); if (!p) S.wdh[l.id].off = S.wdh[l.id].off.filter(x => x !== k); }
+  if (!S.wdh[l.id].off.length) { delete S.wdh[l.id]; return null; }
+  const off = S.wdh[l.id]; clearTask(l); off.nach = S.zaehl + 4; return l;
 }
 function clearTask(t) { for (const p of t.parts) { const k = pkey(t, p); delete S.ans[k]; delete S.res[k]; delete S.self[k]; delete UI[k]; } }
 
 /* ---------- Ansicht: Üben ---------- */
 const themenOf = list => [...new Set(list.flatMap(t => t.themen))].sort((a, b) => a.localeCompare(b, 'de'));
-function filtered() { const fl = S.filt; return modeTasks().filter(t => (!fl.pr || t.pr === fl.pr || modeOfPr(fl.pr) !== S.mode) && (!fl.ber || t.ber === fl.ber) && (!fl.th || t.themen.includes(fl.th))); }
+function filtered() { const fl = S.filt; return modeTasks().filter(t => (!fl.un || (S.wdh || {})[t.id] || t.id === S.cur) && (!fl.pr || t.pr === fl.pr || modeOfPr(fl.pr) !== S.mode) && (!fl.ber || t.ber === fl.ber) && (!fl.th || t.themen.includes(fl.th))); }
 function renderUeben() {
   SALT = '';
   const side = document.getElementById('side'), main = document.getElementById('main'), list = filtered(), MT = modeTasks(), THEMEN = themenOf(MT), PRS = Object.entries(PRUEFUNGEN).filter(([k]) => modeOfPr(k) === S.mode), BERS = modeBer();
@@ -5403,7 +5461,7 @@ function renderUeben() {
     <label class="field">Prüfung<select id="f-pr"><option value="">alle</option>${PRS.map(([k, p]) => `<option value="${k}" ${S.filt.pr === k ? 'selected' : ''}>${p.name}</option>`).join('')}</select></label>
     <label class="field">Prüfungsbereich<select id="f-ber"><option value="">alle</option>${Object.entries(BEREICHE).filter(([k]) => BERS.includes(k)).map(([k, b]) => `<option value="${k}" ${S.filt.ber === k ? 'selected' : ''}>${b}</option>`).join('')}</select></label></div>
     <h3>Themen</h3><div class="tchips">${THEMEN.map(th => `<button class="tchip" data-th="${esc(th)}" aria-pressed="${S.filt.th === th}">${esc(th)}</button>`).join('')}</div>
-    <div class="btn-row" style="margin-top:12px"><button class="btn sm" id="rnd">Zufällige Aufgabe</button></div><div class="tlist">`;
+    <div class="btn-row" style="margin-top:12px"><button class="btn sm" id="rnd">Zufällige Aufgabe</button><button class="btn sm" id="uns" aria-pressed="${!!S.filt.un}" ${unsicher().length || S.filt.un ? '' : 'disabled'}>Noch unsicher (${unsicher().length})</button></div><div class="tlist">`;
   let grp = '';
   for (const t of list) {
     const g = PRUEFUNGEN[t.pr].name + ' · ' + BEREICHE[t.ber]; if (g !== grp) { h += `<div class="tgroup">${g}</div>`; grp = g; }
@@ -5416,6 +5474,7 @@ function renderUeben() {
   side.querySelector('#f-ber').onchange = e => { S.filt.ber = e.target.value; save(); render(); };
   side.querySelectorAll('.tchip').forEach(b => b.onclick = () => { S.filt.th = S.filt.th === b.dataset.th ? '' : b.dataset.th; save(); render(); });
   side.querySelectorAll('.titem').forEach(b => b.onclick = () => { S.cur = b.dataset.id; save(); render(); if (innerWidth < 900) document.getElementById('main').scrollIntoView(); else window.scrollTo(0, 0); });
+  side.querySelector('#uns').onclick = () => { S.filt.un = !S.filt.un; if (S.filt.un) { const l = unsicher(); if (l.length) S.cur = l[0].id; } save(); render(); };
   side.querySelector('#rnd').onclick = () => { const l = filtered(); if (l.length) { S.cur = l[Math.floor(Math.random() * l.length)].id; save(); render(); } };
   const t = BYID[S.cur];
   if (!t) { main.innerHTML = `<div class="sheet"><div class="card">Keine Aufgabe ausgewählt.</div></div>`; return; }
@@ -5423,7 +5482,7 @@ function renderUeben() {
   const draw = () => { main.innerHTML = `<div class="sheet">${taskHTML(t, ctx)}<p class="foot">Übungsaufgaben zur Vorbereitung auf die ${MODI[modeOf(t)]}.</p></div>`; refreshSideItem(t); };
   bindTask(main, ctx, draw); draw();
 }
-function refreshSideItem(t) { const b = document.querySelector(`.titem[data-id="${t.id}"] .prog`); if (!b) return; const sc = taskScore(t, S.res), pc = sc.max ? sc.got / sc.max * 100 : 0; b.innerHTML = `${sc.done ? f(pc, 0) + ' %' : '–'}<span class="pbar"><i style="width:${pc}%"></i></span>`; }
+function refreshSideItem(t) { const u = document.getElementById('uns'); if (u) { const n = unsicher().length; u.textContent = `Noch unsicher (${n})`; u.disabled = !n && !S.filt.un; } const b = document.querySelector(`.titem[data-id="${t.id}"] .prog`); if (!b) return; const sc = taskScore(t, S.res), pc = sc.max ? sc.got / sc.max * 100 : 0; b.innerHTML = `${sc.done ? f(pc, 0) + ' %' : '–'}<span class="pbar"><i style="width:${pc}%"></i></span>`; }
 
 /* ---------- Ansicht: Prüfung ---------- */
 let TIMER = null;
@@ -5873,7 +5932,7 @@ function loadLibs() {
 }
 
 /* ---------- Zeichnungen für den Druck in Bilder umwandeln ---------- */
-const PRINT_SVG_CSS = `.s{fill:none;stroke:#1b2430;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.s.th{stroke-width:1.1}.s.d{stroke-dasharray:4 3;stroke-width:1.1}.s.ac{stroke:#d9480f}.s.mu{stroke:#5b6978}.s.pe{stroke:#17803d}.fl{fill:#fff}.fi{fill:#1b2430}.fa{fill:#d9480f}.fs{fill:#ffe8dc}.tx{font:600 12px 'IBM Plex Mono',Consolas,monospace;fill:#1b2430}.tx.sm{font-size:10px;fill:#5b6978;font-weight:500}.tx.b{font:700 14px 'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif}.tx.ac{fill:#d9480f}.tx.mu{fill:#5b6978}`;
+const PRINT_SVG_CSS = `.s{fill:none;stroke:#1b2430;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.s.th{stroke-width:1.1}.s.d{stroke-dasharray:4 3;stroke-width:1.1}.s.ac{stroke:#c2410c}.s.mu{stroke:#5b6978}.s.pe{stroke:#17803d}.fl{fill:#fff}.fi{fill:#1b2430}.fa{fill:#c2410c}.fs{fill:#ffe8dc}.tx{font:600 12px 'IBM Plex Mono',Consolas,monospace;fill:#1b2430}.tx.sm{font-size:10px;fill:#5b6978;font-weight:500}.tx.b{font:700 14px 'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif}.tx.ac{fill:#c2410c}.tx.mu{fill:#5b6978}`;
 function svgToImg(svg) {
   return new Promise(ok => {
     const vb = (svg.getAttribute('viewBox') || '0 0 400 300').split(/\s+/).map(Number), w = vb[2], h = vb[3];
@@ -6016,7 +6075,7 @@ async function makePdf(d, mode, msg) {
       st(`Seite ${n + 1} von ${pages.length}`);
       const pg = document.createElement('div'); pg.className = 'pp-page';
       pages[n].forEach(el => pg.appendChild(el));
-      pg.insertAdjacentHTML('beforeend', `<div class="pp-foot"><span>Prüfungswerkstatt V1.29 · ${zName(d)}${apx.has(n) ? ' · Anhang: Musterlösungen' : ''}</span><span>Übungsaufgaben ${MODI[d.mode || 'AP2']} · Elektroniker/in EGT</span><span>Seite ${n + 1} / ${pages.length}</span></div>`);
+      pg.insertAdjacentHTML('beforeend', `<div class="pp-foot"><span>Prüfungswerkstatt V1.33 · ${zName(d)}${apx.has(n) ? ' · Anhang: Musterlösungen' : ''}</span><span>Übungsaufgaben ${MODI[d.mode || 'AP2']} · Elektroniker/in EGT</span><span>Seite ${n + 1} / ${pages.length}</span></div>`);
       host.appendChild(pg);
       const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', logging: false, width: PW, height: PH, windowWidth: PW });
       if (n) pdf.addPage();
